@@ -238,6 +238,9 @@
     "check": "Ko'rish",
     "estimate": "Taxminiy jami: {{summa}}",
     "fromRecipe": "Miqdorlarni retseptdan olish",
+    "scrapHint": "Xomashyo shu foizga oshiriladi. Hisoblash: (sarflangan xomashyo ÷ chiqqan mahsulot − 1) × 100. Masalan, 115 kg xomashyodan 100 kg mahsulot chiqsa — 15%.",
+    "rawPart": "Xomashyo",
+    "scrapPart": "Me'yoriy chiqindi {{foiz}}%",
     "rawOnlyHint": "Faqat xomashyo hisoblanadi: elektr, ijara va boshqa xarajatlar kirmaydi.",
     "usdOnlyRateHint": "Kalkulyatsiya so'mda hisoblanadi: dollardagi narx uchun kurs kiritiladi.",
     "addLine": "Qator qo'shish"

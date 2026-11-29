@@ -195,7 +195,12 @@ function KartaOynasi({ boshlangich, onYopish, onSaqlandi }: { boshlangich: { id?
     fx.tozala(...Object.keys(qism).map((kalit) => `lines.${indeks}.${kalit}`), ...("currency" in qism ? [`lines.${indeks}.costingRate`] : []));
   };
   const qatorYoli = (indeks: number, maydon: keyof KalkulyatsiyaFormasi["lines"][number]) => fx.xato(`lines.${indeks}.${maydon}`);
-  const jami = kalkulyatsiyaJami(forma.lines);
+  // Server 1 dona narxini "xomashyo × (1 + me'yoriy chiqindi %)" qilib hisoblaydi (CreateCostingCardDto: "xomashyo qismi shunga oshiriladi").
+  // Oynada ham shunday ko'rsatiladi, aks holda saqlangandan keyin ro'yxatdagi narx oynadagidan katta chiqib qoladi.
+  const xomashyoJami = kalkulyatsiyaJami(forma.lines);
+  const chiqindiFoizi = Math.max(0, Number(forma.normalScrapPercent) || 0);
+  const chiqindiSummasi = xomashyoJami * chiqindiFoizi / 100;
+  const jami = xomashyoJami + chiqindiSummasi;
   // Qator summasi (ekran uchun): dollardagi qatorda kurs yozilmagan bo'lsa hisoblanmaydi.
   const qatorSummasi = (item: Qator) => (item.currency === "USD" && !(Number(item.costingRate) > 0) ? "—" : taqsimotSummasi(kalkulyatsiyaJami([item]), "UZS"));
 
@@ -247,13 +252,19 @@ function KartaOynasi({ boshlangich, onYopish, onSaqlandi }: { boshlangich: { id?
               </select>
             </Maydon>
             <Maydon nom={t("fields.validFrom")} izoh={t("costing.validFromHint")} xato={fx.xato("validFrom")}><input type="date" value={forma.validFrom} onChange={(event) => { ozgar({ validFrom: event.target.value }); fx.tozala("validFrom"); }} className={inputKlass} /></Maydon>
-            <Maydon nom={t("fields.normalScrapPercent")} xato={fx.xato("normalScrapPercent")}><input type="number" inputMode="decimal" min="0" step="any" value={forma.normalScrapPercent} placeholder="0" onChange={(event) => { ozgar({ normalScrapPercent: event.target.value }); fx.tozala("normalScrapPercent"); }} className={inputKlass} /></Maydon>
+            <Maydon nom={t("fields.normalScrapPercent")} izoh={t("costing.scrapHint")} xato={fx.xato("normalScrapPercent")}><input type="number" inputMode="decimal" min="0" step="any" value={forma.normalScrapPercent} placeholder="0" onChange={(event) => { ozgar({ normalScrapPercent: event.target.value }); fx.tozala("normalScrapPercent"); }} className={inputKlass} /></Maydon>
           </div>
         </Bolim>
         <Bolim ikonka={Wallet} sarlavha={t("costing.sectionEstimate")} izoh={t("costing.estimateHint")}>
           <div className="rounded-2xl bg-gradient-to-br from-orange-50 via-white to-sky-50 px-5 py-5 ring-1 ring-orange-100">
             <p className="text-xs font-bold uppercase tracking-wide text-slate-400">{t("costing.unitCost")}</p>
             <p className="mt-1 break-words text-3xl font-black tracking-tight text-slate-950 tabular-nums">{taqsimotSummasi(jami, "UZS")}</p>
+            {chiqindiFoizi > 0 && (
+              <dl className="mt-3 space-y-1 text-sm font-semibold text-slate-500">
+                <div className="flex justify-between gap-3"><dt>{t("costing.rawPart")}</dt><dd className="font-black text-slate-700 tabular-nums">{taqsimotSummasi(xomashyoJami, "UZS")}</dd></div>
+                <div className="flex justify-between gap-3"><dt>{t("costing.scrapPart", { foiz: chiqindiFoizi })}</dt><dd className="font-black text-slate-700 tabular-nums">+{taqsimotSummasi(chiqindiSummasi, "UZS")}</dd></div>
+              </dl>
+            )}
             <p className="mt-2 text-sm font-semibold text-slate-500">{t("costing.linesCount")}: <span className="font-black text-slate-700">{forma.lines.length}</span></p>
           </div>
           <p className="text-xs font-semibold leading-5 text-slate-400">{t("costing.rawOnlyHint")}</p>
