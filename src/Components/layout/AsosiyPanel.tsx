@@ -9,6 +9,10 @@ import { useValyutaRejiminiKuzatish, useValyutaStore } from "@/lib/valyuta";
 import { useInventorySettingsStore } from "@/store/inventorySettingsStore";
 import { useIshlabChiqarishStore } from "@/store/ishlabChiqarishStore";
 import { useShishaSahifa } from "@/hooks/useShishaSahifa";
+import { useAuthProfileStore } from "@/store/authProfileStore";
+import { savdoVakilimi } from "@/lib/roles";
+import SfaAgentLayout from "@/Pages/Sfa/SfaAgentLayout";
+import { SfaSettingsProvider } from "@/Pages/Sfa/SfaSettingsContext";
 
 // Faqat kirish animatsiyasi. Chiqish animatsiyasi (AnimatePresence) olib tashlangan: chiqayotgan blok ichidagi <Outlet /> darhol YANGI
 // sahifani chizardi, so'ng 320 ms dan keyin yangi blokda u yana mount bo'lardi — har o'tishda sahifa ikki marta ochilib,
@@ -19,6 +23,12 @@ const sahifaVariantlari = {
 };
 
 export default function AsosiyLayout() {
+  const profile = useAuthProfileStore((state) => state.profil);
+  if (savdoVakilimi(profile)) return <SfaAgentLayout key={profile?.id} />;
+  return <SfaSettingsProvider><OfisLayout /></SfaSettingsProvider>;
+}
+
+function OfisLayout() {
   const location = useLocation();
   // "Shisha" rejimi (data-theme="shisha") yon paneldagi barcha sahifalarda — modal va ochiladigan ro'yxatlar ham (html atributi).
   useShishaSahifa("ilova");

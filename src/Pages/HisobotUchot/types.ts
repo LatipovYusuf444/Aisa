@@ -6,6 +6,7 @@ export type HisobotTab = "stock" | "qoldiq" | "counterparty" | "profit" | "foyda
 export type Tanlov = {
   id: string;
   nomi: string;
+  outletStatus?: import("@/types/sfa").OutletStatus | null;
 };
 
 export type Maxsulot = {

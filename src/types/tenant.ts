@@ -1,4 +1,4 @@
-export type FoydalanuvchiRoli = "KASSIR" | "OMBORCHI" | "ADMIN" | "DIREKTOR";
+export type FoydalanuvchiRoli = "KASSIR" | "OMBORCHI" | "ADMIN" | "DIREKTOR" | "FIELD_AGENT";
 
 export type JoriyFoydalanuvchi = {
   id: string;

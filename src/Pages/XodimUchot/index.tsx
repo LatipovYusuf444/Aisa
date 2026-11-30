@@ -53,7 +53,7 @@ function accountXodimi(user: AccountFoydalanuvchi, filiallar: Filial[]): Xodim {
     familiya: ism.familiya,
     telefonlar: user.phone ? [user.phone] : [],
     login: user.username,
-    rol: (["ADMIN", "DIRECTOR", "CASHIER", "STOREKEEPER"].includes(user.role) ? user.role : "CASHIER") as Xodim["rol"],
+    rol: (["ADMIN", "DIRECTOR", "CASHIER", "STOREKEEPER", "FIELD_AGENT"].includes(user.role) ? user.role : "CASHIER") as Xodim["rol"],
     lavozimId: user.positionId ?? "",
     bolimId: user.departmentId ?? "",
     filial: filial?.name ?? "",

@@ -4,7 +4,8 @@ import { isAccessTokenValid, isAuthSessionValid, useAuthStore } from "@/store/au
 import { useAuthProfileStore } from "@/store/authProfileStore";
 import { accessTokenniAjratish, accessTokenniYangilash as refreshAccessToken } from "@/api/sozlamalarApi";
 import { authSessiyaYaroqli, authTokenlarniTozalash } from "@/lib/authTokenStorage";
-import { sahifagaRuxsatBormi } from "@/lib/roles";
+import { sahifagaRuxsatBormi, savdoVakilimi } from "@/lib/roles";
+import { tokenSavdoVakiliniki } from "@/lib/sessiyaIzolyatsiyasi";
 import LoadingState from "@/Components/common/LoadingState";
 
 type ProtectedRouteProps = {
@@ -17,6 +18,7 @@ export default function ProtectedRoute({ children }: ProtectedRouteProps) {
   const refreshToken = useAuthStore((state) => state.refreshToken);
   const expiresAt = useAuthStore((state) => state.expiresAt);
   const accessTokenniSaqlash = useAuthStore((state) => state.accessTokenniYangilash);
+  const logout = useAuthStore((state) => state.logout);
   const profil = useAuthProfileStore((state) => state.profil);
   const profilYuklanmoqda = useAuthProfileStore((state) => state.yuklanmoqda);
   const profilXatosi = useAuthProfileStore((state) => state.xatolik);
@@ -42,6 +44,12 @@ export default function ProtectedRoute({ children }: ProtectedRouteProps) {
     }
 
     if (isAccessTokenValid(accessToken) || !refreshToken) {
+      setRefreshTekshirilmoqda(false);
+      return;
+    }
+
+    if (tokenSavdoVakiliniki(accessToken)) {
+      authTokenlarniTozalash();
       setRefreshTekshirilmoqda(false);
       return;
     }
@@ -87,13 +95,24 @@ export default function ProtectedRoute({ children }: ProtectedRouteProps) {
     return <Navigate to="/login" replace state={{ from: location }} />;
   }
 
-  // Profil birinchi marta yuklanayotgan bo'lsa kutamiz; yuklab bo'lmasa (xatolik) sahifa avvalgidek ochiladi.
+  // Rol aniqlanmaguncha sahifalar va ularning so'rovlari ishga tushmasin.
   if (!profil && !profilXatosi && (profilYuklanmoqda || !profilSoraldi)) {
     return (
       <div className="flex min-h-screen items-center justify-center p-6">
         <LoadingState matn="Yuklanmoqda..." className="w-full max-w-md" />
       </div>
     );
+  }
+  if (!profil) {
+    return <main className="mx-auto mt-16 max-w-sm space-y-4 p-5">
+      <p role="alert">{profilXatosi || "Profilni yuklab bo‘lmadi."}</p>
+      <button type="button" className="mr-4 font-bold text-blue-700" disabled={profilYuklanmoqda} onClick={() => void profilniYuklash()}>Qayta yuklash</button>
+      <button type="button" className="font-bold text-slate-600" onClick={() => void logout()}>Chiqish</button>
+    </main>;
+  }
+
+  if (savdoVakilimi(profil) && !sahifagaRuxsatBormi(profil, location.pathname)) {
+    return <Navigate to="/sfa/bugun" replace />;
   }
 
   // Super admin (isStaff: true, workspaceId: null) faqat /admin panelida ishlaydi; oddiy foydalanuvchi /admin ga kira olmaydi.

@@ -181,6 +181,7 @@ test('shared Axios success interceptor emits stock notifications before DTO unwr
     '@/lib/negativeStock': { negativeStockMessages },
     '@/lib/blobXatosi': { blobXatosiniOqish: async data => data },
     '@/lib/muvaffaqiyatToasti': { muvaffaqiyatKaliti: () => null },
+    '@/lib/sessiyaIzolyatsiyasi': { tokenSavdoVakiliniki: () => false },
     i18next: { __esModule: true, default: { t: key => key } },
   });
   const outgoing = { data: { data: { id: 's', status: 'CONFIRMED' }, warnings: [warning] }, config: { method: 'post', url: '/sales/s/confirm' } };

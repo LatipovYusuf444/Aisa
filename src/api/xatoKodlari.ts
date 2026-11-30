@@ -8,6 +8,27 @@ type Til = "uz" | "ru";
 type KodMatni = { uz: string; ru: string };
 
 const MATNLAR: Record<string, KodMatni> = {
+  "errors.sfa.disabled": { uz: "Savdo agentlari moduli o‘chiq.", ru: "Модуль торговых представителей выключен." },
+  "errors.sfa.outlet_not_found": { uz: "Savdo nuqtasi topilmadi.", ru: "Торговая точка не найдена." },
+  "errors.sfa.photo_not_found": { uz: "Savdo nuqtasi rasmi topilmadi.", ru: "Фото торговой точки не найдено." },
+  "errors.sfa.outlet_phone_exists": { uz: "Bu telefon raqami bilan mijoz bor. Mavjud kartani biriktirish uchun ofisga murojaat qiling.", ru: "Клиент с этим номером уже есть. Обратитесь в офис, чтобы закрепить существующую карточку." },
+  "errors.sfa.photo_invalid": { uz: "Rasmni biriktirib bo‘lmadi. JPEG, PNG yoki WebP rasmni qayta tanlang.", ru: "Не удалось прикрепить фото. Выберите изображение JPEG, PNG или WebP." },
+  "errors.sfa.agent_invalid": { uz: "Savdo agenti topilmadi yoki faol emas.", ru: "Торговый представитель не найден или неактивен." },
+  "errors.sfa.location_invalid": { uz: "Kenglik va uzunlikni birga va to‘g‘ri oraliqda kiriting.", ru: "Укажите и широту, и долготу в допустимом диапазоне." },
+  "errors.sfa.stop_invalid": { uz: "Bekat agentga tegishli emas yoki bu kunda takrorlangan.", ru: "Точка не закреплена за этим представителем или повторяется в выбранном дне." },
+  "errors.sfa.warehouse_invalid": { uz: "Do‘konning faol omborini tanlang.", ru: "Выберите активный склад магазина." },
+  "errors.sfa.order_manager_invalid": { uz: "Buyurtmalar uchun faol ofis xodimini tanlang.", ru: "Выберите активного сотрудника офиса для заказов." },
+  "errors.sfa.agent_no_telegram": { uz: "Savdo agentiga xodimlar Telegram botini ulab bo‘lmaydi.", ru: "Торговому представителю недоступен Telegram-бот для сотрудников." },
+  "errors.sfa.photo_required": { uz: "Tashrif uchun rasm majburiy.", ru: "Для визита нужна фотография." },
+  "errors.sfa.visit_open": { uz: "Tugatilmagan tashrif bor. Avval uni yakunlang.", ru: "Есть открытый визит. Сначала завершите его." },
+  "errors.sfa.visit_closed": { uz: "Bu tashrif allaqachon yakunlangan.", ru: "Этот визит уже завершён." },
+  "errors.sfa.visit_not_found": { uz: "Tashrif topilmadi.", ru: "Визит не найден." },
+  "errors.sfa.reason_invalid": { uz: "Amaldagi ro‘yxatdan sababni tanlang.", ru: "Выберите причину из действующего списка." },
+  "errors.sfa.order_required": { uz: "Bu natija uchun buyurtma kerak.", ru: "Для этого результата нужен заказ." },
+  "errors.sfa.result_invalid": { uz: "Bu tashrifni tanlangan natija bilan yakunlab bo‘lmaydi.", ru: "Визит нельзя завершить с выбранным результатом." },
+  "errors.sfa.not_configured": { uz: "Ofis savdo agentlari uchun ombor va buyurtmalar mas’ulini tanlashi kerak.", ru: "В настройках торговых представителей нужно выбрать склад и ответственного за заказы." },
+  "errors.sfa.out_of_stock": { uz: "Mahsulot qoldig‘i yetarli emas. Savatdagi miqdorni tekshiring.", ru: "Недостаточно товара. Проверьте количество в корзине." },
+  "errors.sfa.outlet_unavailable": { uz: "Savdo nuqtasi o‘chirilgan yoki boshqa agentga biriktirilgan.", ru: "Торговая точка удалена или закреплена за другим представителем." },
   // CRM chat / Savdo agenti (Telegram bot va Telegram Business).
   "errors.crm.chat_thread_not_found": {
     uz: "Suhbat topilmadi — ro'yxatni yangilang.",

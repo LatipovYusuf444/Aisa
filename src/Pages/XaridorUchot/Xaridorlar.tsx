@@ -28,6 +28,7 @@ import TelegramHolatBelgisi from "./TelegramHolatBelgisi";
 import XaridorTafsilotlariModal from "./XaridorTafsilotlariModal";
 import type { Xaridor, XaridorKompaniyasi } from "./types";
 import { asosiyTelefon, kompaniyaNomi, sanaFormat, xaridorNomi } from "./yordamchilar";
+import OutletPendingBadge from "@/Components/common/OutletPendingBadge";
 import { useYagonaValyuta } from "@/lib/valyuta";
 import { mijozlarApi } from "@/api/partnersApi";
 import { useAuthProfileStore } from "@/store/authProfileStore";
@@ -125,7 +126,7 @@ export default function Xaridorlar({ xaridorlar, kompaniyalar, savdolar, onSaqla
   const asosiyHisobniOchish = (xaridor: Xaridor) => hisobniOchish(xaridor, hisoblar[xaridor.id]?.USD && !hisoblar[xaridor.id]?.UZS ? "USD" : "UZS");
 
   const ustunlar: Ustun<Xaridor>[] = [
-    { id: "ism", nom: t("xaridorlar.columns.ismi"), kenglik: 130, katak: (x) => <span className="font-black text-slate-900">{x.ism}</span> },
+    { id: "ism", nom: t("xaridorlar.columns.ismi"), kenglik: 130, katak: (x) => <span className="inline-flex flex-wrap items-center gap-1 font-black text-slate-900">{x.ism}{x.outletStatus === "PENDING" && <OutletPendingBadge status={x.outletStatus} />}</span> },
     { id: "familiya", nom: t("xaridorlar.columns.familiya"), kenglik: 140, katak: (x) => <span className="text-slate-600">{x.familiya}</span> },
     { id: "tel", nom: t("xaridorlar.columns.tel"), kenglik: 160, katak: (x) => <span className="text-slate-500">{asosiyTelefon(x) || "—"}</span> },
     { id: "hisob", nom: t("hisob.title"), kenglik: 240, katak: (x) => <MijozHisobSummalari hisob={hisoblar[x.id]} holat={hisobHolati} onValyuta={(currency) => hisobniOchish(x, currency)} /> },
@@ -350,7 +351,10 @@ export default function Xaridorlar({ xaridorlar, kompaniyalar, savdolar, onSaqla
 
             {/* 1 Ism Familiya */}
             {korinadi("ism") && (
-              <h2 className="mt-5 text-xl font-black text-gray-950"><button type="button" onClick={(event) => { event.stopPropagation(); asosiyHisobniOchish(xaridor); }} className="text-left hover:text-orange-600">{xaridorNomi(xaridor)}</button></h2>
+              <h2 className="mt-5 flex flex-wrap items-center gap-2 text-xl font-black text-gray-950">
+                <button type="button" onClick={(event) => { event.stopPropagation(); asosiyHisobniOchish(xaridor); }} className="text-left hover:text-orange-600">{xaridorNomi(xaridor)}</button>
+                {xaridor.outletStatus === "PENDING" && <OutletPendingBadge status={xaridor.outletStatus} />}
+              </h2>
             )}
 
             <div className="mt-4"><MijozHisobSummalari hisob={hisoblar[xaridor.id]} holat={hisobHolati} onValyuta={(currency) => hisobniOchish(xaridor, currency)} /></div>

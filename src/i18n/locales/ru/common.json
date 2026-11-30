@@ -1,4 +1,6 @@
 {
+  "sfaPending": "Не подтверждён",
+  "fieldOrder": { "badge": "Агент", "CASH": "Наличные", "CREDIT": "В долг", "TRANSFER": "Перевод" },
   "supplierNameUnavailable": "Наименование поставщика недоступно",
   "dateLocale": "ru-RU",
   "actions": {

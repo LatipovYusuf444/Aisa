@@ -9,6 +9,9 @@ import ProtectedRoute from "./ProtectedRoute"
 import { lazy, Suspense } from "react"
 import { useTranslation } from "react-i18next"
 import { LoaderCircle } from "lucide-react"
+import { SfaAgentAccount } from "@/Pages/Sfa/SfaAgentLayout"
+import { savdoVakilimi } from "@/lib/roles"
+import { useAuthProfileStore } from "@/store/authProfileStore"
 
 // Sahifalar alohida bo'lak (chunk) bo'lib yuklanadi: login va POS butun ilovani (4 MB) kutmaydi.
 // Kirish sahifalari va layout'lar darrov kerak — ular asosiy bo'lakda qoladi.
@@ -33,6 +36,12 @@ const Ombor = lazy(() => import("@/Pages/Ombor"))
 const XaridorUchot = lazy(() => import("@/Pages/XaridorUchot"))
 const BugungiIshlar = lazy(() => import("@/Pages/BugungiIshlar"))
 const SavdoAgenti = lazy(() => import("@/Pages/SavdoAgenti"))
+const SfaOutlets = lazy(() => import("@/Pages/Sfa/SfaOutlets"))
+const SfaRoutes = lazy(() => import("@/Pages/Sfa/SfaRoutes"))
+const SfaToday = lazy(() => import("@/Pages/Sfa/SfaToday"))
+const SfaDay = lazy(() => import("@/Pages/Sfa/SfaDay"))
+const SfaMap = lazy(() => import("@/Pages/Sfa/SfaMap"))
+const SfaSettingsPage = lazy(() => import("@/Pages/Sfa/SfaSettingsPage"))
 const Savdo = lazy(() => import("@/Pages/Savdo"))
 const SozlamalarUchot = lazy(() => import("@/Pages/SozlamalarUchot"))
 const AdminDashboard = lazy(() => import("@/Pages/Admin/Dashboard"))
@@ -51,6 +60,11 @@ function SahifaYuklanmoqda() {
       <LoaderCircle size={28} className="animate-spin text-blue-600" />
     </div>
   )
+}
+
+function SfaStart() {
+  const agent = useAuthProfileStore((state) => savdoVakilimi(state.profil))
+  return <Navigate to={agent ? "/sfa/bugun" : "/sfa/nuqtalar"} replace />
 }
 
 export default function AppRouter() {
@@ -131,6 +145,14 @@ export default function AppRouter() {
         <Route path="/savdo-agenti/lidlar" element={<SavdoAgenti bolim="lidlar" />} />
         <Route path="/savdo-agenti/suhbatlar" element={<SavdoAgenti bolim="suhbatlar" />} />
         <Route path="/savdo-agenti/sozlamalar" element={<SavdoAgenti bolim="sozlamalar" />} />
+        <Route path="/sfa" element={<SfaStart />} />
+        <Route path="/sfa/bugun" element={<SfaToday />} />
+        <Route path="/sfa/kun-jadvali" element={<SfaDay />} />
+        <Route path="/sfa/xarita" element={<SfaMap />} />
+        <Route path="/sfa/nuqtalar" element={<SfaOutlets />} />
+        <Route path="/sfa/marshrutlar" element={<SfaRoutes />} />
+        <Route path="/sfa/sozlamalar" element={<SfaSettingsPage />} />
+        <Route path="/sfa/hisob" element={<SfaAgentAccount />} />
         <Route path="/kassa" element={<KassaUchot />} />
         <Route path="/hisobotlar" element={<Navigate to="/hisobotlar/tovar-harakati" replace />} />
         <Route path="/hisobotlar/tovar-harakati" element={<HisobotUchot tab="stock" />} />

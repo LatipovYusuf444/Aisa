@@ -1,4 +1,5 @@
 import { tasdiqSorash } from "@/lib/tasdiqSorovi";
+import OutletPendingBadge from "@/Components/common/OutletPendingBadge";
 import { useInventorySettingsStore } from "@/store/inventorySettingsStore";
 import { pulMatni, useValyutaStore } from "@/lib/valyuta";
 import { yaxlitHalfUp } from "@/lib/yaxlitlash";
@@ -1145,6 +1146,7 @@ export default function BoshSahifa() {
                           ].join(" ")}
                         >
                           <span className="truncate font-bold">{mijozNomi(customer)}</span>
+                          {customer.outletStatus === "PENDING" && <OutletPendingBadge status={customer.outletStatus} />}
                           {customer.phone && <span className="shrink-0 text-xs font-medium text-gray-500">· {telefonKorinishi(customer.phone)}</span>}
                         </button>
                       ))
@@ -1416,6 +1418,7 @@ export default function BoshSahifa() {
                       <div className="min-w-0">
                         <p className="truncate text-sm font-bold text-gray-900">
                           {mijozNomi(customer)}
+                          {customer.outletStatus === "PENDING" && <span className="ml-2"><OutletPendingBadge status={customer.outletStatus} /></span>}
                         </p>
                         <p className="mt-1 text-xs font-medium text-gray-500">
                           {customer.phone || t("customer.noPhone")}

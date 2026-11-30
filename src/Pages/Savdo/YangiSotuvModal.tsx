@@ -791,6 +791,7 @@ export default function YangiSotuvModal({
     return {
       value: mijoz.id,
       searchLabel: nom,
+      outletStatus: mijoz.outletStatus,
       label: (
         <span className="block min-w-0">
           <span className="block truncate">{nom}</span>

@@ -111,7 +111,7 @@ export function HisobotRealDataProvider({ children, tab }: { children: ReactNode
           omborlar: selections.warehouses.map((item) => ({ id: item.id, nomi: tanlovNomi(item as ApiTanlov) })),
           filiallar: selections.branches.map((item) => ({ id: item.id, nomi: tanlovNomi(item as ApiTanlov) })),
           kategoriyalar: selections.categories.map((item) => ({ id: item.id, nomi: tanlovNomi(item as ApiTanlov) })),
-          mijozlar: selections.customers.map((item) => ({ id: item.id, nomi: tanlovNomi(item as ApiTanlov) })),
+          mijozlar: (selections.customers as ApiTanlov[]).map((item) => ({ id: item.id, nomi: tanlovNomi(item), outletStatus: item.outletStatus })),
           kompaniyalar: selections.companies.map((item) => ({ id: item.id, nomi: tanlovNomi(item as ApiTanlov) })),
           yetkazibBeruvchilar: selections.suppliers.map((item) => ({ id: item.id, nomi: tanlovNomi(item as ApiTanlov) })),
           variatsiyalar: modifications.map((item) => ({ id: item.id, nomi: variatsiyaNomi(item, mahsulotNomlari) })),

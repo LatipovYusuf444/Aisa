@@ -5,6 +5,8 @@ export const TAXTA_USTUNLARI = ["draft", "shipped", "partial", "closed", "cancel
 export type TaxtaKaliti = (typeof TAXTA_USTUNLARI)[number];
 
 export type TaxtaFiltrQiymatlari = {
+  source?: string;
+  agentId?: string;
   search?: string;
   responsibleId?: string;
   warehouseId?: string;
@@ -20,7 +22,7 @@ export function taxtaParametrlari(filtr: TaxtaFiltrQiymatlari): Record<string, s
   const natija: Record<string, string> = {};
   const qidiruv = filtr.search?.trim();
   if (qidiruv) natija.search = qidiruv;
-  for (const kalit of ["responsibleId", "warehouseId", "currency", "saleType"] as const) {
+  for (const kalit of ["responsibleId", "warehouseId", "currency", "saleType", "source", "agentId"] as const) {
     const qiymat = filtr[kalit]?.trim();
     if (qiymat) natija[kalit] = qiymat;
   }

@@ -56,6 +56,10 @@ export function foydalanuvchiAdminmi(user?: RoleLike | null) {
   return rol === "ADMIN" || rol === "DIREKTOR";
 }
 
+export function savdoVakilimi(user?: RoleLike | null) {
+  return foydalanuvchiRoli(user) === "FIELD_AGENT";
+}
+
 export type IshlabChiqarishBolimi = "buyurtmalar" | "retseptlar" | "kalkulyatsiya" | "sexga-berish" | "smena" | "qabul" | "rulonlar";
 
 function faolHuquqBormi(user: RoleLike | null | undefined, kod: string) {
@@ -101,6 +105,8 @@ function yolPrefiksiMosmi(pathname: string, path: string) {
 // chaqiruvchi buni alohida hisobga olishi kerak — bu funksiya faqat
 // profil aniq bo'lganda chaqiriladi deb hisoblaydi.
 export function sahifagaRuxsatBormi(user: RoleLike | null | undefined, pathname: string): boolean {
+  if (savdoVakilimi(user)) return ["/sfa", "/sfa/bugun", "/sfa/nuqtalar", "/sfa/hisob"].includes(pathname.replace(/\/+$/, ""));
+  if (yolPrefiksiMosmi(pathname, "/sfa")) return !["/sfa/bugun", "/sfa/hisob"].includes(pathname.replace(/\/+$/, "")) && foydalanuvchiAdminmi(user);
   if (yolPrefiksiMosmi(pathname, "/ishlab-chiqarish")) return ishlabChiqarishYoliRuxsati(user, pathname);
   const rol = foydalanuvchiRoli(user);
   if (rol === "ADMIN" || rol === "DIREKTOR") return true;

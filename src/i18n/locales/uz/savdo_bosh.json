@@ -187,6 +187,11 @@
     },
     "filtr": {
       "masulBarchasi": "Mas'ul: barchasi",
+      "manbaBarchasi": "Manba: barchasi",
+      "manbaQolda": "Qo‘lda kiritilgan",
+      "manbaTelegram": "Telegram agenti",
+      "manbaAgent": "Savdo agenti",
+      "agentBarchasi": "Agent: barchasi",
       "omborBarchasi": "Ombor: barchasi",
       "valyutaBarchasi": "Valyuta: barchasi",
       "turiBarchasi": "Turi: barchasi",

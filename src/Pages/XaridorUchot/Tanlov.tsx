@@ -1,11 +1,13 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import OutletPendingBadge from "@/Components/common/OutletPendingBadge";
+import type { OutletStatus } from "@/types/sfa";
 import { Check, ChevronDown, Search } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { variantniKorsatish } from "@/lib/variantniKorsatish";
 import { klaviaturaYonalishi } from "@/lib/royxatKlaviaturasi";
 import { sozlarMos } from "@/lib/sozlabQidirish";
 
-export type TanlovVarianti = { value: string; label: string };
+export type TanlovVarianti = { value: string; label: string; outletStatus?: OutletStatus | null };
 
 const tugmaKlass =
   "flex h-11 w-full items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-3.5 text-left text-sm font-semibold outline-none transition focus:border-[#2563EB] focus:ring-4 focus:ring-orange-100";
@@ -197,6 +199,7 @@ export default function Tanlov({
                     } ${belgilangan ? "ring-2 ring-inset ring-blue-200" : ""}`}
                   >
                     <span className="truncate">{v.label}</span>
+                    {v.outletStatus === "PENDING" && <OutletPendingBadge status={v.outletStatus} />}
                     {tanlangan && <Check size={15} className="shrink-0" />}
                   </button>
                 );

@@ -3,6 +3,7 @@
 export type SozlamaBolim =
   | "inventory"
   | "ishlabChiqarish"
+  | "sfa"
   | "profil"
   | "kompaniya"
   | "filiallar"

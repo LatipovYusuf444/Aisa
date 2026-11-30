@@ -19,11 +19,14 @@ import { optionlarniCheklash } from "@/lib/optionlarniCheklash";
 import { variantniKorsatish } from "@/lib/variantniKorsatish";
 import { sichqonchaliQurilma } from "@/lib/sichqonchaliQurilma";
 import { sozlarMos } from "@/lib/sozlabQidirish";
+import OutletPendingBadge from "@/Components/common/OutletPendingBadge";
+import type { OutletStatus } from "@/types/sfa";
 
 export type SavdoSelectOption = {
   value: string;
   label: ReactNode;
   searchLabel?: string;
+  outletStatus?: OutletStatus | null;
   disabled?: boolean;
   // Qizil (masalan, qoldiq yo'q) o'chirilgan variant: xiralashtirilmaydi, qizil fonda ko'rinadi.
   xavf?: boolean;
@@ -349,6 +352,7 @@ export default function SavdoSelect({
               } ${option.disabled ? (option.xavf ? "cursor-not-allowed bg-red-50/70 hover:bg-red-50/70" : "cursor-not-allowed opacity-40") : ""}`}
             >
               <span className="min-w-0 truncate">{option.label}</span>
+              {option.outletStatus === "PENDING" && <OutletPendingBadge status={option.outletStatus} />}
               {active && <Check size={16} className="shrink-0" />}
             </button>
           );

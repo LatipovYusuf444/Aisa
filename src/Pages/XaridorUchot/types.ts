@@ -10,6 +10,7 @@ export type IjtimoiyTarmoqlar = {
 };
 
 export type Xaridor = {
+  outletStatus?: import("@/types/sfa").OutletStatus | null;
   id: string;
   partnerId?: string;
   ism: string;

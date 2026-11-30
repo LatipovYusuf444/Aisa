@@ -1,4 +1,5 @@
 import type { NegativeStockWarning } from "@/lib/negativeStock";
+import type { OutletStatus, SfaPaymentIntent } from "./sfa";
 export type SotuvHolati = "DRAFT" | "CONFIRMED" | "CANCELLED";
 export type SotuvTuri = "QUICK" | "CLIENT";
 // Savdo narx turi (Sozlamalar → Sotuv: qaysilari yoqilgan bo'lsa shular ishlatiladi; o'chirilgan tur yuborilsa backend rad etadi).
@@ -6,9 +7,13 @@ export type SotuvNarxTuri = "COST" | "RETAIL" | "WHOLESALE";
 // BALANCE — mijoz hisobidan to'lov (faqat mijozli savdoda; kassa yashigiga tushmaydi).
 export type TolovTuri = "CASH" | "CARD" | "BANK" | "DEBT" | "BALANCE";
 export type YetkazishHolati = "PENDING" | "DISPATCHED" | "DELIVERED" | "CANCELLED";
+export type SotuvManbasi = "MANUAL" | "TELEGRAM_AGENT" | "FIELD_AGENT";
 
 export type YetkazishMalumoti = {
   id: string;
+  source?: SotuvManbasi | null;
+  agentId?: string | null;
+  paymentIntent?: SfaPaymentIntent | null;
   saleId?: string;
   recipientName?: string | null;
   recipientPhone?: string | null;
@@ -364,7 +369,7 @@ export type QaytarishVoqeasi = {
 };
 
 export type OmborTanlovi = NomliMalumot;
-export type MijozTanlovi = NomliMalumot & {
+export type MijozTanlovi = NomliMalumot & import("./sfa").CustomerOutlet & {
   debt?: { currency: "UZS" | "USD"; amount: string }[];
 };
 export type XodimTanlovi = NomliMalumot & { username?: string };
@@ -439,6 +444,9 @@ export type TaxtaUstunKaliti = "draft" | "shipped" | "partial" | "closed" | "can
 export type TaxtaJami = { currency: string; total: string; paid: string; debt: string };
 export type TaxtaKartochkasi = {
   id: string;
+  source?: SotuvManbasi | null;
+  agent?: { id: string; name: string } | null;
+  paymentIntent?: SfaPaymentIntent | null;
   docNumber?: string | null;
   date?: string | null;
   status?: SotuvHolati | string;
@@ -450,7 +458,7 @@ export type TaxtaKartochkasi = {
   debtAmount?: string | null;
   priceIncomplete?: boolean;
   itemsCount?: number | null;
-  customer?: { id: string; name?: string | null } | null;
+  customer?: { id: string; name?: string | null; outletStatus?: OutletStatus | null } | null;
   clientCompany?: { id: string; name?: string | null } | null;
   walkInCustomerName?: string | null;
   responsible?: { id: string; name?: string | null } | null;
@@ -468,6 +476,8 @@ export type TaxtaUstuni = {
   nextCursor?: string | null;
 };
 export type TaxtaFiltri = {
+  source?: SotuvManbasi;
+  agentId?: string;
   search?: string;
   responsibleId?: string;
   warehouseId?: string;

@@ -27,7 +27,9 @@ import HujjatOchirish from "@/Components/common/HujjatOchirish";
 import JadvalYuklanmoqda from "./JadvalYuklanmoqda";
 import { BUYURTMA_HOLATLARI, buyurtmalarApi, type Buyurtma, type BuyurtmaHolati } from "@/api/buyurtmalarApi";
 import { getApiErrorMessage } from "@/api/sozlamalarApi";
+import { useSfaAgents } from "@/Pages/Sfa/useSfaAgents";
 import type { Sotuv } from "@/types/savdo";
+import FieldOrderBadge from "./FieldOrderBadge";
 import { masulNomi, mijozNomi, pulniFormatlash, sananiFormatlash, sotuvRaqami, sotuvSummasi, sotuvValyutasi } from "./savdoYordamchilari";
 
 type Props = {
@@ -117,6 +119,8 @@ export default function Buyurtmalar({ onSotuvniOchish, onOchirish, onTiklash }: 
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [royxat, setRoyxat] = useState<Buyurtma[]>([]);
+  const agents = useSfaAgents(royxat.some(({ delivery }) => delivery?.source === "FIELD_AGENT" && Boolean(delivery.agentId)));
+  const agentNames = new Map(agents?.map(({ id, name }) => [id, name]));
   const [jami, setJami] = useState(0);
   const [sonlar, setSonlar] = useState<Record<string, number>>({});
   const [yuklanmoqda, setYuklanmoqda] = useState(true);
@@ -327,6 +331,7 @@ export default function Buyurtmalar({ onSotuvniOchish, onOchirish, onTiklash }: 
                           </span>
                           <div className="min-w-0">
                             <p className="font-bold text-slate-900">{buyurtmaRaqami(buyurtma)}</p>
+                            {buyurtma.delivery?.source === "FIELD_AGENT" && <FieldOrderBadge name={agentNames.get(buyurtma.delivery.agentId ?? "")} payment={buyurtma.delivery.paymentIntent} />}
                             <p className="mt-0.5 truncate text-xs font-semibold text-slate-500">{buyurtma.warehouse?.name ?? masulNomi(buyurtma)}</p>
                           </div>
                         </div>
@@ -421,6 +426,7 @@ export default function Buyurtmalar({ onSotuvniOchish, onOchirish, onTiklash }: 
                         </span>
                         <div className="min-w-0">
                           <p className="font-bold text-slate-900">{buyurtmaRaqami(buyurtma)}</p>
+                          {buyurtma.delivery?.source === "FIELD_AGENT" && <FieldOrderBadge name={agentNames.get(buyurtma.delivery.agentId ?? "")} payment={buyurtma.delivery.paymentIntent} />}
                           <p className="truncate text-xs font-semibold tabular-nums text-slate-500">{sananiFormatlash(buyurtma.createdAt ?? buyurtma.date)}</p>
                         </div>
                       </div>

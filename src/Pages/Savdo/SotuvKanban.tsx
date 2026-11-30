@@ -8,6 +8,8 @@ import { sotuvTaxtasiniOlish, taxtaUstuniniOlish } from "@/api/savdoApi";
 import { getApiErrorMessage } from "@/api/sozlamalarApi";
 import { xatoKodi } from "@/api/xatoKodlari";
 import DateRangePicker from "@/Components/ui/DateRangePicker";
+import OutletPendingBadge from "@/Components/common/OutletPendingBadge";
+import { useSfaAgents } from "@/Pages/Sfa/useSfaAgents";
 import { kunMatni } from "@/lib/hujjatSanasi";
 import {
   TAXTA_KURSOR_XATOSI,
@@ -27,8 +29,9 @@ import {
 import { ogohlantirishXabari } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { valyutaKodi } from "@/lib/valyuta";
-import type { NomliMalumot, OmborTanlovi, TaxtaFiltri, TaxtaJami, TaxtaKartochkasi, XodimTanlovi } from "@/types/savdo";
+import type { NomliMalumot, OmborTanlovi, SotuvManbasi, TaxtaFiltri, TaxtaJami, TaxtaKartochkasi, XodimTanlovi } from "@/types/savdo";
 import SavdoSelect from "./SavdoSelect";
+import FieldOrderBadge from "./FieldOrderBadge";
 import { pulniFormatlash } from "./savdoYordamchilari";
 
 export type SotuvKanbanProps = {
@@ -251,6 +254,12 @@ const KanbanKartochkasi = memo(function KanbanKartochkasi({
           <span className="shrink-0 text-[11px] font-semibold tabular-nums text-slate-400">{kunMatni(k.date)}</span>
         </span>
         <span className="mt-1 block truncate text-sm font-bold text-slate-700" title={mijoz}>{mijoz}</span>
+        {(k.source === "FIELD_AGENT" || k.customer?.outletStatus === "PENDING") && (
+          <span className="mt-1 flex flex-wrap gap-1.5">
+            {k.source === "FIELD_AGENT" && <FieldOrderBadge name={k.agent?.name} payment={k.paymentIntent} />}
+            <OutletPendingBadge status={k.customer?.outletStatus} fromOrder />
+          </span>
+        )}
         {k.responsible?.name && (
           <span className="mt-0.5 block truncate text-[11px] font-semibold text-slate-400">
             {t("kanban.karta.masul")}: {k.responsible.name}
@@ -384,12 +393,15 @@ function Skelet() {
 
 export default function SotuvKanban({ qidiruv, omborlar, xodimlar, yangilanish, toxtatilgan, ruxsat, onKartochkaOchish, onAmal }: SotuvKanbanProps) {
   const { t } = useTranslation("savdo_bosh");
+  const agents = useSfaAgents();
 
   // ---- Filtrlar (sana bo'sh: backend yopilgan/bekor qilinganlarni oxirgi 7 kun bilan ko'rsatadi) ----
   const [masul, setMasul] = useState("");
   const [ombor, setOmbor] = useState("");
   const [valyuta, setValyuta] = useState("");
   const [turi, setTuri] = useState("");
+  const [source, setSource] = useState<SotuvManbasi | "">("");
+  const [agentId, setAgentId] = useState("");
   const [muddatiOtgan, setMuddatiOtgan] = useState(false);
   const [sanaDan, setSanaDan] = useState("");
   const [sanaGacha, setSanaGacha] = useState("");
@@ -407,13 +419,15 @@ export default function SotuvKanban({ qidiruv, omborlar, xodimlar, yangilanish, 
       warehouseId: ombor,
       currency: valyuta,
       saleType: turi,
+      source: source || undefined,
+      agentId,
       overdue: muddatiOtgan,
       dateFrom: sanaDan,
       dateTo: sanaGacha,
     }),
-    [qidiruvMatni, masul, ombor, valyuta, turi, muddatiOtgan, sanaDan, sanaGacha]
+    [qidiruvMatni, masul, ombor, valyuta, turi, source, agentId, muddatiOtgan, sanaDan, sanaGacha]
   );
-  const filtrBormi = Boolean(masul || ombor || valyuta || turi || muddatiOtgan || sanaDan || sanaGacha);
+  const filtrBormi = Boolean(masul || ombor || valyuta || turi || source || agentId || muddatiOtgan || sanaDan || sanaGacha);
 
   // ---- Taxta holati ----
   const [taxta, setTaxta] = useState<Taxta | null>(null);
@@ -917,6 +931,8 @@ export default function SotuvKanban({ qidiruv, omborlar, xodimlar, yangilanish, 
     setOmbor("");
     setValyuta("");
     setTuri("");
+    setSource("");
+    setAgentId("");
     setMuddatiOtgan(false);
     setSanaDan("");
     setSanaGacha("");
@@ -940,6 +956,20 @@ export default function SotuvKanban({ qidiruv, omborlar, xodimlar, yangilanish, 
         <div className="sm:w-[170px]">
           <SavdoSelect value={turi} onChange={setTuri} options={turiVariantlari} portal buttonClassName={selectSinfi} />
         </div>
+        <div className="sm:w-[190px]">
+          <SavdoSelect value={source} onChange={(value) => setSource(value as SotuvManbasi | "")} portal buttonClassName={selectSinfi} options={[
+            { value: "", label: t("kanban.filtr.manbaBarchasi") },
+            { value: "MANUAL", label: t("kanban.filtr.manbaQolda") },
+            { value: "TELEGRAM_AGENT", label: t("kanban.filtr.manbaTelegram") },
+            { value: "FIELD_AGENT", label: t("kanban.filtr.manbaAgent") },
+          ]} />
+        </div>
+        {agents && agents.length > 0 && <div className="sm:w-[190px]">
+          <SavdoSelect value={agentId} onChange={setAgentId} portal qidirish={agents.length > 8} buttonClassName={selectSinfi} options={[
+            { value: "", label: t("kanban.filtr.agentBarchasi") },
+            ...agents.map(({ id, name }) => ({ value: id, label: name })),
+          ]} />
+        </div>}
         <button
           type="button"
           aria-pressed={muddatiOtgan}

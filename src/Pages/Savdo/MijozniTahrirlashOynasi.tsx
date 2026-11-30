@@ -434,7 +434,7 @@ export default function MijozniTahrirlashOynasi({ sotuv, onSotuvniYangilash, onY
                     placeholder={t("mijozTahrir.biriktirish.mijozPlaceholder")}
                     selectedLabel={mijozTanlovMatni}
                     buttonClassName={`h-11 rounded-xl px-3.5 text-sm ${fxSotuv.xato("customerId") ? xatoRamkasi : ""}`}
-                    options={mijozlar.map((mijoz) => ({ value: mijoz.id, label: mijozMatni(mijoz) }))}
+                    options={mijozlar.map((mijoz) => ({ value: mijoz.id, label: mijozMatni(mijoz), outletStatus: mijoz.outletStatus }))}
                     dropdownClassName="min-w-[320px]"
                     portal
                   />

@@ -1,4 +1,5 @@
 import { oziValyutadaMatn, pulMatni, useValyutaStore, useYagonaValyuta } from "@/lib/valyuta";
+import OutletPendingBadge from "@/Components/common/OutletPendingBadge";
 import { Link } from "react-router-dom";
 import { useMijozHisoblari } from "@/hooks/useMijozHisoblari";
 import type { MijozHisobHolati, MijozHisobQoldigi } from "@/lib/mijozHisobQoldigi";
@@ -96,6 +97,7 @@ export default function XaridorTafsilotlariModal({
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <h1 className="truncate text-2xl font-bold text-slate-900">
                   {xaridorNomi(xaridor)}
+                  {xaridor.outletStatus === "PENDING" && <span className="ml-2"><OutletPendingBadge status={xaridor.outletStatus} /></span>}
                 </h1>
 
                 <div className="flex flex-wrap items-center gap-2">

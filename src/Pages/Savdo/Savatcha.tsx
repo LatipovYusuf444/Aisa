@@ -381,6 +381,7 @@ export default function Savatcha({
               { value: "all", label: t("savatcha.allCustomers") },
               ...mijozlar.map((mijoz) => ({
                 value: mijoz.id,
+                outletStatus: mijoz.outletStatus,
                 label:
                   [mijoz.firstName, mijoz.lastName].filter(Boolean).join(" ") ||
                   mijoz.fullName ||

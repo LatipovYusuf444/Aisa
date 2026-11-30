@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { AUTH_SESSION_CHANGED_EVENT, authTokenlarniOlish, type AuthTokenlar } from "@/lib/authTokenStorage";
 import { parolniAlmashtirish, profilApi } from "@/api/authProfileApi";
 import { getApiErrorMessage } from "@/api/sozlamalarApi";
+import { tokenRoliniSaqlash } from "@/lib/sessiyaIzolyatsiyasi";
 import type {
   JoriyFoydalanuvchi,
   ParolAlmashtirishMalumoti,
@@ -31,6 +32,7 @@ export const useAuthProfileStore = create<AuthProfileState>((set) => ({
     set({ yuklanmoqda: true, xatolik: null });
     try {
       const profil = await profilApi.olish();
+      tokenRoliniSaqlash(authTokenlarniOlish().accessToken, profil.role);
       set({ profil, yuklanmoqda: false });
     } catch (error) {
       set({ yuklanmoqda: false, xatolik: getApiErrorMessage(error) });

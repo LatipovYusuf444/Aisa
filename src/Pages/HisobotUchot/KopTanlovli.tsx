@@ -3,6 +3,7 @@ import { ChevronDown, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { Tanlov } from "./types";
 import { sozlarMos } from "@/lib/sozlabQidirish";
+import OutletPendingBadge from "@/Components/common/OutletPendingBadge";
 
 // Ko'p tanlovli maydon — yozib qidiriladi (combobox). Hisobot filtrlari uchun umumiy.
 export default function KopTanlovli({
@@ -121,6 +122,7 @@ export default function KopTanlovli({
                   className="block min-h-9 w-full rounded-xl px-3 py-2 text-left text-sm font-semibold text-gray-700 transition hover:bg-orange-50 hover:text-[#2563EB]"
                 >
                   {o.nomi}
+                  {o.outletStatus === "PENDING" && <span className="ml-2"><OutletPendingBadge status={o.outletStatus} /></span>}
                 </button>
               ))
             )}

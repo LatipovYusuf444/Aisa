@@ -48,7 +48,7 @@ export type MijozKompaniyasiMalumoti = {
   customFields?: Record<string, unknown>;
 };
 
-export type Mijoz = {
+export type Mijoz = import("./sfa").CustomerOutlet & {
   id: string;
   firstName: string;
   lastName: string;

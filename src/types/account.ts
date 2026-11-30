@@ -1,4 +1,4 @@
-export type AccountRoli = "CASHIER" | "STOREKEEPER" | "ADMIN" | "DIRECTOR";
+export type AccountRoli = "CASHIER" | "STOREKEEPER" | "ADMIN" | "DIRECTOR" | "FIELD_AGENT";
 
 export type VakolatKodi =
   | "DELETE"

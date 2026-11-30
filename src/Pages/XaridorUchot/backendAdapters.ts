@@ -6,6 +6,7 @@ import type { Mijoz, MijozKompaniyasi, YetkazibBeruvchi } from "@/types/partner"
 import type { Sotuv } from "@/types/savdo";
 import type { KirimHujjati } from "@/types/ombor";
 import { valyutaYokiAsosiy } from "@/lib/asosiyValyuta";
+import { sfaVisitResultLabel } from "@/Pages/Sfa/sfaRules";
 import {
   sotuvQarzdorlikSummasi,
   sotuvSummasi,
@@ -38,6 +39,7 @@ export function mijozniUiGa(item: Mijoz): Xaridor {
   const masul = mijozMasuli(item);
   return {
     id: item.id,
+    outletStatus: item.outletStatus,
     partnerId: item.partner?.id,
     ism: item.firstName ?? "",
     familiya: item.lastName ?? "",
@@ -161,13 +163,16 @@ function payload(item: TimelineItem) {
 export function timelineniTarixga(customerId: string, item: TimelineItem, index: number): TarixYozuvi {
   const data = payload(item);
   const type = String(item.type ?? "");
+  const tashrif = type === "SFA_VISIT";
   const turi = type === "PAYMENT" ? "tolov" : type === "COMMENT" ? "izoh" : type.startsWith("SALE") ? "savdo" : "ozgarish";
   return {
     id: item.id ?? `${customerId}-${index}`,
     xaridorId: customerId,
     turi,
-    sarlavha: item.title || type.replaceAll("_", " ") || "CRM hodisasi",
-    matn: item.text || item.description || String(data.text ?? data.subject ?? data.docNumber ?? ""),
+    sarlavha: tashrif ? "Savdo agenti tashrifi" : item.title || type.replaceAll("_", " ") || "CRM hodisasi",
+    matn: tashrif ? [sfaVisitResultLabel(data.result), data.reason, data.comment, typeof data.distanceM === "number" ? `Masofa ${data.distanceM} m` : null]
+      .filter((value) => typeof value === "string" && value.trim()).join(" · ")
+      : item.text || item.description || String(data.text ?? data.subject ?? data.docNumber ?? ""),
     sana: item.createdAt || item.timestamp || "",
     muallif: item.actorName || item.actor?.fullName || item.actor?.name || item.user?.fullName || "Tizim",
   };

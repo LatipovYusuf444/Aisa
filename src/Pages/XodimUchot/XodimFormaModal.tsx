@@ -375,6 +375,7 @@ export default function XodimFormaModal({
                           >
                             <option value="CASHIER">Kassir</option>
                             <option value="STOREKEEPER">Omborchi</option>
+                            <option value="FIELD_AGENT">Savdo agenti</option>
                             <option value="ADMIN">Administrator</option>
                             <option value="DIRECTOR">Direktor</option>
                           </AppSelect>

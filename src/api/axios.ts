@@ -16,6 +16,7 @@ import { toast } from "sonner";
 import { negativeStockMessages } from "@/lib/negativeStock";
 import { blobXatosiniOqish } from "@/lib/blobXatosi";
 import { muvaffaqiyatKaliti } from "@/lib/muvaffaqiyatToasti";
+import { tokenSavdoVakiliniki } from "@/lib/sessiyaIzolyatsiyasi";
 import i18n from "i18next";
 
 // Toast ko'rsatilmaydigan yo'llar: auth oqimi (o'zi navigatsiya qiladi),
@@ -156,6 +157,7 @@ apiClient.interceptors.response.use(
       aslSorov._qaytaUrinildi ||
       aslSorov.url?.includes("/auth/login") ||
       aslSorov.url?.includes("/auth/refresh") ||
+      tokenSavdoVakiliniki(authHolati.accessToken) ||
       !authSessiyaYaroqli(authHolati) ||
       !authHolati.refreshToken
     ) {

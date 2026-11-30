@@ -1,4 +1,6 @@
 {
+  "sfaPending": "Tasdiqlanmagan",
+  "fieldOrder": { "badge": "Agent", "CASH": "Naqd", "CREDIT": "Qarz", "TRANSFER": "O‘tkazma" },
   "supplierNameUnavailable": "Yetkazib beruvchi nomi mavjud emas",
   "dateLocale": "uz-UZ",
   "actions": {

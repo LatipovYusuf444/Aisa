@@ -32,11 +32,14 @@ test('taxtaParametrlari: bo\'sh qiymatlar yuborilmaydi, overdue faqat true, sana
     { search: 'SOT-1', warehouseId: 'w1', currency: 'USD', saleType: 'QUICK' }
   );
   assert.deepEqual(taxtaParametrlari({ overdue: true, dateFrom: '2026-11-01T10:00:00Z', dateTo: '28.11.2026' }), { overdue: 'true', dateFrom: '2026-11-01' });
+  assert.deepEqual(taxtaParametrlari({ source: 'FIELD_AGENT', agentId: ' a1 ' }), { source: 'FIELD_AGENT', agentId: 'a1' });
+  assert.deepEqual(taxtaParametrlari({ source: 'MANUAL', agentId: ' ' }), { source: 'MANUAL' });
 });
 
 test('taxtaFiltrKaliti: bir xil mazmun — bir xil kalit, o\'zgarsa boshqa', () => {
   assert.equal(taxtaFiltrKaliti({ search: ' a ' }), taxtaFiltrKaliti({ search: 'a', currency: '' }));
   assert.notEqual(taxtaFiltrKaliti({ search: 'a' }), taxtaFiltrKaliti({ search: 'a', overdue: true }));
+  assert.notEqual(taxtaFiltrKaliti({ source: 'FIELD_AGENT' }), taxtaFiltrKaliti({ source: 'FIELD_AGENT', agentId: 'a1' }));
 });
 
 test('taxtaAmali: faqat draft->shipped, shipped/partial->partial/closed va bekor', () => {

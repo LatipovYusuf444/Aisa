@@ -43,6 +43,7 @@ import {
   History,
   Home,
   LogOut,
+  MapPin,
   Layers,
   MessagesSquare,
   PackageOpen,
@@ -72,6 +73,7 @@ import { useSupportStore } from "@/store/supportStore";
 import { useJonliYangilash } from "@/hooks/useJonliYangilash";
 import { useIshlabChiqarishStore } from "@/store/ishlabChiqarishStore";
 import { sahifagaRuxsatBormi } from "@/lib/roles";
+import { useSfaSettings } from "@/Pages/Sfa/SfaSettingsContext";
 import MobilNavigatsiya from "./MobilNavigatsiya";
 import MenyuTahriri, { ASOSIY_KONTEYNER, type BoshlangichSudrash } from "./MenyuTahriri";
 import { useMenyuTartibi } from "./useMenyuTartibi";
@@ -158,6 +160,13 @@ const menyular: Menyu[] = [
       { key: "saSozlamalar", path: "/savdo-agenti/sozlamalar", icon: SlidersHorizontal },
     ],
   },
+  { key: "sfa", path: "/sfa", icon: Users, bolalar: [
+    { key: "sfaOutlets", path: "/sfa/nuqtalar", icon: Building2 },
+    { key: "sfaRoutes", path: "/sfa/marshrutlar", icon: ClipboardList },
+    { key: "sfaDay", path: "/sfa/kun-jadvali", icon: CalendarCheck },
+    { key: "sfaMap", path: "/sfa/xarita", icon: MapPin },
+    { key: "sfaSettings", path: "/sfa/sozlamalar", icon: Settings },
+  ] },
   { key: "kassa", path: "/kassa", icon: Wallet },
   {
     key: "hisobotlar",
@@ -344,6 +353,7 @@ export default function YonPanel({
   const logout = useAuthStore((state) => state.logout);
   const username = useAuthStore((state) => state.username);
   const profil = useAuthProfileStore((state) => state.profil);
+  const sfaEnabled = useSfaSettings().settings?.enabled === true;
   const oqilmaganXabarSoni = useSupportStore((state) => state.oqilmaganSoni);
   const oqilmaganSoniniYangilash = useSupportStore((state) => state.oqilmaganSoniniYangilash);
   const ishlabChiqarishYoqilgan = useIshlabChiqarishStore((state) => state.enabled);
@@ -401,7 +411,8 @@ export default function YonPanel({
   // menyudan yashiriladi.
   const korinadiganMenyular = useMemo(() => {
     // Ishlab chiqarish moduli yoqilmaguncha server hamma yo'lda 403 qaytaradi: menyuda ko'rsatilmaydi.
-    const yoqilganlar = ishlabChiqarishYoqilgan ? tartiblanganMenyular : tartiblanganMenyular.filter((menu) => menu.key !== "ishlabChiqarish");
+    const yoqilganlar = tartiblanganMenyular.filter((menu) =>
+      (menu.key !== "ishlabChiqarish" || ishlabChiqarishYoqilgan) && (menu.key !== "sfa" || sfaEnabled));
     if (!profil) return yoqilganlar;
     return yoqilganlar
       .filter((menu) => sahifagaRuxsatBormi(profil, menu.path))
@@ -410,7 +421,7 @@ export default function YonPanel({
           ? { ...menu, bolalar: menu.bolalar.filter((bola) => sahifagaRuxsatBormi(profil, bola.path.split("?")[0])) }
           : menu
       );
-  }, [profil, ishlabChiqarishYoqilgan, tartiblanganMenyular]);
+  }, [profil, ishlabChiqarishYoqilgan, sfaEnabled, tartiblanganMenyular]);
 
   // ── Menyu tartibini o'zgartirish rejimi ──
   // Ochish: sarlavhadagi tugma yoki istalgan bandni bosib turish (≈0,5 s) — sichqoncha qo'yib yuborilmasa band darrov sudraladi.

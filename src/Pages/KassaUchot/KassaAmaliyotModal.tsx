@@ -105,7 +105,7 @@ type Props = {
 };
 
 // balans — mijoz hisobi (oldindan to'langan pul) va uning valyutasi (valyuta rejimida dollar).
-type XaridorTanlov = { id: string; nomi: string; telefon: string; balans: number; balansValyutasi: Valyuta };
+type XaridorTanlov = { id: string; nomi: string; telefon: string; balans: number; balansValyutasi: Valyuta; outletStatus?: import("@/types/sfa").OutletStatus | null };
 type OddiyTanlov = { id: string; nomi: string };
 
 // Kassa amaliyotini yaratish (o'zimizning "Yangi kirim" uslubida).
@@ -185,6 +185,7 @@ export default function KassaAmaliyotModal({
           id: item.id,
           nomi: [item.firstName, item.lastName].filter(Boolean).join(" ") || item.phone || item.id,
           telefon: item.phone ?? "",
+          outletStatus: item.outletStatus,
           balans: Number(item.balance ?? 0),
           balansValyutasi: valyutaKodi(item.balanceCurrency),
         })));
@@ -619,6 +620,7 @@ export default function KassaAmaliyotModal({
                         variantlar={xaridorlar.map((x) => ({
                           value: x.id,
                           label: `${x.nomi}${x.telefon ? ` — ${x.telefon}` : ""}`,
+                          outletStatus: x.outletStatus,
                         }))}
                       />
                     </div>

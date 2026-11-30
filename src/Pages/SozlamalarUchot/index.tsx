@@ -33,6 +33,7 @@ import ValyutaBolimi from "./ValyutaBolimi";
 import InventoryBolimi from "./InventoryBolimi";
 import IshlabChiqarishBolimi from "./IshlabChiqarishBolimi";
 import Demo3dBolimi from "./Demo3dBolimi";
+import SfaSettingsPage from "@/Pages/Sfa/SfaSettingsPage";
 import type { SozlamaBolim } from "./types";
 
 // faqatDirektor: true — bo'lim faqat superadmin/direktor uchun ochiladi; faqatAdmin: true — ADMIN va DIREKTOR uchun.
@@ -45,6 +46,7 @@ const bolimlar: { id: SozlamaBolim; icon: typeof UserRound; faqatDirektor?: bool
   { id: "valyuta", icon: CircleDollarSign },
   { id: "inventory", icon: Building2 },
   { id: "ishlabChiqarish", icon: Factory, faqatDirektor: true },
+  { id: "sfa", icon: MapPin, faqatAdmin: true },
   { id: "narxTurlari", icon: Tags },
   { id: "davrniYopish", icon: Lock },
   { id: "integratsiya", icon: PlugZap, faqatDirektor: true },
@@ -112,6 +114,7 @@ export default function SozlamalarUchot() {
           {bolim === "valyuta" && <ValyutaBolimi />}
           {bolim === "inventory" && <InventoryBolimi />}
           {bolim === "ishlabChiqarish" && direktor && <IshlabChiqarishBolimi />}
+          {bolim === "sfa" && admin && <SfaSettingsPage />}
           {bolim === "narxTurlari" && <NarxTurlariBolimi />}
           {bolim === "davrniYopish" && <DavrniYopishBolimi />}
           {bolim === "vakolatlar" && <VakolatlarBolimi />}

@@ -36,6 +36,18 @@ export function tokenMuddati(token: string | null | undefined): number | null {
   return typeof exp === "number" && exp > 0 ? exp * 1000 : null;
 }
 
+let tasdiqlanganRol: { token: string; role: string } | null = null;
+
+export function tokenRoliniSaqlash(token: string | null, role: string) {
+  if (token) tasdiqlanganRol = { token, role };
+}
+
+export function tokenSavdoVakiliniki(token: string | null | undefined) {
+  if (!token) return false;
+  const role = tasdiqlanganRol?.token === token ? tasdiqlanganRol.role : tokenYuki(token)?.role;
+  return role === "FIELD_AGENT";
+}
+
 /** Access token egasi: foydalanuvchi ID (`sub`) va do'kon (`workspaceId`); o'qib bo'lmasa — null. */
 export function tokenEgasi(accessToken: string | null | undefined): { id: string | null; workspaceId: string | null } {
   const yuk = tokenYuki(accessToken);

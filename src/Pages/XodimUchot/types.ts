@@ -8,7 +8,7 @@ export type Xodim = {
   familiya: string;
   telefonlar: string[]; // kamida bitta, formada yana qo'shish mumkin
   login: string;
-  rol: "ADMIN" | "DIRECTOR" | "CASHIER" | "STOREKEEPER";
+  rol: import("@/types/account").AccountRoli;
   parol?: string;
   lavozimId: string; // "" — lavozim biriktirilmagan
   bolimId: string; // "" — bo'lim biriktirilmagan

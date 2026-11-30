@@ -187,6 +187,11 @@
     },
     "filtr": {
       "masulBarchasi": "Ответственный: все",
+      "manbaBarchasi": "Источник: все",
+      "manbaQolda": "Вручную",
+      "manbaTelegram": "Telegram-агент",
+      "manbaAgent": "Торговый агент",
+      "agentBarchasi": "Агент: все",
       "omborBarchasi": "Склад: все",
       "valyutaBarchasi": "Валюта: все",
       "turiBarchasi": "Тип: все",
