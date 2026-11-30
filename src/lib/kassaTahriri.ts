@@ -3,7 +3,8 @@ import { valyutaYokiAsosiy } from "./asosiyValyuta.ts";
 // UI'siz, importlarsiz — testlarda to'g'ridan-to'g'ri ishlaydi.
 //
 // Backend shartnomasi (openapi.json):
-// - PATCH /finance/cash-operations/:id — faqat QORALAMA; DELETE — faqat tasdiqlanmagan (qoralama yoki bekor qilingan);
+// - PATCH /finance/cash-operations/:id — qoralama (tasdiqlanganni backend endi faqat DIRECTOR/CASH_EDIT bilan PATCH qiladi — frontend
+//   avvalgidek almashtirish zanjirini ishlatadi); DELETE — faqat tasdiqlanmagan (qoralama yoki bekor qilingan);
 //   POST /finance/cash-operations/:id/cancel — tasdiqlanganni bekor qiladi (ledger teskari yozuv, qoldiqlar qayta hisoblanadi). Qaytarish yo'q.
 // - Shuning uchun TASDIQLANGAN amaliyotni tahrirlash = tuzatilgan yangi amaliyot (qoralama) → eskisini bekor qilish (sabab bilan) → yangisini
 //   tasdiqlash. Yetkazib beruvchi/xodim/mijoz hisobi va kassa jami backendda bekor qilish va tasdiqlash orqali to'g'ri qayta hisoblanadi.
@@ -125,10 +126,13 @@ export function almashtirishIzohi(p: {
 
 // ---- Tarix (GET /audit/logs?resourceId=) ----
 
-export type KassaTarixMaydoni = "amount" | "currency" | "date" | "paymentMethod" | "type" | "name" | "note" | "supplierId" | "customerId" | "employeeId" | "status" | "settleCurrency" | "rate";
+export type KassaTarixMaydoni =
+  | "amount" | "currency" | "date" | "paymentMethod" | "type" | "name" | "note" | "supplierId" | "customerId" | "employeeId" | "status" | "settleCurrency" | "rate"
+  // Mijoz to'lovi obyekti (30.11): obyekt id, "Obyektsiz" belgisi va ortiqcha pul tanlovi (KEEP/MOVE zanjiri).
+  | "obyektId" | "obyektNone" | "excess";
 export type KassaTarixOzgarishi = { maydon: KassaTarixMaydoni; oldin: unknown; keyin: unknown };
 
-const TARIX_MAYDONLARI: KassaTarixMaydoni[] = ["amount", "currency", "date", "paymentMethod", "type", "name", "note", "supplierId", "customerId", "employeeId", "settleCurrency", "rate", "status"];
+const TARIX_MAYDONLARI: KassaTarixMaydoni[] = ["amount", "currency", "date", "paymentMethod", "type", "name", "note", "supplierId", "customerId", "employeeId", "obyektId", "obyektNone", "excess", "settleCurrency", "rate", "status"];
 
 function obyekt(qiymat: unknown): Record<string, unknown> | null {
   return qiymat && typeof qiymat === "object" && !Array.isArray(qiymat) ? (qiymat as Record<string, unknown>) : null;
@@ -142,6 +146,15 @@ function tenglashtir(maydon: KassaTarixMaydoni, qiymat: unknown): unknown {
     return Number.isFinite(son) ? son : qiymat;
   }
   if (maydon === "date" && typeof qiymat === "string") return toshkentKunidan(qiymat);
+  // "Obyektsiz" belgisi yo'q/false — bir xil (obyekt ishlatilmagan); zanjir audit'da JSON satr bo'lib ham kelishi mumkin.
+  if (maydon === "obyektNone") return qiymat === true || qiymat === "true" ? true : null;
+  if (maydon === "excess" && typeof qiymat === "string") {
+    try {
+      return JSON.parse(qiymat) ?? null;
+    } catch {
+      return qiymat;
+    }
+  }
   return qiymat;
 }
 

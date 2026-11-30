@@ -210,6 +210,10 @@ export default function KassaUchot() {
       kurs: item.rate != null && Number(item.rate) > 0 ? Number(item.rate) : undefined,
       taqsimot: taqsimotniOqish(item)?.allocated,
       hisobgaTushgan: item.accountAmount != null ? Number(item.accountAmount) : undefined,
+      // Mijoz obyekti: "Obyektsiz" (obyektNone) — "NONE"; obyekt ishlatilmagan to'lovda kalitlar qo'shilmaydi.
+      ...(item.obyektNone ? { obyektId: "NONE" } : item.obyektId ? { obyektId: item.obyektId } : {}),
+      ...(item.obyekt?.name ? { obyektNomi: item.obyekt.name } : {}),
+      ...(item.excess ? { excess: item.excess } : {}),
       sana: item.date,
       kiritilgan: item.createdAt,
       masul:
@@ -362,6 +366,7 @@ export default function KassaUchot() {
     try {
       const paymentMethod: TolovUsuli =
         amaliyot.kanal === "bank" ? "BANK" : amaliyot.kanal === "ilova" ? "CARD" : "CASH";
+      const mavjudId = amaliyot.backendSource === "CASH_OPERATION" ? amaliyot.backendRefId : undefined;
       const payload: CashOperationPayload = {
         type: uiOperationTuri[amaliyot.turi],
         date: toshkentKuni(amaliyot.sana) || undefined,
@@ -378,12 +383,18 @@ export default function KassaUchot() {
         customerId: amaliyot.xaridorId,
         supplierId: amaliyot.supplierId,
         employeeId: amaliyot.employeeId,
-        saleId: amaliyot.saleId,
+        saleId: amaliyot.saleId ?? (mavjudId && tahrirAmaliyot?.saleId ? null : undefined),
         purchaseId: amaliyot.purchaseId,
+        // Mijoz to'lovi obyekti va ortiqcha pul tanlovi: faqat oyna bergan bo'lsa (obyekti yo'q mijozda kalit yo'q; PATCH da null — olib tashlash).
+        ...(amaliyot.obyektId !== undefined ? { obyektId: amaliyot.obyektId } : {}),
+        ...(amaliyot.excess !== undefined ? { excess: amaliyot.excess } : {}),
       };
+      // PATCH validates the stored priority sale before removing it. Clear it under the old scope first when moving a draft.
+      if (mavjudId && payload.saleId === null && payload.obyektId && payload.obyektId !== tahrirAmaliyot?.obyektId) {
+        await shubhaliValyutaBilanBajarish((tana) => cashOperationsApi.yangilash(mavjudId, { saleId: null, ...tana }));
+      }
       // Savdo ko'rsatilgan mijoz to'lovida dollar savdoga juda kichik so'm summasi (400 suspicious_currency): "Valyuta to'g'rimi?" so'raladi,
       // "ha" bo'lsa xuddi shu so'rov `force: true` bilan qayta yuboriladi.
-      const mavjudId = amaliyot.backendSource === "CASH_OPERATION" ? amaliyot.backendRefId : undefined;
       const saved: CashOperation = await shubhaliValyutaBilanBajarish((tana) =>
         mavjudId ? cashOperationsApi.yangilash(mavjudId, { ...payload, ...tana }) : cashOperationsApi.yaratish({ ...payload, ...tana })
       );

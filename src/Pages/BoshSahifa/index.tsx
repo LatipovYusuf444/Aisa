@@ -51,6 +51,11 @@ import { kompaniyaniUiGa } from "@/Pages/XaridorUchot/backendAdapters";
 import type { Xaridor, XaridorKompaniyasi } from "@/Pages/XaridorUchot/types";
 import { mijozKompaniyalariApi, mijozlarApi } from "@/api/partnersApi";
 import { enterTolovniTasdiqlaydimi, POS_SAVATCHAGA_OTISH, posQidiruvigaFokus, posQidiruvigaFokusKeyin } from "@/lib/skanerFokusi";
+import ObyektTanlovi from "@/Pages/Savdo/ObyektTanlovi";
+import { useMijozObyektlari } from "@/hooks/useMijozObyektlari";
+import { obyektFaolmi, obyektMaydoni, yagonaFaolObyekt } from "@/lib/sotuvObyekti";
+import { mijozQarzlariniOlish } from "@/api/mijozQarzlariApi";
+import type { MijozQarzlari } from "@/types/qarzTaqsimoti";
 
 type CustomerType = "donalik" | "doimiy";
 
@@ -141,7 +146,28 @@ export default function BoshSahifa() {
   const [customerPhone, setCustomerPhone] = useState("");
   const [mijozTuri, setMijozTuri] = useState<CustomerType>("donalik");
   const [selectedCustomerId, setSelectedCustomerId] = useState("");
+  const [tanlanganMijozQarzi, setTanlanganMijozQarzi] = useState<{ id: string; data: MijozQarzlari } | null>(null);
+  useEffect(() => {
+    if (!selectedCustomerId || mijozTuri !== "doimiy") return;
+    let faol = true;
+    void mijozQarzlariniOlish(selectedCustomerId, true).then((data) => {
+      if (faol) setTanlanganMijozQarzi({ id: selectedCustomerId, data });
+    }).catch(() => {
+      if (faol) setTanlanganMijozQarzi(null);
+    });
+    return () => { faol = false; };
+  }, [selectedCustomerId, mijozTuri]);
   const [customerSearch, setCustomerSearch] = useState("");
+  // Doimiy mijoz obyekti (qurilish joyi): faqat mijozning faol obyekti bo'lsa tanlanadi va yaratiladigan sotuvlarga `obyektId` bo'lib
+  // ketadi (tasdiqlashda majburiy). Boshqa mijozning obyekti faol ro'yxatda bo'lmagani uchun mijoz almashsa tanlov o'zi bekor bo'ladi;
+  // yagona faol obyekt o'zi tanlanadi. Obyekti yo'q mijozda hech narsa ko'rinmaydi va yuborilmaydi.
+  const [posObyektTanlovi, setPosObyektTanlovi] = useState("");
+  const [posObyektXatosi, setPosObyektXatosi] = useState("");
+  const posObyektlari = useMijozObyektlari(mijozTuri === "doimiy" && selectedCustomerId ? selectedCustomerId : null);
+  const posFaolObyektlar = posObyektlari?.faolObyektlar ?? [];
+  const posObyektId = obyektFaolmi(posObyektTanlovi, posFaolObyektlar) ? posObyektTanlovi : yagonaFaolObyekt(posFaolObyektlar) || "";
+  // Faol obyekti bor mijozda obyekt tanlanmaguncha sotuv yaratilmaydi (aks holda tasdiqlash errors.obyekt.required bilan to'xtaydi).
+  const posObyektKerak = posFaolObyektlar.length > 0 && !posObyektId;
   const [mijozQoshishOchiq, setMijozQoshishOchiq] = useState(false);
   // "Yangi xaridor" oynasi qayerdan ochilgani va qidiruvga yozilgan matn (oyna shu matn bilan to'ladi): "donalik" — Donalik mijoz ismi
   // takliflaridan, "doimiy" — Doimiy mijozlar qidiruvidan. Saqlangach mijoz Doimiy mijozlarga tanlangan bo'lib tushadi.
@@ -344,6 +370,8 @@ export default function BoshSahifa() {
     setCustomerPhone("");
     setCustomerSearch(mijozNomi(customer));
     setSelectedCustomerId(String(customer.id));
+    setPosObyektTanlovi("");
+    setPosObyektXatosi("");
     setMijozTuri("doimiy");
   }
 
@@ -380,6 +408,8 @@ export default function BoshSahifa() {
       useSavdoStore.getState().mijozMalumotiniYangilash(mijoz);
       setCustomerSearch(mijozNomi(mijoz));
       setSelectedCustomerId(mijoz.id);
+      setPosObyektTanlovi("");
+      setPosObyektXatosi("");
       // Donalik mijoz ismidan qo'shilgan mijoz ham Doimiy mijozlarga tanlangan bo'lib tushadi (savatcha joyida qoladi).
       if (mijozQoshishManbasi.joy === "donalik") {
         setCustomerName("");
@@ -564,6 +594,8 @@ export default function BoshSahifa() {
     setCustomerName("");
     setCustomerPhone("");
     setSelectedCustomerId("");
+    setPosObyektTanlovi("");
+    setPosObyektXatosi("");
     setNote("");
     setMessage(null);
   }
@@ -583,6 +615,18 @@ export default function BoshSahifa() {
     setDollarTolovi("");
     setQaytimYaxlitlash(true);
     setTolovModalOchiq(true);
+  }
+
+  function posObyektiniTekshirish() {
+    if (mijozTuri !== "doimiy" || !selectedCustomerId) return true;
+    if (posObyektlari.yuklanmoqda || posObyektlari.xato) {
+      setMessage({ type: "error", text: t(posObyektlari.xato ? "common:obyekt.loadFailed" : "common:obyekt.loading") });
+      return false;
+    }
+    if (!posObyektKerak) return true;
+    setPosObyektXatosi(t("common:obyekt.required"));
+    setMessage({ type: "error", text: t("errors.selectObyekt") });
+    return false;
   }
 
   // Sotuv yuborishdan oldin: savatcha boshqa valyutada qolgan bo'lsa (rejim almashgan) — tozalanadi; "Faqat dollar"da narxsiz
@@ -656,6 +700,9 @@ export default function BoshSahifa() {
       setMessage({ type: "error", text: t("errors.selectDebtCustomer") });
       return;
     }
+    // Doimiy mijozning faol obyekti bo'lsa sotuv obyektsiz tasdiqlanmaydi (errors.obyekt.required).
+    const doimiyObyekt = mijozTuri === "doimiy" && selectedCustomerId ? obyektMaydoni(selectedCustomerId, posObyektId) : {};
+    if (!posObyektiniTekshirish()) return;
 
     const qatorlar = savatchaQatorlari();
 
@@ -705,6 +752,7 @@ export default function BoshSahifa() {
           warehouseId: omborId,
           customerId: mijozTuri === "doimiy" && selectedCustomerId ? selectedCustomerId : undefined,
           saleType: mijozTuri === "doimiy" ? "CLIENT" : "QUICK",
+          ...doimiyObyekt,
           // Sotuvning mas'ul xodimi har doim tizimga real kirgan foydalanuvchi
           // (kassir, admin, direktor va h.k.) bo'lishi kerak.
           responsibleId: joriyProfil?.id,
@@ -770,6 +818,7 @@ export default function BoshSahifa() {
       return;
     }
     if (savatRejimgaMosEmas()) return;
+    if (!posObyektiniTekshirish()) return;
 
     const qatorlar = savatchaQatorlari();
     // Backend bitta sotuvni bitta ombor bilan yaratadi: savatcha omborlar bo'yicha bo'linadi.
@@ -794,6 +843,8 @@ export default function BoshSahifa() {
           warehouseId: omborId,
           customerId: selectedCustomerId,
           saleType: "CLIENT",
+          // Barcha ombor qoralamalari bitta tanlangan obyektga yoziladi (obyekti yo'q mijozda kalit yuborilmaydi).
+          ...obyektMaydoni(selectedCustomerId, posObyektId),
           responsibleId: joriyProfil?.id,
           note: note.trim() || undefined,
           // Savdo valyutasi har doim aniq yuboriladi: berilmasa backend valyuta rejimida mijozli savdoni USD deb oladi va
@@ -1426,7 +1477,11 @@ export default function BoshSahifa() {
                 return (
                   <button
                     key={customer.id}
-                    onClick={() => setSelectedCustomerId(String(customer.id))}
+                    onClick={() => {
+                      if (selectedCustomerId !== String(customer.id)) setPosObyektTanlovi("");
+                      setPosObyektXatosi("");
+                      setSelectedCustomerId(String(customer.id));
+                    }}
                     className={[
                       "w-full rounded-2xl border bg-white p-4 text-left transition hover:bg-gold-50",
                       isActive
@@ -1443,6 +1498,13 @@ export default function BoshSahifa() {
                         <p className="mt-1 text-xs font-medium text-gray-500">
                           {customer.phone || t("customer.noPhone")}
                         </p>
+                        {isActive && tanlanganMijozQarzi?.id === selectedCustomerId && (
+                          <p className="mt-1 text-xs font-bold text-red-600">
+                            {t("common:obyekt.debt")}: {(["UZS", "USD"] as const).map((currency) =>
+                              pulMatni(Number(tanlanganMijozQarzi.data.debtTotals?.[currency] ?? 0), currency, true)
+                            ).join(" · ")}
+                          </p>
+                        )}
                       </div>
 
                       <span className="shrink-0 rounded-full bg-green-50 px-2.5 py-1 text-[11px] font-bold text-green-600">
@@ -1471,6 +1533,25 @@ export default function BoshSahifa() {
                 </div>
               )}
             </div>
+
+            {selectedCustomerId && (posFaolObyektlar.length > 0 || posObyektlari?.xato) && (
+              <ObyektTanlovi
+                key={selectedCustomerId}
+                className="mb-5"
+                customerId={selectedCustomerId}
+                obyektlar={posFaolObyektlar}
+                value={posObyektId}
+                onChange={(id) => { setPosObyektXatosi(""); setPosObyektTanlovi(id); }}
+                majburiy
+                xato={posObyektXatosi}
+                yuklanmoqda={posObyektlari?.yuklanmoqda}
+                yuklashXatosi={posObyektlari?.xato}
+                onQaytaYuklash={posObyektlari?.qaytaYuklash}
+                onQoshildi={(yangi) => { setPosObyektXatosi(""); setPosObyektTanlovi(yangi.id); posObyektlari?.qaytaYuklash(); }}
+                yorliqKlassi="text-sm font-bold text-gray-700"
+                buttonClassName="h-11 rounded-lg border border-gray-200 bg-white px-3 text-sm shadow-none hover:shadow-none focus:border-gold-500"
+              />
+            )}
 
             <div className="mb-5 grid grid-cols-2 rounded-lg bg-gray-100 p-1">
               <button

@@ -395,5 +395,16 @@
       "sarlavhaIzohi": "Sarlavha izohlari",
       "yordamchi": "Bo'sh joy belgilari va nol qatorlar"
     }
+  },
+  "obyekt": {
+    "debtShort": "Qarz · {{summa}}",
+    "advanceShort": "Avans · {{summa}}",
+    "nameRequired": "Obyekt nomini kiriting",
+    "archivedSaved": "«{{nom}}» arxivda. Tasdiqlash uchun faol obyektni tanlang.",
+    "newName": "Obyekt nomi",
+    "save": "Saqlash",
+    "cancel": "Bekor qilish",
+    "clear": "Obyektni olib tashlash",
+    "requiredOnConfirm": "Sotuvni tasdiqlashdan oldin obyektni tanlang."
   }
 }

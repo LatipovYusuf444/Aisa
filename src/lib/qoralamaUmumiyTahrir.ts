@@ -42,6 +42,8 @@ export function qoralamaFormasi(sotuv: Sotuv) {
     warehouseId: sotuv.warehouseId ?? sotuv.warehouse?.id ?? "",
     customerId: sotuv.customerId ?? sotuv.customer?.id ?? "",
     clientCompanyId: sotuv.clientCompanyId ?? sotuv.clientCompany?.id ?? "",
+    // Mijoz obyekti ("" — obyektsiz).
+    obyektId: sotuv.obyektId || sotuv.obyekt?.id || "",
     currency: valyutaYokiAsosiy(sotuv.currency || null),
     date: toshkentKuni(sotuv.date ?? sotuv.createdAt),
     walkInCustomerName: sotuv.walkInCustomerName ?? "",
@@ -211,6 +213,11 @@ export function qoralamaPatch(sotuv: Sotuv, forma: QoralamaForma): Partial<Sotuv
     if (forma[key] !== asl[key]) patch[key] = forma[key];
   }
   if (!asl.customerId && !asl.clientCompanyId && (forma.customerId || forma.clientCompanyId)) patch.saleType = "CLIENT";
+  // Obyekt: o'zgarsa yuboriladi (null — olib tashlash). Mijoz/kompaniya o'zgarganda obyektli qoralamada obyekt doim aniq yuboriladi:
+  // backend `clientCompanyId` ni `obyektId` siz qabul qilmaydi (customer_required). Obyekti yo'q qoralamada kalit yuborilmaydi.
+  const formaObyekti = forma.customerId ? forma.obyektId ?? "" : "";
+  const mijozOzgardi = "customerId" in patch || "clientCompanyId" in patch;
+  if (formaObyekti !== asl.obyektId || (mijozOzgardi && (asl.obyektId || formaObyekti))) patch.obyektId = formaObyekti || null;
   const oqilgan = izohniOqish(sotuv.note);
   const tugashOzgardi = forma.tugash.trim() !== asl.tugash.trim();
   if (tugashOzgardi) patch.dueDate = forma.tugash.trim() || null;

@@ -22,6 +22,8 @@ export type BoshlangichQarzMalumoti = {
   note?: string;
   // Faqat teskari yo'nalishda yuboriladi; berilmasa backend DEBT deb oladi (eski so'rov o'zgarmaydi).
   direction?: "CREDIT";
+  // Mijoz obyekti (uuid): faqat qarz (DEBT) yo'nalishida; CREDIT bilan backend 400. Berilmasa — obyektsiz.
+  obyektId?: string;
 };
 
 type QarzFormasi = { amount: string; currency: string; date: string; note: string; direction?: BoshlangichYonalish };

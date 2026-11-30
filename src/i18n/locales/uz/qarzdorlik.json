@@ -3,7 +3,9 @@
   "title": "Qarzdorliklar",
   "subtitle": "Tasdiqlangan savdolardagi to'lanmagan qoldiqlar real backenddan olinadi.",
   "refresh": "Yangilash",
-  "searchPlaceholder": "Mijoz, telefon yoki sotuv raqami...",
+  "searchPlaceholder": "Mijoz, telefon, sotuv raqami yoki obyekt...",
+  "groupByObyekt": "Obyektlar bo‘yicha",
+  "obyektSearchPlaceholder": "Mijoz, telefon yoki obyekt...",
   "noPhone": "Telefon kiritilmagan",
   "types": {
     "all": "Barchasi",

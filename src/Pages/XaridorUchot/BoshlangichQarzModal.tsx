@@ -5,9 +5,11 @@ import axios from "axios";
 import AppModal from "@/Components/common/AppModal";
 import SummaMaydoni from "@/Components/common/SummaMaydoni";
 import XatoliMaydon from "@/Components/common/XatoliMaydon";
+import AppSelect from "@/Components/ui/AppSelect";
 import { boshlangichQarzYaratish } from "@/api/boshlangichQarzApi";
 import { getApiErrorMessage } from "@/api/sozlamalarApi";
 import { useMaydonXatolari } from "@/hooks/useMaydonXatolari";
+import { useMijozObyektlari } from "@/hooks/useMijozObyektlari";
 import { boshlangichQarzMalumoti, type BoshlangichYonalish } from "@/lib/boshlangichQarz";
 import { avansJavobimi } from "@/lib/mijozAvansi";
 import type { XatoMaydonQoidasi } from "@/lib/maydonXatolari";
@@ -24,6 +26,8 @@ const QARZ_XATO_QOIDALARI: Record<string, XatoMaydonQoidasi> = {
   currency: { maydonlar: ["currency"], kodlar: ["currency"], sozlar: ["valyuta", "валют"] },
   amount: { maydonlar: ["amount"], kodlar: ["amount"], sozlar: ["summa", "сумм"] },
   note: { maydonlar: ["note"] },
+  // Obyekt xatolari (not_found, archived) — kodi umumiy ("not_found"), shuning uchun to'liq prefiks bilan obyekt maydoniga.
+  obyektId: { maydonlar: ["obyektId"], toliqKodlar: ["errors.obyekt."] },
 };
 
 export default function BoshlangichQarzModal({ xaridor, onClose }: { xaridor: Xaridor; onClose: () => void }) {
@@ -39,6 +43,11 @@ export default function BoshlangichQarzModal({ xaridor, onClose }: { xaridor: Xa
   const [currency, setCurrency] = useState<string>(standartValyuta);
   const [date, setDate] = useState(bugungiToshkentKuni);
   const [note, setNote] = useState("");
+  // Obyekt (qurilish joyi): faqat qarz (DEBT) yo'nalishida va mijozning faol obyekti bo'lsa tanlanadi; "" — obyektsiz (avvalgidek).
+  // Ro'yxat olinmasa (403, tarmoq) tanlov ko'rinmaydi va saqlash to'xtamaydi.
+  const faolObyektlar = useMijozObyektlari(xaridor.id)?.faolObyektlar ?? [];
+  const [obyektId, setObyektId] = useState("");
+  const obyektTanlovi = !avans && faolObyektlar.length > 0;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const lock = useRef(false);
@@ -50,12 +59,15 @@ export default function BoshlangichQarzModal({ xaridor, onClose }: { xaridor: Xa
     const result = boshlangichQarzMalumoti({ amount, currency: ruxsatEtilganValyuta(currency), date, note, direction }, bugungiToshkentKuni());
     // Tekshiruv xatosi kaliti — maydon nomi (amount/currency/date): matn shu maydon ostida.
     if (result.error) { setError(""); fx.ornat({ [result.error]: t(`openingDebt.errors.${result.error}`) }); return; }
+    // obyektId faqat DEBT da va ro'yxatdagi faol obyekt bo'lsa ("NONE" hech qachon): aks holda so'rov avvalgidek.
+    const tanlanganObyekt = obyektTanlovi && faolObyektlar.some((item) => item.id === obyektId) ? obyektId : "";
+    const payload = tanlanganObyekt ? { ...result.payload, obyektId: tanlanganObyekt } : result.payload;
     lock.current = true;
     setSaving(true);
     setError("");
     fx.ornat({});
     try {
-      const javob: unknown = await boshlangichQarzYaratish(xaridor.id, result.payload);
+      const javob: unknown = await boshlangichQarzYaratish(xaridor.id, payload);
       const raqam = javob && typeof javob === "object" ? String((javob as { docNumber?: unknown }).docNumber ?? "") : "";
       muvaffaqiyatXabari(avans || avansJavobimi(javob) ? t("openingDebt.creditSaved", { raqam }) : t("openingDebt.saved"));
       onClose();
@@ -96,6 +108,7 @@ export default function BoshlangichQarzModal({ xaridor, onClose }: { xaridor: Xa
             {!yagona && <XatoliMaydon xato={fx.xato("currency")}><label className="grid gap-1.5 text-sm font-semibold text-slate-600">{t("openingDebt.currency")}<select value={currency} onChange={(event) => { fx.tozala("currency"); setCurrency(event.target.value); }} disabled={saving} className={fieldClass}><option value="UZS">UZS</option><option value="USD">USD</option></select></label></XatoliMaydon>}
           </div>
           {yagona && fx.xato("currency") && <p role="alert" className="text-sm font-semibold text-red-600">{fx.xato("currency")}</p>}
+          {obyektTanlovi && <XatoliMaydon xato={fx.xato("obyektId")}><label className="grid gap-1.5 text-sm font-semibold text-slate-600">{t("common:obyekt.label")}<AppSelect aria-label={t("common:obyekt.label")} value={obyektId} onChange={(event) => { fx.tozala("obyektId"); setObyektId(event.target.value); }} disabled={saving} className={fieldClass}><option value="">{t("common:obyekt.none")}</option>{faolObyektlar.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</AppSelect><span className="text-xs font-medium leading-5 text-slate-400">{t("openingDebt.obyektHint")}</span></label></XatoliMaydon>}
           <XatoliMaydon xato={fx.xato("date")}><label className="grid gap-1.5 text-sm font-semibold text-slate-600">{t(avans ? "openingDebt.creditDate" : "openingDebt.date")}<input type="date" value={date} max={bugungiToshkentKuni()} onChange={(event) => { fx.tozala("date"); setDate(event.target.value); }} disabled={saving} className={fieldClass} /></label></XatoliMaydon>
           <XatoliMaydon xato={fx.xato("note")}><label className="grid gap-1.5 text-sm font-semibold text-slate-600">{t("openingDebt.note")}<textarea value={note} onChange={(event) => { fx.tozala("note"); setNote(event.target.value); }} disabled={saving} rows={3} placeholder={t("openingDebt.notePlaceholder")} className={`${fieldClass} h-auto resize-y py-3`} /></label></XatoliMaydon>
           {(fx.tepadagi || (fx.bor ? "" : error)) && <p role="alert" className="rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-700">{fx.tepadagi || error}</p>}

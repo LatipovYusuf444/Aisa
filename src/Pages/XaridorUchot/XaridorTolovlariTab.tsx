@@ -15,7 +15,7 @@ import { valyutaYokiAsosiy } from "@/lib/asosiyValyuta";
 // Mijozning kassadagi to'lovlari: sotuv to'lovlari va kassadagi "Mijoz hisobini to'ldirish" / "Hisobdan naqd qaytarish" hujjatlari
 // (tasdiqlanganda qaysi qarzlar eng eskisidan yopilgani bilan). Qatorni bosganda kassa amaliyoti oynasi ochiladi.
 export default function XaridorTolovlariTab({ xaridorId }: { xaridorId: string }) {
-  const { t } = useTranslation("kassa_uchot");
+  const { t } = useTranslation(["kassa_uchot", "common"]);
   const [tolovlar, setTolovlar] = useState<KassaAmaliyoti[]>([]);
   const [yuklanmoqda, setYuklanmoqda] = useState(true);
   const [xatolik, setXatolik] = useState("");
@@ -73,6 +73,10 @@ export default function XaridorTolovlariTab({ xaridorId }: { xaridorId: string }
               readonly: true,
               taqsimot: taqsimotniOqish(item)?.allocated,
               hisobgaTushgan: item.accountAmount != null ? Number(item.accountAmount) : undefined,
+              // Mijoz to'lovi obyekti (30.11): ko'rinish oynasida obyekt, ortiqcha pul tanlovi va avans ko'rsatiladi.
+              ...(item.obyektNone ? { obyektId: "NONE" } : item.obyektId ? { obyektId: item.obyektId } : {}),
+              ...(item.obyekt?.name ? { obyektNomi: item.obyekt.name } : {}),
+              ...(item.excess ? { excess: item.excess } : {}),
             };
           });
         const sotuvTolovlari = transactions
@@ -157,6 +161,11 @@ export default function XaridorTolovlariTab({ xaridorId }: { xaridorId: string }
       kenglik: 180,
       katak: (a) => (
         <span className="text-slate-500">
+          {a.obyektId && (
+            <span className="mr-1.5 inline-block rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold text-slate-600">
+              {a.obyektId === "NONE" ? t("common:obyekt.none") : a.obyektNomi || t("common:obyekt.label")}
+            </span>
+          )}
           {a.taqsimot?.length
             ? t("taqsimot.closedShort", { raqamlar: a.taqsimot.map((qator) => qisqaHujjatRaqami(taqsimotQatoriRaqami(qator))).filter(Boolean).join(", ") })
             : a.izoh || "—"}

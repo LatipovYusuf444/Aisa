@@ -4,8 +4,12 @@
 /** Mijoz tekshiruvining xatosi: i18n kaliti (yoki matn) va xatoli maydon yo'li (backend nomi bilan, qatorda "items.2.quantity"). */
 export type FormaXatosi = { xato: string; maydon?: string };
 
-/** Forma maydonini server xatosi bilan bog'lash qoidasi: backend maydon nomlari, xato kodidagi so'zlar va xabardagi so'zlar (uz/ru). */
-export type XatoMaydonQoidasi = { maydonlar: string[]; kodlar?: string[]; sozlar?: string[] };
+/**
+ * Forma maydonini server xatosi bilan bog'lash qoidasi: backend maydon nomlari, xato kodidagi so'zlar va xabardagi so'zlar (uz/ru).
+ * `toliqKodlar` — to'liq kod ("errors.obyekt.required") yoki "." bilan tugagan prefiks ("errors.obyekt."): oxirgi qism umumiy bo'lgan
+ * kodlar (not_found, required, archived) boshqa maydon qoidasiga adashib tushmasligi uchun undan oldin tekshiriladi.
+ */
+export type XatoMaydonQoidasi = { maydonlar: string[]; kodlar?: string[]; sozlar?: string[]; toliqKodlar?: string[] };
 
 type Obyekt = Record<string, unknown>;
 const obyekt = (value: unknown): Obyekt => (value && typeof value === "object" && !Array.isArray(value) ? (value as Obyekt) : {});
@@ -30,6 +34,17 @@ export function serverXatoMaydonlari(tafsilot: unknown, qoidalar: Record<string,
     natija[maydon] = cheklovlar.map((cheklov) => String(obyekt(cheklov).message ?? "").trim()).filter(Boolean).join(" ") || xabar;
   }
   if (Object.keys(natija).length) return natija;
+  const toliqKod = typeof malumot.code === "string" ? malumot.code.toLowerCase() : "";
+  if (toliqKod) {
+    for (const [maydon, qoida] of Object.entries(qoidalar)) {
+      const mos = (qoida.toliqKodlar ?? []).some((kod) => {
+        const kichik = kod.toLowerCase();
+        return kichik.endsWith(".") ? toliqKod.startsWith(kichik) : toliqKod === kichik;
+      });
+      if (mos) natija[maydon] = xabar;
+    }
+    if (Object.keys(natija).length) return natija;
+  }
   // Faqat kodning oxirgi qismi: "errors.production.recipe_not_active" dagi modul nomi (production ⊃ product) adashtirmasin.
   const kod = typeof malumot.code === "string" ? malumot.code.split(".").pop()?.toLowerCase() ?? "" : "";
   for (const [maydon, qoida] of Object.entries(qoidalar)) {

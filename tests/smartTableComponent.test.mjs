@@ -362,6 +362,7 @@ test('sales employee/phone columns refresh from matching directory/profile data 
     '@/Components/common/HujjatOchirish': { __esModule: true, default: () => null },
     '@/Components/common/HujjatSanasi': { KiritilganBelgisi: () => null },
     '@/lib/sotuvMasulMalumoti': { sotuvMasulMalumoti },
+    '@/lib/sotuvObyekti': require('../src/lib/sotuvObyekti.ts'),
     '@/lib/sotuvNomi': { sotuvJadvalNomi: () => 'Sale', sotuvSarlavhaMijozi: () => '' },
     '@/store/savdoStore': { useSavdoStore: employees },
     '@/store/authProfileStore': { useAuthProfileStore: profiles },

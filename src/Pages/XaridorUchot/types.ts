@@ -98,6 +98,8 @@ export type XaridorSavdosi = {
   holat: SavdoHolati;
   ombor: string;
   masul: string; // mas'ul shaxs
+  // Mijoz obyekti (qurilish joyi) nomi: faqat obyektga yozilgan savdoda.
+  obyektNomi?: string;
 };
 
 export type TolovTuri = "naqd" | "karta" | "bank";

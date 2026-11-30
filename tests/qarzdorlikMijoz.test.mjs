@@ -68,7 +68,7 @@ const yordamchilar = compile('../src/Pages/Savdo/savdoYordamchilari.ts', {
   '@/lib/kassaNomlari': kassaNomlari,
 });
 
-function sahifaniYaratish({ openingDebts, mijozlar }) {
+function sahifaniYaratish({ openingDebts, mijozlar, obyektJamlar = [] }) {
   const calls = [];
   const store = {
     mijozlar,
@@ -90,9 +90,10 @@ function sahifaniYaratish({ openingDebts, mijozlar }) {
     '@/Components/common/TablePagination': { __esModule: true, default: 'TablePagination' },
     '@/Components/common/smart-table/SmartTable': { __esModule: true, default: 'SmartTable' },
     '@/api/savdoApi': { sotuvlarRoyxatiniOlish: async () => openingDebts },
+    '@/api/mijozQarzlariApi': { obyektQarzJamlariniOlish: async () => obyektJamlar },
     '@/api/sozlamalarApi': { getApiErrorMessage: error => error.message },
     '@/store/savdoStore': { useSavdoStore: selector => selector(store) },
-  }, { window: { addEventListener() {}, removeEventListener() {} } }).default;
+  }, { AbortController, window: { addEventListener() {}, removeEventListener() {} } }).default;
   return { calls, store, render: () => render(component, { sotuvlar: [], onSotuvniOchish() {}, onYangilash() {} }) };
 }
 
@@ -114,4 +115,41 @@ test('opening debt customer already in the store list is used directly without a
   assert.deepEqual(sahifa.calls, []);
   assert.ok(matnlar.includes('Karimov Anvar'));
   assert.ok(matnlar.includes('+998 91 000 00 00'));
+});
+
+// Obyekt (qurilish joyi) — 30.11: GET /sales har savdoda `obyekt: {id,name}` qaytaradi. Obyektli savdo qatorida nom chipi chiqadi va qidiruvda
+// topiladi; obyektsiz savdo qatori avvalgidek (chip yo'q).
+const tugunlar = value => Array.isArray(value) ? value.flatMap(tugunlar) : !value || typeof value !== 'object' ? [] : [value, ...tugunlar(value.props?.children)];
+
+test('obyekt name chip is shown only on sales that carry an obyekt and the search finds the row by obyekt name', async () => {
+  const obyektli = { ...qarz, id: 'debt-obyekt', number: '111', obyektId: 'o-1', obyekt: { id: 'o-1', name: 'Chilonzor 9' } };
+  const oddiy = { ...qarz, id: 'debt-plain', number: '222' };
+  const sahifa = sahifaniYaratish({ openingDebts: [obyektli, oddiy], mijozlar: [{ id: 'c-454', fullName: 'Karimov Anvar', phone: '+998 91 000 00 00' }] });
+  let tree = await sahifa.render();
+  const chiplar = tugunlar(tree).filter(node => node.props?.['data-testid'] === 'qarz-obyekti');
+  assert.equal(chiplar.length, 1, 'faqat obyektli savdoda chip');
+  assert.ok(texts(chiplar[0]).includes('Chilonzor 9'));
+  assert.equal(tugunlar(tree).filter(node => node.type === 'tr' && node.key).length, 2);
+
+  tugunlar(tree).find(node => node.type === 'input').props.onChange({ target: { value: 'chilonzor' } });
+  tree = await sahifa.render();
+  const qatorlar = tugunlar(tree).filter(node => node.type === 'tr' && node.key);
+  assert.deepEqual(qatorlar.map(node => node.key), ['debt-obyekt']);
+});
+
+test('the obyekt summary keeps currencies and the unassigned debt bucket separate', async () => {
+  const obyektli = { ...qarz, obyektId: 'o-1', obyekt: { id: 'o-1', name: 'Chilonzor' } };
+  const row = { customerId: 'c-454', fullName: 'Karimov Anvar', phone: '', obyektId: 'o-1', obyektName: 'Chilonzor', salesCount: 1 };
+  const sahifa = sahifaniYaratish({ openingDebts: [obyektli], mijozlar: [],
+    obyektJamlar: [
+      { ...row, currency: 'UZS', totalDebt: '125000' },
+      { ...row, currency: 'USD', totalDebt: '52.25' },
+      { ...row, obyektId: null, obyektName: null, currency: 'USD', totalDebt: '25' },
+    ],
+  });
+  const tree = await sahifa.render();
+  tugunlar(tree).find(node => node.type === 'button' && texts(node).includes('groupByObyekt')).props.onClick();
+  const jamlar = tugunlar(await sahifa.render()).filter(node => node.type === 'li');
+  assert.deepEqual(jamlar.map(item => item.key), ['c-454:o-1:UZS', 'c-454:o-1:USD', 'c-454:NONE:USD']);
+  assert.ok(texts(jamlar[2]).includes('common:obyekt.none'));
 });

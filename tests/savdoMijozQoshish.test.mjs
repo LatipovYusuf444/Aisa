@@ -31,6 +31,7 @@ function component(path, overrides = {}) {
     '@/store/authProfileStore': { useAuthProfileStore: selector => selector({ profil: { id: 'cashier' }, profilniYuklash: noop }) },
     '@/store/savdoSozlamalariStore': { useSavdoSozlamalariStore: selector => selector({ narxTurlari: ['RETAIL', 'WHOLESALE'], yuklash: noop }) },
     './savdoYordamchilari': { pulniFormatlash: String },
+    '@/hooks/useMijozObyektlari': { useMijozObyektlari: () => ({ faolObyektlar: [], xato: false }) },
     '@/Pages/XaridorUchot/backendAdapters': { kompaniyaniUiGa: item => ({ id: item.id, nomi: item.name }) },
     '@/hooks/useMaydonXatolari': { useMaydonXatolari: () => ({ xato: () => undefined, bor: false, tepadagi: '', ornat() {}, tozala() {}, tekshiruv() {}, serverdan: () => false, kuzat: (f) => f() }) },
     ...overrides,

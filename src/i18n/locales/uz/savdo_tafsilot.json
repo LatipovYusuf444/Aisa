@@ -238,7 +238,8 @@
     "maydonYarating": "Maydon yarating",
     "sotuvniBekorQilish": "Sotuvni bekor qilish",
     "mijozMalumotlari": "Mijoz ma'lumotlari",
-    "mijozniTahrirlash": "Tahrirlash"
+    "mijozniTahrirlash": "Tahrirlash",
+    "avansgaYozilgan": "«{{nom}}» avansiga yozilgan"
   },
   "tolovModal": {
     "kassirKursiIzoh": "Mijoz bilan kelishilgan kurs. Bo'sh qolsa bugungi kurs olinadi: 1 $ = {{kurs}} so'm.",
@@ -280,7 +281,11 @@
       "hisobgaMijozsiz": "Mijozsiz (chakana) sotuvda pulni hisobga o'tkazib bo'lmaydi — qaytim beriladi.",
       "yaxlitlash": "Qaytimni minglikkacha yaxlitlash",
       "yaxlitlashIzoh": "Dollar qatnashganda qaytim eng yaqin minggacha yaxlitlanadi (masalan, 339 400 → 339 000). Aniq qaytim berish uchun belgini olib tashlang.",
-      "taxminiy": "Qaytim summasi taxminiy: aniq summa to'lov saqlangach ko'rsatiladi."
+      "taxminiy": "Qaytim summasi taxminiy: aniq summa to'lov saqlangach ko'rsatiladi.",
+      "avansga": {
+        "nom": "«{{nom}}» avansiga qoldirish",
+        "tavsif": "Qarzlar yopilgach qolgan pul «{{nom}}» avansiga tushadi."
+      }
     },
     "natija": {
       "sarlavha": "To'lov qabul qilindi",
@@ -293,7 +298,8 @@
       "hisobgaIzoh": "Bu pul mijozning hisobida turadi va keyingi xaridlarda ishlatiladi. Qaytim berilmaydi.",
       "yopish": "Yopish",
       "saqlanganQaytim": "Saqlangan to'lovlardan mijozga {{summa}} qaytim berilishi kerak.",
-      "saqlanganHisobga": "Saqlangan to'lovlardan {{summa}} mijoz hisobiga o'tkazildi."
+      "saqlanganHisobga": "Saqlangan to'lovlardan {{summa}} mijoz hisobiga o'tkazildi.",
+      "avansgaSarlavha": "«{{nom}}» avansiga yozildi"
     },
     "yanaTolovIzoh": "Bir sotuvga bir nechta to'lov qo'shish mumkin: masalan, avval dollarni kiriting, «Yana to'lov qo'shish»ni bosing va qolganini so'mda kiriting.",
     "tolovTuri": "To'lov turi",
@@ -334,7 +340,9 @@
       "yagonaBoshqaTolovlar": "Bu qoralamada boshqa valyutadagi to'lovlar bor. Do'kon bir valyutali rejimda ({{valyuta}}), ularni qayta saqlab bo'lmaydi — shuning uchun bu sotuvga to'lov qo'shib bo'lmaydi."
     },
     "tolovniSaqlash": "To'lovni saqlash",
-    "tolovniQoshish": "To'lovni qo'shish"
+    "tolovniQoshish": "To'lovni qo'shish",
+    "obyektIzoh": "Sotuvni tasdiqlashdan oldin obyektni tanlang.",
+    "ortiqchaIzohObyekt": "Ortiqcha pul avval shu obyektning eski qarzlarini yopadi. Qolganini qaytim sifatida bering yoki obyekt avansida qoldiring."
   },
   "jarayon": {
     "sarlavha": "Sotuv jarayoni",
@@ -391,7 +399,8 @@
     "amallar": "Amallar",
     "ochish": "To'lovni ochish",
     "tolangan": "To'langan",
-    "qarz": "Qarz"
+    "qarz": "Qarz",
+    "obyektAvansidan": "«{{nom}}» avansidan"
   },
   "ombordanChiqarishQatori": {
     "sarlavha": "Ombordan chiqarish",
@@ -440,7 +449,9 @@
       "sarlavha": "Ortiqcha pul bilan nima qilamiz?",
       "qaytim": "Qaytim berish",
       "hisobga": "Mijoz hisobiga yozish",
-      "eskiQarz": "Mijozning eski qarzi bo'lsa, ortiqcha pul avval uni yopadi."
+      "eskiQarz": "Mijozning eski qarzi bo'lsa, ortiqcha pul avval uni yopadi.",
+      "avansga": "«{{nom}}» avansiga qoldirish",
+      "eskiQarzObyekt": "Ortiqcha pul avval shu obyektning eski qarzlarini yopadi."
     },
     "qaytim": {
       "sarlavha": "Qaytim (so'mda)",
@@ -459,7 +470,8 @@
       "hisob": "Mijoz hisobidan",
       "qaytim": "Qaytim",
       "hisobga": "Mijoz hisobiga",
-      "qarzYopildi": "Qarz yopildi"
+      "qarzYopildi": "Qarz yopildi",
+      "avansga": "«{{nom}}» avansiga"
     },
     "kursQatori": "Kunlik kurs ({{sana}}): 1 $ = {{kurs}} so'm",
     "kursKiritilganKun": "({{sana}} da kiritilgan)",
@@ -524,8 +536,10 @@
       "tasdiqlanmagan": "Sotuv tasdiqlangan emas, shuning uchun to'lovni bu yerdan tahrirlab bo'lmaydi.",
       "tolovYoq": "Tahrirlash mumkin bo'lgan to'lov (naqd, karta yoki bank) topilmadi.",
       "topilmadi": "Tahrirlanadigan to'lov topilmadi. Sotuvni qayta oching.",
-      "qarzMijozsiz": "To'lov kamaysa sotuvda qarz qoladi, lekin sotuvda mijoz yo'q: qarzga sotib bo'lmaydi."
-    }
+      "qarzMijozsiz": "To'lov kamaysa sotuvda qarz qoladi, lekin sotuvda mijoz yo'q: qarzga sotib bo'lmaydi.",
+      "obyektKerak": "Sotuvni qayta tasdiqlash uchun faol obyekt kerak."
+    },
+    "avansgaYoziladi": "«{{nom}}» avansiga yoziladi · {{summa}}"
   },
   "tolovTafsilot": {
     "manba": "Manba",
@@ -830,7 +844,9 @@
     "errors": {
       "partnerIdKerak": "Faoliyatni saqlash uchun sotuvda real partner ID bo'lishi kerak.",
       "masulXodimKerak": "Ish yoki vazifa yaratish uchun mas'ul xodim kerak."
-    }
+    },
+    "obyektArxivda": "«{{nom}}» arxivda. Faol obyektni tanlang.",
+    "obyektKerak": "Tasdiqlash uchun obyektni tanlang."
   },
   "ombordanChiqqan": {
     "sarlavha": "Ombordan chiqqan mahsulotlar",

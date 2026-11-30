@@ -24,6 +24,8 @@ function editor(overrides = {}) {
   const changes = [], payments = [], closed = [];
   const context = {
     exports: {}, require,
+    ...require('../src/lib/sotuvObyekti.ts'),
+    useMijozObyektlari: () => ({ faolObyektlar: [] }),
     useState(initial) { const i = cursor++; if (!(i in states)) states[i] = typeof initial === 'function' ? initial() : initial; return [states[i], value => { states[i] = typeof value === 'function' ? value(states[i]) : value; }]; },
     useRef(value) { return context.useState(() => ({ current: value }))[0]; }, useEffect: noop,
     useTranslation: () => ({ t: key => key }), useOzgarishBormi: () => false,

@@ -125,6 +125,8 @@ export type SotuvTolovi = {
   // Mijoz hisobidagi pul qarzni o'zi yopgan to'lov (`paymentType: "BALANCE"`, `fromAccount: true`) va kassadagi "Mijoz hisobini
   // to'ldirish" yopgan bo'lsa — o'sha kassa hujjatining id'si.
   fromAccount?: boolean | null;
+  // `fromAccount` bilan birga true — pul mijoz hisobidan emas, savdo obyektining avansidan olingan.
+  fromObyektAdvance?: boolean | null;
   cashOperationId?: string | null;
 };
 
@@ -153,6 +155,9 @@ export type Sotuv = {
   warehouseId?: string;
   customerId?: string;
   clientCompanyId?: string;
+  // Mijoz obyekti (qurilish joyi): qarz shu obyekt bo'yicha yuritiladi. Obyektli savdoda `keepExcess` ortiqcha pulni obyekt avansiga qo'yadi.
+  obyektId?: string | null;
+  obyekt?: import("./obyekt").ObyektQisqa | null;
   responsibleId?: string;
   // Sotuvni yaratgan xodim: backend odatda shuni qaytaradi, ismi /accounts/users ro'yxatidan olinadi.
   cashierId?: string | null;
@@ -220,6 +225,9 @@ export type SotuvYaratishMalumoti = {
   warehouseId: string;
   customerId?: string;
   clientCompanyId?: string;
+  // Mijoz obyekti: faqat `customerId` bilan (kompaniya/mijozsiz savdoda 400 customer_required). Mijozning faol obyekti bo'lsa
+  // tasdiqlashda majburiy (400 errors.obyekt.required). Yaratishda null yuborilmaydi (kalit tushirib qoldiriladi); PATCH da null — olib tashlash.
+  obyektId?: string | null;
   responsibleId?: string;
   saleType?: SotuvTuri;
   // Sotuv (hisob-kitob) valyutasi: jami va qarz shu valyutada. Berilmasa backend valyuta rejimida mijozli savdoni USD, mijozsizni UZS deb oladi.

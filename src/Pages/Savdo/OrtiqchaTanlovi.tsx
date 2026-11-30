@@ -74,9 +74,15 @@ type OrtiqchaTanloviProps = {
   yaxlitlashKorsatilsin?: boolean;
   yaxlitlash?: boolean;
   onYaxlitlash?: (qiymat: boolean) => void;
+  /**
+   * Obyektli sotuv (backend 30.11): "hisobda qoldirish" ortiqcha pulni mijoz hisobiga emas, shu obyekt avansiga qo'yadi — yorliq va
+   * tushuntirish shunga moslanadi. Bo'sh bo'lsa avvalgidek (mijoz hisobi).
+   */
+  obyektNomi?: string;
 };
 
 // Qarzdan ortiq to'lov: "Qaytimni kassadan berish" yoki "Qaytimni mijozning hisobiga o'tkazish" (backend `keepExcess: true`).
+// Obyektli sotuvda ikkinchi tanlov — "Ortig'ini «obyekt» avansiga qoldirish" (o'sha `keepExcess: true`).
 export default function OrtiqchaTanlovi({
   rejim,
   hisobgaYozish,
@@ -87,8 +93,10 @@ export default function OrtiqchaTanlovi({
   yaxlitlashKorsatilsin = false,
   yaxlitlash = true,
   onYaxlitlash,
+  obyektNomi = "",
 }: OrtiqchaTanloviProps) {
   const { t } = useTranslation("savdo_tafsilot");
+  const obyektli = Boolean(obyektNomi.trim());
   const tasdiqlangan = rejim === "tasdiqlangan";
   const hisobga = hisobgaYozish && mijozBor;
   const qaytimSummasi = qaytimMatni || ortiqchaMatni;
@@ -100,7 +108,7 @@ export default function OrtiqchaTanlovi({
         {t(tasdiqlangan ? "tolovModal.ortiqcha.sarlavha" : "tolovModal.ortiqchaSarlavha", { summa: ortiqchaMatni })}
       </legend>
       {mijozBor && <p className="mb-3 text-xs font-semibold leading-5 text-slate-500">
-        {t(tasdiqlangan ? "tolovModal.ortiqcha.savol" : "tolovModal.ortiqchaIzoh")}
+        {t(tasdiqlangan ? "tolovModal.ortiqcha.savol" : obyektli ? "tolovModal.ortiqchaIzohObyekt" : "tolovModal.ortiqchaIzoh")}
       </p>}
 
       <div role="radiogroup" className={`grid gap-3 ${mijozBor ? "sm:grid-cols-2" : ""}`}>
@@ -113,8 +121,14 @@ export default function OrtiqchaTanlovi({
         />
         {mijozBor && <TanlovKartasi
           tanlangan={hisobga}
-          nom={t(tasdiqlangan ? "tolovModal.ortiqcha.hisobga.nom" : "tolovModal.ortiqchaHisobga")}
-          tavsif={t(tasdiqlangan ? "tolovModal.ortiqcha.hisobga.tavsif" : "tolovModal.ortiqcha.hisobga.tavsifQoralama", { summa: ortiqchaMatni })}
+          nom={obyektli
+            ? t("tolovModal.ortiqcha.avansga.nom", { nom: obyektNomi })
+            : t(tasdiqlangan ? "tolovModal.ortiqcha.hisobga.nom" : "tolovModal.ortiqchaHisobga")}
+          tavsif={obyektli
+            ? tasdiqlangan
+              ? t("tolovModal.ortiqcha.avansga.tavsif", { summa: ortiqchaMatni, nom: obyektNomi })
+              : t("common:obyekt.keepExcessHint", { nom: obyektNomi })
+            : t(tasdiqlangan ? "tolovModal.ortiqcha.hisobga.tavsif" : "tolovModal.ortiqcha.hisobga.tavsifQoralama", { summa: ortiqchaMatni })}
           ikonka={<Wallet size={19} />}
           mumkin={mijozBor}
           onTanlash={() => onOzgarish(true)}

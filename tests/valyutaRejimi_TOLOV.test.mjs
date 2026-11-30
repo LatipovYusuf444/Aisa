@@ -33,6 +33,8 @@ function tolovOynasi(store, overrides = {}) {
   const changes = [], payments = [];
   const context = {
     exports: {}, require,
+    ...require('../src/lib/sotuvObyekti.ts'),
+    useMijozObyektlari: () => ({ faolObyektlar: [] }),
     useState(initial) { const i = cursor++; if (!(i in states)) states[i] = typeof initial === 'function' ? initial() : initial; return [states[i], value => { states[i] = typeof value === 'function' ? value(states[i]) : value; }]; },
     useRef(value) { return context.useState(() => ({ current: value }))[0]; }, useEffect: noop,
     useTranslation: () => ({ t: key => key }), useOzgarishBormi: () => false,
@@ -170,6 +172,8 @@ function tahrir(store, document = sotuv, payment = tolov) {
   const modullar = {
     './savdoYordamchilari': yordamchilar,
     '@/lib/hujjatSanasi': dateLib,
+    '@/lib/sotuvObyekti': require('../src/lib/sotuvObyekti.ts'),
+    '@/hooks/useMijozObyektlari': { useMijozObyektlari: () => ({ faolObyektlar: [] }) },
     '@/lib/tolovTahriri': editLib,
     '@/lib/tolovOrtiqchasi': excessLib,
     '@/hooks/useTolovTahririRuxsati': { useTolovTahririRuxsati: () => (s, p) => tolovTahririCheklovi({ role: 'DIRECTOR' }, s, p, null) },

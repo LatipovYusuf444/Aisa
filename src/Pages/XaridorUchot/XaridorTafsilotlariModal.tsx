@@ -23,13 +23,15 @@ import { SavdolarTab, TarixTab } from "./XaridorTablari";
 import XaridorTolovlariTab from "./XaridorTolovlariTab";
 import { useMasulXodimlar } from "./useMasulXodimlar";
 import MijozQarzlariTab from "./MijozQarzlariTab";
+import MijozObyektlariTab from "./MijozObyektlariTab";
 import { timelineniTarixga } from "./backendAdapters";
 import type { TarixYozuvi, Xaridor, XaridorKompaniyasi, XaridorSavdosi } from "./types";
 import { kompaniyaNomi, sanaFormat, xaridorNomi } from "./yordamchilar";
 
 import ModalTablari from "@/Components/common/ModalTablari";
-type Tab = "malumotlar" | "savdolar" | "qarzlar" | "tolovlar" | "tarix";
-const tabKalitlari: Tab[] = ["malumotlar", "savdolar", "qarzlar", "tolovlar", "tarix"];
+// "obyektlar" — mijozning qurilish joylari (birinchi obyekt shu yerda qo'shiladi). Tab ochilmaguncha so'rov yuborilmaydi.
+type Tab = "malumotlar" | "savdolar" | "qarzlar" | "obyektlar" | "tolovlar" | "tarix";
+const tabKalitlari: Tab[] = ["malumotlar", "savdolar", "qarzlar", "obyektlar", "tolovlar", "tarix"];
 
 type Props = {
   xaridor: Xaridor;
@@ -152,6 +154,7 @@ export default function XaridorTafsilotlariModal({
               />
             )}
             {faolTab === "qarzlar" && <MijozQarzlariTab xaridorId={xaridor.id} />}
+            {faolTab === "obyektlar" && <MijozObyektlariTab xaridorId={xaridor.id} />}
             {faolTab === "tolovlar" && <XaridorTolovlariTab xaridorId={xaridor.id} />}
             {faolTab === "tarix" && <TarixTab tarix={xaridorTarixi} />}
           </div>

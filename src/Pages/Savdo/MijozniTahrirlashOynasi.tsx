@@ -14,6 +14,7 @@ import type { Mijoz, MijozKompaniyasi, MijozKompaniyasiMalumoti, MijozMalumoti }
 import type { MijozTanlovi, Sotuv, SotuvYaratishMalumoti } from "@/types/savdo";
 import SavdoSelect from "./SavdoSelect";
 import { toliqTelefonmi } from "@/lib/telefon";
+import { mijozPatchiObyekti, sotuvObyektId } from "@/lib/sotuvObyekti";
 import { donalikMijozNomi, sotuvJadvalId } from "./savdoYordamchilari";
 
 type Props = {
@@ -320,6 +321,8 @@ export default function MijozniTahrirlashOynasi({ sotuv, onSotuvniYangilash, onY
   if (mijozId && mijozId !== sotuvMijozId) sotuvPatch.customerId = mijozId;
   if (kompaniyaId && kompaniyaId !== sotuvKompaniyaId) sotuvPatch.clientCompanyId = kompaniyaId;
   if (hechKimYoq && (sotuvPatch.customerId || sotuvPatch.clientCompanyId)) sotuvPatch.saleType = "CLIENT";
+  // Obyektli qoralama: mijoz almashsa obyekt olib tashlanadi, faqat kompaniya almashsa obyekt aniq qayta yuboriladi (backend talabi).
+  Object.assign(sotuvPatch, mijozPatchiObyekti(sotuvPatch, sotuvObyektId(sotuv)));
   if (!mijozId && !kompaniyaId) {
     if (donalikIsm.trim() !== boshlangichDonalikIsm.trim()) sotuvPatch.walkInCustomerName = donalikIsm.trim();
     if (donalikTelefon.trim() !== boshlangichDonalikTelefon.trim()) sotuvPatch.walkInCustomerPhone = donalikTelefon.trim();

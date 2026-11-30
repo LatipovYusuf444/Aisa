@@ -3,6 +3,8 @@ import { ArrowRight, History, LoaderCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cashOperationsApi } from "@/api/cashOperationsApi";
 import { kassaTarixAmali, kassaTarixOzgarishlari, kassaTarixValyutalari, type KassaTarixMaydoni } from "@/lib/kassaTahriri";
+import { ortiqchaMatni } from "@/lib/obyektOrtiqcha";
+import type { ObyektOrtiqchasi } from "@/types/obyekt";
 import type { AuditLog } from "@/types/reports";
 import { kassaSummasi, sanaFormat } from "./yordamchilar";
 
@@ -31,8 +33,17 @@ function vaqtMatni(qiymat?: string) {
  * Kassa amaliyotining tarixi (GET /audit/logs?resourceId=): kim, qachon va nima o'zgartirgani "oldin → keyin" ko'rinishida
  * ("Summa 4 500 000 → 4 000 000 so'm; Yusuf Latipov, 11.11.2026 15:10"). Ruxsat bo'lmasa yoki yozuv yo'q bo'lsa — qisqa izoh.
  */
-export default function KassaAmaliyotTarixi({ refId, valyuta }: { refId: string; valyuta?: "UZS" | "USD" }) {
-  const { t } = useTranslation("kassa_uchot");
+export default function KassaAmaliyotTarixi({
+  refId,
+  valyuta,
+  obyektNomi,
+}: {
+  refId: string;
+  valyuta?: "UZS" | "USD";
+  /** Obyekt nomi (uuid yoki "NONE"): obyekt va ortiqcha pul zanjiri o'zgarishlarini nomlar bilan ko'rsatish uchun. */
+  obyektNomi?: (kalit: string) => string;
+}) {
+  const { t } = useTranslation(["kassa_uchot", "common"]);
   const [holat, setHolat] = useState<{ id: string; yozuvlar: AuditLog[] | null; xato: boolean }>({ id: "", yozuvlar: null, xato: false });
 
   useEffect(() => {
@@ -56,6 +67,12 @@ export default function KassaAmaliyotTarixi({ refId, valyuta }: { refId: string;
     if (maydon === "paymentMethod") return t(`tarix.methods.${String(son)}`, { defaultValue: String(son) });
     if (maydon === "status") return t(`tarix.statuses.${String(son)}`, { defaultValue: String(son) });
     if (maydon === "type") return TUR_NOMLARI[String(son)] ? t(`types.${TUR_NOMLARI[String(son)]}`) : String(son);
+    if (maydon === "obyektNone") return t("common:obyekt.none");
+    if (maydon === "obyektId") return obyektNomi?.(String(son)) || t("obyekt.unknown");
+    if (maydon === "excess") {
+      const zanjir = son && typeof son === "object" && "mode" in son ? (son as ObyektOrtiqchasi) : null;
+      return zanjir ? ortiqchaMatni(zanjir, (id) => obyektNomi?.(id) || t("obyekt.unknown"), t("common:obyekt.advance")) : "—";
+    }
     return String(son);
   }
 
@@ -94,7 +111,7 @@ export default function KassaAmaliyotTarixi({ refId, valyuta }: { refId: string;
                     {ozgarishlar.map((o) => (
                       <li key={o.maydon} className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-slate-600">
                         <span className="font-black text-slate-700">{t(`tarix.fields.${o.maydon}`)}:</span>
-                        {ID_MAYDONLARI.has(o.maydon) ? (
+                        {ID_MAYDONLARI.has(o.maydon) || (o.maydon === "obyektId" && !obyektNomi) ? (
                           <span className="text-slate-500">{t("tarix.actions.UPDATE")}</span>
                         ) : (
                           <>

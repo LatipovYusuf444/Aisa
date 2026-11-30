@@ -163,5 +163,29 @@
     "limit": "Bir martada ko'pi bilan {{count}} ta yozuv belgilanadi",
     "deleted": "{{count}} ta yozuv o'chirildi",
     "notFound": "{{count}} ta yozuv topilmadi — boshqa oynada o'chirilgan bo'lishi mumkin. Hech narsa o'chirilmadi, ro'yxat yangilandi — qaytadan urinib ko'ring."
+  },
+  "obyekt": {
+    "label": "Obyekt",
+    "plural": "Obyektlar",
+    "none": "Obyektsiz",
+    "noneHint": "Obyektlar paydo bo'lishidan oldingi (obyektga yozilmagan) qarzlar",
+    "choose": "Obyektni tanlang",
+    "required": "Bu mijozning obyektlari bor: obyektni tanlang",
+    "archived": "Arxivda",
+    "advance": "Avans",
+    "account": "Hisob",
+    "debt": "Qarzi",
+    "noDebt": "Qarz yo'q",
+    "loading": "Obyektlar yuklanmoqda…",
+    "loadFailed": "Obyektlar yuklanmadi",
+    "retry": "Qayta urinish",
+    "add": "Obyekt qo'shish",
+    "excessTitle": "Ortiqcha pul",
+    "keep": "Shu obyektda avans qilib qoldirish",
+    "move": "Boshqa obyektga o'tkazish",
+    "maxPayable": "Ko'pi bilan {{summa}} to'lash mumkin",
+    "toAdvance": "Avansga ({{nom}})",
+    "advanceHint": "Avans faqat shu obyektning qarzlarini yopadi (keyingi savdo tasdiqlanganda o'zi yopiladi)",
+    "keepExcessHint": "Obyektli savdoda ortiqcha pul mijoz hisobiga emas, «{{nom}}» obyekti avansiga tushadi"
   }
 }

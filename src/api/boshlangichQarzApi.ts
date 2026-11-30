@@ -50,7 +50,10 @@ export async function mijozQarziniTolash(data: {
   currency: "UZS" | "USD";
   note?: string;
   roundChange?: boolean;
+  // Obyektli qarz to'lovida ortiqcha pul shu obyekt avansiga qoladi; "NONE" bilan keepExcess — 400 advance_needs_obyekt.
   keepExcess?: boolean;
+  // Obyekt id yoki "NONE" — faqat shu obyektning qarzlari yopiladi (berilmasa butun navbat).
+  obyektId?: string;
 }): Promise<TolovNatijasi> {
   const javob = await idempotentPost<unknown>("/finance/debt-repayment", data);
   return tolovNatijasi(javob.data);

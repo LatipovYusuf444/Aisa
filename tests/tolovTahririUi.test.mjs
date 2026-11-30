@@ -98,6 +98,8 @@ function form(status) {
   const requests = [], rateDates = [];
   const document = { ...sale, status, customerId: undefined };
   const component = mount('../src/Pages/Savdo/TolovTahriri.tsx', { sotuv: document, tolov: payment, raqam: '17317410/1', onBand() {}, onOrqaga() {}, onYopish() {} }, { dependencies: {
+    '@/lib/sotuvObyekti': require('../src/lib/sotuvObyekti.ts'),
+    '@/hooks/useMijozObyektlari': { useMijozObyektlari: () => ({ faolObyektlar: [] }) },
     '@/api/valyutaApi': { kursniSongaAylantirish: Number, valyutaApi: { async amaldagiKurs(date) { rateDates.push(date); return { rate: '11980', rateDate: date }; } } },
     '@/store/savdoStore': { useSavdoStore: { getState: () => ({ async tolovniTahrirlash(request) { requests.push(request); return { ok: true, sotuv: { ...document, payments: [{ ...payment, ...request.yangi }] }, nakladnoy: null }; } }) } },
   } });

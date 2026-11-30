@@ -1,4 +1,5 @@
 import type { QarzTaqsimoti, QarzTaqsimotQatori } from "./qarzTaqsimoti";
+import type { ObyektAvansigaTushgan, ObyektOrtiqchasi, ObyektQisqa, ObyektTanlovi } from "./obyekt";
 
 export type CashOperationType =
   | "CUSTOMER_PAYMENT"
@@ -33,6 +34,13 @@ export type CashOperation = {
   accountAmount?: string | number | null;
   allocation?: QarzTaqsimoti | null;
   allocations?: QarzTaqsimotQatori[] | null;
+  // Mijoz obyekti: `obyektNone` — "Obyektsiz" (eski qarzlar). `excess` — saqlangan ortiqcha pul tanlovi (tasdiqlash va tahrirda
+  // xuddi shu qo'llanadi). `advances` — faqat GET /:id: avansda qolgan sof summa (bekor qilinsa bo'sh).
+  obyektId?: string | null;
+  obyektNone?: boolean | null;
+  obyekt?: ObyektQisqa | null;
+  excess?: ObyektOrtiqchasi | null;
+  advances?: ObyektAvansigaTushgan[] | null;
   date: string;
   name?: string | null;
   note?: string | null;
@@ -72,10 +80,13 @@ export type CashOperationPayload = {
   supplierId?: string;
   employeeId?: string;
   // Mijoz to'lovida `saleId` — shu savdo birinchi yopiladi (qolgani eng eskisidan); savdo shu mijozniki va tasdiqlangan bo'lishi kerak.
-  saleId?: string;
+  saleId?: string | null;
   purchaseId?: string;
   // "Summa juda kichik. Valyuta to'g'rimi?" (400 suspicious_currency) tasdiqlangach xuddi shu so'rov `force: true` bilan qayta yuboriladi.
   force?: boolean;
+  // Faqat CUSTOMER_PAYMENT: obyekt id yoki "NONE"; berilmasa — butun navbat. PATCH da null — olib tashlash (excess ham tozalanadi).
+  obyektId?: ObyektTanlovi | null;
+  excess?: ObyektOrtiqchasi | null;
 };
 
 export type CashOperationFilter = {

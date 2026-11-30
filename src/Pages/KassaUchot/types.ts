@@ -1,5 +1,6 @@
 // Kassa UI modeli backenddagi finance transactionlardan shakllantiriladi.
 import type { QarzTaqsimotQatori } from "@/types/qarzTaqsimoti";
+import type { ObyektOrtiqchasi } from "@/types/obyekt";
 
 export type KassaKanali = "naqd" | "bank" | "ilova"; // to'lov turi / hisob
 export type KassaYonalishi = "tushum" | "chiqim";
@@ -57,6 +58,11 @@ export type KassaAmaliyoti = {
   // Mijoz to'lovi tasdiqlanganda yopilgan qarzlar (backend `allocations`) va hisobga tushgan qism; ro'yxatda kelmasa ko'rinish oynasi o'zi oladi.
   taqsimot?: QarzTaqsimotQatori[];
   hisobgaTushgan?: number;
+  // Mijoz to'lovi obyekti (30.11): uuid yoki "NONE" ("Obyektsiz"); undefined — obyekt ishlatilmagan (kalit yuborilmaydi), null — PATCH da olib
+  // tashlash. `excess` — obyekt qarzidan oshgan pul tanlovi (KEEP/MOVE zanjiri); avansda qolgan pul ko'rinish oynasida GET /:id dan olinadi.
+  obyektId?: string | null;
+  obyektNomi?: string;
+  excess?: ObyektOrtiqchasi | null;
   readonly?: boolean;
   // Tasdiqlangan amaliyotni tahrirlash: backend uni joyida o'zgartirmaydi — saqlanganda shu yangi amaliyot yaratilib tasdiqlanadi,
   // `id` dagi eskisi esa `sabab` bilan bekor qilinadi (kassa jami va kontragent hisobi qayta hisoblanadi).

@@ -122,6 +122,9 @@ import { useSavdoSozlamalariStore } from "@/store/savdoSozlamalariStore";
 import { pulniFormatlash, sotuvJadvalId } from "./savdoYordamchilari";
 import QoralamaFaoliyatlari from "./QoralamaFaoliyatlari";
 import SavdoSelect, { type SavdoSelectOption } from "./SavdoSelect";
+import ObyektTanlovi from "./ObyektTanlovi";
+import { useMijozObyektlari } from "@/hooks/useMijozObyektlari";
+import { obyektMaydoni, yagonaFaolObyekt } from "@/lib/sotuvObyekti";
 import { asosiyValyuta, valyutaYokiAsosiy } from "@/lib/asosiyValyuta";
 import { mijozMosmi } from "@/lib/mijozQidiruvi";
 import { qoldiqYetmaydimi } from "@/lib/qoralamaQoldigi";
@@ -203,6 +206,8 @@ function qatorNarxiYoqmi(mahsulot: MahsulotQatori, yagona: "UZS" | "USD" | null)
 // Server xatosini forma maydoniga bog'lash: validatsiya maydoni, xato kodining oxirgi qismi yoki xabardagi so'z bo'yicha.
 // Xabar so'zlarida birinchi mos qoida olinadi: aniqroq (qoldiq, kompaniya) qoidalar oldinda.
 const SOTUV_XATO_QOIDALARI: Record<string, XatoMaydonQoidasi> = {
+  // Obyekt xatolari (not_found, archived, required...) kod bo'yicha obyekt maydoniga: xabardagi "mijoz" so'zi mijoz maydoniga adashtirmasin.
+  obyektId: { maydonlar: ["obyektId"], toliqKodlar: ["errors.obyekt."] },
   items: { maydonlar: ["items"], kodlar: ["stock", "item", "product", "modification", "quantity"], sozlar: ["qoldiq", "yetarli emas", "остат", "недостаточно", "mahsulot", "товар"] },
   warehouseId: { maydonlar: ["warehouseId"], kodlar: ["warehouse"], sozlar: ["ombor", "warehouse", "склад"] },
   clientCompanyId: { maydonlar: ["clientCompanyId"], kodlar: ["company"], sozlar: ["kompaniya", "company", "компани"] },
@@ -484,6 +489,13 @@ export default function YangiSotuvModal({
   const [asl] = useState(() => (tahrir ? qoralamaFormasi(tahrir.sotuv) : null));
   const [warehouseId, setWarehouseId] = useState(asl?.warehouseId ?? "");
   const [customerId, setCustomerId] = useState(asl?.customerId ?? "");
+  // Mijoz obyekti (qurilish joyi): faqat mijozning faol obyekti bo'lsa ko'rinadi; mijoz almashsa tozalanadi. Qoralama obyektsiz ham
+  // saqlanadi (tasdiqlashda majburiy). Yangi sotuvda yagona faol obyekt o'zi tanlanadi.
+  const [obyektTanlovi, setObyektTanlovi] = useState(asl?.obyektId ?? "");
+  const mijozObyektlari = useMijozObyektlari(customerId || null);
+  const faolObyektlar = mijozObyektlari?.faolObyektlar ?? [];
+  const obyektId = customerId ? obyektTanlovi || (tahrir ? "" : yagonaFaolObyekt(faolObyektlar)) : "";
+  const saqlanganObyekt = tahrir?.sotuv.obyekt ?? (asl?.obyektId ? { id: asl.obyektId, name: "" } : null);
   const [mijozQoshishOchiq, setMijozQoshishOchiq] = useState(false);
   // "+ Mijoz qo'shish" bosilganda Kontakt qidiruvidagi matn: "Yangi xaridor" oynasi shu matn bilan to'ladi; bekor qilinsa Kontakt
   // ro'yxati shu matn bilan qayta ochiladi.
@@ -708,7 +720,7 @@ export default function YangiSotuvModal({
 
   // Saqlanmagan o'zgarishlar: oyna ochilgandagi holat bilan solishtiriladi (ikkala rejimda bir xil).
   const joriyHolat: QoralamaHolati = {
-    maydonlar: { warehouseId, customerId, clientCompanyId, sotuvNomi, bosqich, valyuta, boshlanishSanasi, tugashSanasi, izoh, hujjatSanasi, walkInNomi, walkInTelefon },
+    maydonlar: { warehouseId, customerId, clientCompanyId, obyektId, sotuvNomi, bosqich, valyuta, boshlanishSanasi, tugashSanasi, izoh, hujjatSanasi, walkInNomi, walkInTelefon },
     qatorlar: mahsulotlar,
   };
   const [aslHolat, setAslHolat] = useState<QoralamaHolati>(joriyHolat);
@@ -1140,7 +1152,8 @@ export default function YangiSotuvModal({
   );
 
   function mijozniTanlash(tanlanganCustomerId: string) {
-    fx.tozala("customerId", "clientCompanyId");
+    fx.tozala("customerId", "clientCompanyId", "obyektId");
+    if (tanlanganCustomerId !== customerId) setObyektTanlovi("");
     setCustomerId(tanlanganCustomerId);
     const mijoz = barchaMijozlar.find((item) => item.id === tanlanganCustomerId);
     // Tahrirlashda avtomatik sotuv nomi yangi mijozga moslanadi (qo'lda yozilgan nom saqlanadi).
@@ -1189,8 +1202,9 @@ export default function YangiSotuvModal({
       };
       setQoshilganMijozlar((current) => [...current.filter((item) => item.id !== mijoz.id), { ...mijoz, debt: [] }]);
       useSavdoStore.getState().mijozMalumotiniYangilash(mijoz);
-      fx.tozala("customerId", "clientCompanyId");
+      fx.tozala("customerId", "clientCompanyId", "obyektId");
       setCustomerId(mijoz.id);
+      setObyektTanlovi("");
       setClientCompanyId(mijozKompaniyaId(mijoz));
       setMijozQidiruvMatni("");
       setMijozQoshishOchiq(false);
@@ -1200,7 +1214,8 @@ export default function YangiSotuvModal({
   }
 
   function kompaniyaniTanlash(tanlanganCompanyId: string) {
-    fx.tozala("customerId", "clientCompanyId");
+    fx.tozala("customerId", "clientCompanyId", "obyektId");
+    setObyektTanlovi("");
     if (tahrir && !customerId) {
       const kompaniya = mijozKompaniyalari.find((item) => item.id === tanlanganCompanyId);
       setSotuvNomi((joriy) => (kompaniya ? mijozgaMosSotuvNomi(joriy, kompaniyaNomi(kompaniya)) : joriy));
@@ -1477,6 +1492,7 @@ export default function YangiSotuvModal({
         warehouseId,
         customerId,
         clientCompanyId,
+        obyektId,
         currency: sotuvVal,
         date: hujjatSanasi,
         walkInCustomerName: walkInNomi,
@@ -1491,6 +1507,7 @@ export default function YangiSotuvModal({
         warehouseId,
         customerId: customerId || undefined,
         clientCompanyId: clientCompanyId || undefined,
+        ...obyektMaydoni(customerId, obyektId),
         responsibleId: responsibleId || undefined,
         saleType: customerId || clientCompanyId ? "CLIENT" : "QUICK",
         note: backendIzohiniYigish() || undefined,
@@ -1844,6 +1861,7 @@ export default function YangiSotuvModal({
       if (warehouseId !== asl.warehouseId) onOmborTanlash(asl.warehouseId);
       setWarehouseId(asl.warehouseId);
       setCustomerId(asl.customerId);
+      setObyektTanlovi(asl.obyektId);
       setClientCompanyId(asl.clientCompanyId);
       setSotuvNomi(asl.nom);
       setBosqich(asl.bosqich || "Yangi");
@@ -1869,6 +1887,7 @@ export default function YangiSotuvModal({
     if (warehouseId) onOmborTanlash("");
     setWarehouseId("");
     setCustomerId("");
+    setObyektTanlovi("");
     setClientCompanyId("");
     setSotuvNomi("");
     setBosqich("Yangi");
@@ -1962,6 +1981,7 @@ export default function YangiSotuvModal({
       const mijoz = barchaMijozlar.find((item) => item.id === malumot.customerId)?.id ?? "";
       const kompaniya = mijozKompaniyalari.find((item) => item.id === malumot.clientCompanyId)?.id ?? "";
       setCustomerId(mijoz);
+      setObyektTanlovi("");
       setClientCompanyId(kompaniya);
       if (typeof malumot.sotuvNomi === "string") setSotuvNomi(malumot.sotuvNomi);
       if (bosqichKodlari.some((item) => item.value === malumot.bosqich)) setBosqich(String(malumot.bosqich));
@@ -2314,6 +2334,26 @@ export default function YangiSotuvModal({
                       )}
                     </label>
                     </XatoliMaydon>
+
+                    {customerId && (faolObyektlar.length > 0 || obyektId || mijozObyektlari.xato || fx.xato("obyektId")) && (
+                      <ObyektTanlovi
+                        key={customerId}
+                        customerId={customerId}
+                        obyektlar={faolObyektlar}
+                        value={obyektId}
+                        tozalashMumkinmi={Boolean(tahrir)}
+                        onChange={(id) => { fx.tozala("obyektId"); setObyektTanlovi(id); }}
+                        saqlangan={customerId === asl?.customerId ? saqlanganObyekt : null}
+                        xato={fx.xato("obyektId")}
+                        yuklanmoqda={mijozObyektlari?.yuklanmoqda}
+                        yuklashXatosi={mijozObyektlari?.xato}
+                        onQaytaYuklash={mijozObyektlari?.qaytaYuklash}
+                        onQoshildi={(yangi) => { fx.tozala("obyektId"); setObyektTanlovi(yangi.id); mijozObyektlari?.qaytaYuklash(); }}
+                        izoh={obyektId ? undefined : t("obyekt.requiredOnConfirm")}
+                        yorliqKlassi={yorliqKlassi}
+                        buttonClassName={`${selectTugmasiKlassi} ${tugmaXatosi("obyektId")}`}
+                      />
+                    )}
 
                     {!qisqa || clientCompanyId || qisqaKompaniya || qisqaKorsat("clientCompanyId") ? (
                     <XatoliMaydon xato={fx.xato("clientCompanyId")}>

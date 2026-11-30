@@ -37,7 +37,8 @@ import { kassaAmallari, type AmalHolati } from "@/lib/kassaTahriri";
 import { rolniNormallashtirish } from "@/lib/roles";
 import { tasdiqSorash } from "@/lib/tasdiqSorovi";
 import { useDavrStore } from "@/store/davrStore";
-import QarzTaqsimotiPaneli from "./QarzTaqsimotiPaneli";
+import QarzTaqsimotiPaneli, { type ObyektPaneliHolati } from "./QarzTaqsimotiPaneli";
+import type { ObyektOrtiqchasi } from "@/types/obyekt";
 import type { KassaAmaliyoti, KassaAmaliyotTuri, KassaKanali } from "./types";
 import { asosiyValyuta } from "@/lib/asosiyValyuta";
 import {
@@ -82,6 +83,8 @@ const XATO_QOIDALARI: Record<string, XatoMaydonQoidasi> = {
   date: { maydonlar: ["date"], kodlar: ["date_in_future", "period_closed", "date"], sozlar: ["sana", "дат"] },
   note: { maydonlar: ["note"], kodlar: ["note", "comment"], sozlar: ["izoh", "комментар", "примечан"] },
   name: { maydonlar: ["name"] },
+  // Mijoz obyekti (30.11): barcha errors.obyekt.* (payment_exceeds_debt, sale_mismatch, excess_invalid, not_found...) obyekt tanlovi ostida.
+  obyektId: { maydonlar: ["obyektId", "excess"], toliqKodlar: ["errors.obyekt."] },
 };
 
 // Tanlov tugmasida aria-haspopup yo'q: xatoli bo'lsa uning ramkasi ham qizil bo'ladi.
@@ -138,6 +141,11 @@ export default function KassaAmaliyotModal({
   const [xaridorId, setXaridorId] = useState(boshlangich?.xaridorId ?? boshlangichXaridorId ?? "");
   // Mijoz to'lovida birinchi yopiladigan savdo (ixtiyoriy, `saleId`); tanlanmasa eng eski qarzdan boshlanadi.
   const [saleId, setSaleId] = useState(boshlangich?.saleId ?? "");
+  // Mijoz to'lovi obyekti: "" — tanlanmagan (butun navbat), "NONE" — obyektsiz qarzlar, yoki obyekt id; va obyekt qarzidan oshgan pul tanlovi.
+  // Obyektlar ro'yxati, qarzlar va ortiqcha pul tanlovi panelda (QarzTaqsimotiPaneli) — oyna faqat qiymatlarni saqlaydi.
+  const [obyektId, setObyektId] = useState(boshlangich?.obyektId ?? "");
+  const [ortiqcha, setOrtiqcha] = useState<ObyektOrtiqchasi | null>(boshlangich?.excess ?? null);
+  const [obyektHolati, setObyektHolati] = useState<ObyektPaneliHolati>({ obyektFaol: false, ortiqchaKutilmoqda: false, korishKutilmoqda: false });
   const [supplierId, setSupplierId] = useState(boshlangich?.supplierId ?? "");
   const [employeeId, setEmployeeId] = useState(boshlangich?.employeeId ?? "");
   const [responsibleId, setResponsibleId] = useState(boshlangich?.responsibleId ?? "");
@@ -225,7 +233,7 @@ export default function KassaAmaliyotModal({
     tahrirRuxsati: rol === "DIREKTOR" || rol === "ADMIN",
   });
   // Saqlanmagan o'zgarish: faqat tahrir rejimida (ko'rish rejimida hech narsa o'zgarmaydi). Mas'ul va kurs avtomatik to'ldiriladi — hisobga olinmaydi.
-  const ozgarishBor = useOzgarishBormi({ turi, kanal, nomi, xaridorId, saleId, supplierId, employeeId, kontragent, summa, sana, izoh, valyuta }, tahrirRejim);
+  const ozgarishBor = useOzgarishBormi({ turi, kanal, nomi, xaridorId, saleId, obyektId, ortiqcha: ortiqcha ? JSON.stringify(ortiqcha) : "", supplierId, employeeId, kontragent, summa, sana, izoh, valyuta }, tahrirRejim);
   const readonly =
     Boolean(boshlangich?.readonly) ||
     (mavjudHolat === "tasdiqlangan" && !almashtirish) ||
@@ -287,13 +295,16 @@ export default function KassaAmaliyotModal({
     // Tur o'zgarsa partiya tozalanadi (chalkashmasligi uchun).
     setXaridorId("");
     setSaleId("");
+    setObyektId("");
+    setOrtiqcha(null);
+    setObyektHolati({ obyektFaol: false, ortiqchaKutilmoqda: false, korishKutilmoqda: false });
     setSupplierId("");
     setEmployeeId("");
     setKontragent("");
     setValyuta("UZS");
     setKursMatni("");
     setQarzVal(null);
-    fx.tozala("customerId", "saleId", "supplierId", "employeeId", "rate", "note");
+    fx.tozala("customerId", "saleId", "obyektId", "supplierId", "employeeId", "rate", "note");
   }
 
   // Ikki marta bosish ikkita kassa yozuvi yaratmasin: ref darrov qulflaydi, holat tugmalarni o'chiradi.
@@ -301,7 +312,7 @@ export default function KassaAmaliyotModal({
   const [saqlanmoqda, setSaqlanmoqda] = useState(false);
 
   async function yubor(tasdiqla: boolean) {
-    if (saqlashQulfi.current) return;
+    if (saqlashQulfi.current || (tasdiqla && !almashtirish && obyektHolati.korishKutilmoqda)) return;
     // Bo'sh/noto'g'ri maydonlar o'z joyida (hammasi birdan) ko'rsatiladi; qoidalar va matnlar avvalgidek.
     const tekshiruv: Record<string, string> = {};
     if (partiya === "xaridor" && !xaridorId) tekshiruv.customerId = t("modal.errors.selectCustomer");
@@ -312,6 +323,9 @@ export default function KassaAmaliyotModal({
     if (tanlanganValyuta === "USD" && !yagonaValyuta && !kursBor && !(kursKerak && kiritilganKurs > 0)) tekshiruv.amount = t("modal.errors.dailyRateMissing");
     if (kursKerak && kursMatni.trim() && !(kiritilganKurs > 0)) tekshiruv.rate = t("modal.errors.invalidRate");
     else if (kursKerak && kursJudaKichik(kiritilganKurs)) tekshiruv.rate = t("modal.errors.rateTooLow", { min: ENG_KAM_KURS.toLocaleString("uz-UZ") });
+    // Obyekt qarzidan oshgan to'lov ortiqcha pul tanlovisiz tasdiqlanmaydi (backend payment_exceeds_debt). Almashtirishda oldindan ko'rish
+    // eski to'lovni ham hisobga oladi (u hali bekor qilinmagan) — "oshdi" noto'g'ri bo'lishi mumkin, shuning uchun bloklanmaydi.
+    if (turi === "xaridor_tolovi" && obyektId && obyektHolati.ortiqchaKutilmoqda && !almashtirish) tekshiruv.obyektId = t("obyekt.excessRequired");
     if (Object.keys(tekshiruv).length) {
       fx.ornat(tekshiruv);
       return;
@@ -357,6 +371,7 @@ export default function KassaAmaliyotModal({
       backendSource: boshlangich?.backendSource,
       backendRefId: boshlangich?.backendRefId,
       saleId: turi === "xaridor_tolovi" ? saleId || undefined : boshlangich?.saleId,
+      ...obyektMaydonlari(),
       purchaseId: boshlangich?.purchaseId,
       // Filial saqlanadi (almashtirishda yangi hujjat eski hujjat filialida yaratiladi).
       backendBranchId: boshlangich?.backendBranchId,
@@ -391,6 +406,15 @@ export default function KassaAmaliyotModal({
     }
     const tafsilot = belgidanKeyingiXato(belgi);
     if (tafsilot !== undefined) fx.serverdan(tafsilot);
+  }
+
+  // Mijoz to'lovida obyekt va ortiqcha pul tanlovi. Obyekti yo'q mijozda hech qanday kalit yuborilmaydi (avvalgidek). Qoralama tahririda
+  // (PATCH) obyekt ishlatilsa ikkalasi doim aniq yuboriladi: berilmasa backend eski obyekt/tanlovni saqlab qolardi; null — olib tashlash.
+  function obyektMaydonlari(): Pick<KassaAmaliyoti, "obyektId" | "excess"> {
+    if (turi !== "xaridor_tolovi" || !xaridorId) return {};
+    const patch = boshlangich?.backendSource === "CASH_OPERATION" && Boolean(boshlangich.backendRefId) && !almashtirish;
+    if (obyektId) return { obyektId, ...(ortiqcha ? { excess: ortiqcha } : patch ? { excess: null } : {}) };
+    return patch && (obyektHolati.obyektFaol || Boolean(boshlangich?.obyektId)) ? { obyektId: null, excess: null } : {};
   }
 
   // Tasdiqlash oynalaridagi nom: "KAS-000001 (−4 500 000 so'm)".
@@ -614,7 +638,14 @@ export default function KassaAmaliyotModal({
                     <div data-maydon-boshqaruvi className="rounded-2xl">
                       <Tanlov
                         qiymat={xaridorId}
-                        onChange={(id) => { fx.tozala("customerId", "saleId"); setXaridorId(id); setSaleId(""); }}
+                        onChange={(id) => {
+                          fx.tozala("customerId", "saleId", "obyektId");
+                          setXaridorId(id);
+                          setSaleId("");
+                          setObyektId("");
+                          setOrtiqcha(null);
+                          setObyektHolati({ obyektFaol: false, ortiqchaKutilmoqda: false, korishKutilmoqda: false });
+                        }}
                         placeholder={t("modal.customerPlaceholder")}
                         qidiruv
                         variantlar={xaridorlar.map((x) => ({
@@ -705,10 +736,12 @@ export default function KassaAmaliyotModal({
                           type="button"
                           onClick={() => {
                             if (kod === valyuta) return;
-                            fx.tozala("amount", "rate");
+                            fx.tozala("amount", "rate", "obyektId");
                             setValyuta(kod);
                             setSumma("");
                             setKursMatni("");
+                            // Ortiqcha pul tanlovi summa/valyutaga bog'liq: valyuta almashsa qayta tanlanadi (obyekt qoladi).
+                            setOrtiqcha(null);
                           }}
                           className={`rounded-lg px-4 py-2 text-xs font-bold transition ${
                             valyuta === kod ? "bg-white text-[#2563EB] shadow-sm" : "text-slate-500 hover:text-slate-700"
@@ -789,14 +822,29 @@ export default function KassaAmaliyotModal({
 
                 {/* Mijoz hisobini to'ldirish: ochiq qarzlar (eng eskisi birinchi) va kiritilgan summa qaysi qarzlarni yopishi */}
                 {turi === "xaridor_tolovi" && tanlanganXaridor && !readonly && (
-                  <QarzTaqsimotiPaneli
-                    customerId={tanlanganXaridor.id}
-                    amount={summaSoni}
-                    currency={tanlanganValyuta}
-                    rate={kursKerak && kiritilganKurs > 0 && !kursJudaKichik(kiritilganKurs) ? kiritilganKurs : undefined}
-                    saleId={saleId}
-                    onSaleIdChange={setSaleId}
-                  />
+                  <XatoliMaydon xato={fx.xato("obyektId")} className={fx.xato("obyektId") ? TANLOV_XATOSI : ""}>
+                    <QarzTaqsimotiPaneli
+                      key={tanlanganXaridor.id}
+                      customerId={tanlanganXaridor.id}
+                      amount={summaSoni}
+                      currency={tanlanganValyuta}
+                      rate={kursKerak && kiritilganKurs > 0 && !kursJudaKichik(kiritilganKurs) ? kiritilganKurs : undefined}
+                      saleId={saleId}
+                      onSaleIdChange={(id) => { fx.tozala("obyektId"); setSaleId(id); }}
+                      obyektId={obyektId}
+                      onObyektIdChange={(id) => {
+                        // Obyekt almashsa ortiqcha pul tanlovi va "Avval shu" savdo tozalanadi (savdo boshqa obyektniki bo'lardi — sale_mismatch).
+                        fx.tozala("obyektId", "saleId");
+                        setObyektId(id);
+                        setOrtiqcha(null);
+                        setSaleId("");
+                      }}
+                      ortiqcha={ortiqcha}
+                      onOrtiqchaChange={(zanjir) => { fx.tozala("obyektId"); setOrtiqcha(zanjir); }}
+                      onHolat={setObyektHolati}
+                      eskiTolovBor={almashtirish}
+                    />
+                  </XatoliMaydon>
                 )}
 
                 {/* To'lov turi / hisob */}
@@ -890,7 +938,7 @@ export default function KassaAmaliyotModal({
             <button
               type="button"
               onClick={() => void yubor(true)}
-              disabled={saqlanmoqda}
+              disabled={saqlanmoqda || (!almashtirish && obyektHolati.korishKutilmoqda)}
               className="h-12 disabled:cursor-not-allowed disabled:opacity-60 rounded-2xl bg-orange-500 px-7 text-sm font-black text-white shadow-lg shadow-orange-100 hover:bg-orange-600"
             >
               {t("modal.saveAndConfirm")}

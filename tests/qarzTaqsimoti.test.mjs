@@ -7,6 +7,8 @@ import ts from 'typescript';
 import { calls, handlers, reset } from './helpers/savdoYuklashClient.mjs';
 import { joriyOgohlantirish, ogohlantirishgaJavob } from '../src/lib/ogohlantirishSorovi.ts';
 import * as lib from '../src/lib/qarzTaqsimoti.ts';
+import * as obyektOrtiqcha from '../src/lib/obyektOrtiqcha.ts';
+import { obyektQarzdanOshdi, xatoKodi } from '../src/api/xatoKodlari.ts';
 
 // Mijoz to'lovi eng eski qarzdan yopiladi (FIFO): allocation o'qish, kassir xabari, force bilan qayta yuborish va oldindan ko'rish paneli.
 const fixture = new URL('./helpers/savdoYuklashClient.mjs', import.meta.url).href;
@@ -152,25 +154,36 @@ const nodes = value => Array.isArray(value) ? value.flatMap(nodes) : !value || t
 const texts = value => Array.isArray(value) ? value.flatMap(texts) : value && typeof value === 'object' ? (typeof value.type === 'function' ? texts(value.type(value.props)) : texts(value.props?.children)) : value == null || typeof value === 'boolean' ? [] : [String(value)];
 const matnlar = tree => texts(tree).join('').replace(/\s+/g, ' ');
 
-test('preview panel lists open debts oldest first, asks the server preview with the typed amount, and lets the cashier pick the first sale', async () => {
+function panelFixture({ obyektlar = [], preview } = {}) {
   const previewCalls = [];
   const chosen = [];
   const yordamchilar = { kassaSummasi: (summa, valyuta) => `${summa} ${valyuta ?? 'UZS'}`, sanaFormat: value => value };
   const { react, render } = hooksRuntime();
-  const common = { react, 'react-i18next': { useTranslation: () => ({ t: (key, params) => params?.summa ? `${key}:${params.summa}` : key }) }, 'lucide-react': new Proxy({}, { get: (_, name) => String(name) }), '@/lib/qarzTaqsimoti': lib, './yordamchilar': yordamchilar };
+  const common = { react, 'react-i18next': { useTranslation: () => ({ t: (key, params) => params?.summa ? `${key}:${params.summa}` : key }) }, 'lucide-react': new Proxy({}, { get: (_, name) => String(name) }), '@/lib/qarzTaqsimoti': lib, '@/lib/obyektOrtiqcha': obyektOrtiqcha, './yordamchilar': yordamchilar };
   const TaqsimotQatorlari = compile('../src/Pages/KassaUchot/TaqsimotQatorlari.tsx', common).default;
   const Panel = compile('../src/Pages/KassaUchot/QarzTaqsimotiPaneli.tsx', {
     ...common,
-    '@/api/cashOperationsApi': { cashOperationsApi: { taqsimotOldindanKorish: async sorov => { previewCalls.push(sorov); return { allocated: [qator('a', 'SOT-1', '910000.00')], toAccount: '5', accountCurrency: 'USD', closedSales: ['a'] }; } } },
+    '@/api/cashOperationsApi': { cashOperationsApi: { taqsimotOldindanKorish: async sorov => {
+      previewCalls.push(sorov);
+      return preview ? preview(sorov) : { allocated: [qator('a', 'SOT-1', '910000.00')], toAccount: '5', accountCurrency: 'USD', closedSales: ['a'] };
+    } } },
     '@/api/mijozQarzlariApi': { mijozQarzlariniOlish: async () => ({ accountBalance: '0', accountCurrency: 'USD', debtTotals: { UZS: '910000', USD: '18.75' }, items: [
       { saleId: 'a', docNumber: 'SOT-1', currency: 'UZS', debtAmount: '910000', date: '2026-10-01', status: 'UNPAID' },
       { saleId: 'b', docNumber: 'SOT-2', currency: 'USD', debtAmount: '18.75', isOpeningDebt: true, status: 'PARTIALLY_PAID' },
     ] }) },
     '@/api/sozlamalarApi': { getApiErrorMessage: error => error.message },
+    '@/api/xatoKodlari': { obyektQarzdanOshdi, xatoKodi },
+    '@/hooks/useMijozObyektlari': { useMijozObyektlari: () => ({ obyektlar }) },
+    '@/Pages/XaridorUchot/Tanlov': { __esModule: true, default: 'Tanlov' },
     './TaqsimotQatorlari': { __esModule: true, default: TaqsimotQatorlari },
   }, { window: { setTimeout: (fn, ms) => setTimeout(fn, ms), clearTimeout: id => clearTimeout(id) } }).default;
   const props = { customerId: 'c1', amount: 1000, currency: 'UZS', saleId: '', onSaleIdChange: id => chosen.push(id), kechikishMs: 0 };
-  let tree = await render(Panel, props);
+  return { render: overrides => render(Panel, { ...props, ...overrides }), previewCalls, chosen };
+}
+
+test('preview panel lists open debts oldest first, asks the server preview with the typed amount, and lets the cashier pick the first sale', async () => {
+  const { render, previewCalls, chosen } = panelFixture();
+  let tree = await render();
   const matn = matnlar(tree);
   assert.match(matn, /1\. taqsimot\.sale №1/);
   assert.match(matn, /2\. taqsimot\.openingDebt №2/);
@@ -182,8 +195,52 @@ test('preview panel lists open debts oldest first, asks the server preview with 
   assert.equal(tugmalar.length, 2);
   tugmalar[1].props.onClick();
   assert.deepEqual(chosen, ['b']);
-  tree = await render(Panel, { ...props, saleId: 'b' });
+  tree = await render({ saleId: 'b' });
   assert.equal(previewCalls.at(-1).saleId, 'b');
   assert.match(matnlar(tree), /taqsimot\.first(?!Hint)/);
   assert.equal(nodes(tree).filter(node => node.type === 'button' && node.props['aria-pressed'] === true).length, 1);
+});
+
+test('scoped preview can keep the excess or move it and keep the remaining money on the next obyekt', async () => {
+  const obyektlar = [
+    { id: 'site-a', name: 'Chilonzor', debt: [{ amount: '700', currency: 'UZS' }] },
+    { id: 'site-b', name: 'Yunusobod', debt: [{ amount: '200', currency: 'UZS' }] },
+  ];
+  const { render, previewCalls } = panelFixture({
+    obyektlar,
+    preview: ({ excess }) => {
+      if (excess?.mode === 'KEEP' || excess?.then?.mode === 'KEEP') {
+        const target = excess.mode === 'KEEP' ? obyektlar[0] : obyektlar[1];
+        return { allocated: [], toAccount: '0', accountCurrency: 'UZS', closedSales: [],
+          toObyekt: [{ obyektId: target.id, obyektName: target.name, amount: '1.25', currency: 'USD' }] };
+      }
+      const target = excess?.mode === 'MOVE' ? obyektlar[1] : obyektlar[0];
+      throw { response: { data: { code: 'errors.obyekt.payment_exceeds_debt',
+        details: { debt: target.debt[0].amount, currency: 'UZS', obyektId: target.id, obyektName: target.name } } } };
+    },
+  });
+  let ortiqcha = null;
+  const draw = () => render({ obyektId: 'site-a', ortiqcha, onOrtiqchaChange: value => { ortiqcha = value; } });
+  const button = (tree, mode) => nodes(tree).find(node => node.props['data-ortiqcha'] === mode);
+  let tree = await draw();
+  assert.match(matnlar(tree), /Chilonzor/);
+  button(tree, 'KEEP').props.onClick();
+  tree = await draw();
+  assert.equal(previewCalls.at(-1).excess.mode, 'KEEP');
+  assert.match(matnlar(tree), /1\.25 USD/);
+
+  ortiqcha = null;
+  tree = await draw();
+  button(tree, 'MOVE').props.onClick();
+  tree = await draw();
+  const target = nodes(tree).find(node => node.type === 'Tanlov' && node.props.qiymat === '');
+  assert.deepEqual(Array.from(target.props.variantlar, item => item.value), ['site-b']);
+  target.props.onChange('site-b');
+  tree = await draw();
+  assert.equal(previewCalls.at(-1).excess.obyektId, 'site-b');
+  assert.match(matnlar(tree), /Yunusobod/);
+  button(tree, 'KEEP').props.onClick();
+  tree = await draw();
+  assert.deepEqual(JSON.parse(JSON.stringify(previewCalls.at(-1).excess)), { mode: 'MOVE', obyektId: 'site-b', then: { mode: 'KEEP' } });
+  assert.match(matnlar(tree), /1\.25 USD/);
 });

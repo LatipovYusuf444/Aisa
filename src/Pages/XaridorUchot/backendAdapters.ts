@@ -134,6 +134,7 @@ export function sotuvniUiGa(item: Sotuv, lookup: HujjatLookup = {}): XaridorSavd
     holat: status === "CANCELLED" ? "bekor" : status === "DRAFT" ? "qoralama" : qarz > 0 ? "qarzdor" : "tolangan",
     ombor: item.warehouse?.name || lookupNomi(lookup.omborlar, item.warehouseId) || "Noma’lum ombor",
     masul: item.responsible?.fullName || item.responsible?.name || item.responsible?.username || lookupNomi(lookup.masullar, item.responsibleId) || "Biriktirilmagan",
+    ...(item.obyekt?.name ? { obyektNomi: item.obyekt.name } : {}),
   };
 }
 

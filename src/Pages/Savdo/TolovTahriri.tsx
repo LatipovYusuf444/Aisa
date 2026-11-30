@@ -24,6 +24,8 @@ import { useSavdoStore, type NakladnoyNatijasi } from "@/store/savdoStore";
 import type { Sotuv, SotuvTolovi, TolovTuri } from "@/types/savdo";
 import { ENG_KAM_KURS, kursJudaKichik } from "@/lib/kursChegarasi";
 import { useTolovTahririRuxsati } from "@/hooks/useTolovTahririRuxsati";
+import { useMijozObyektlari } from "@/hooks/useMijozObyektlari";
+import { sotuvObyektId, sotuvObyektNomi, tasdiqlashgaObyektKerak } from "@/lib/sotuvObyekti";
 import XatoliMaydon from "@/Components/common/XatoliMaydon";
 import SavdoSelect from "./SavdoSelect";
 import TolovNatijasiKarta from "./TolovNatijasi";
@@ -87,6 +89,8 @@ export default function TolovTahriri({ sotuv, tolov, raqam, onBand, onOrqaga, on
   const aslSumma = Number(tolov.amount ?? 0);
   const tahrirCheklovi = useTolovTahririRuxsati();
   const [kun, setKun] = useState(aslKun);
+  // Obyektli sotuvda "hisobda qoldirish" ortiqcha pulni obyekt avansiga qo'yadi (yorliqlar shunga moslanadi).
+  const obyektNomi = sotuvObyektId(sotuv) ? sotuvObyektNomi(sotuv) || t("common:obyekt.label") : "";
 
   // Oyna ochilgandagi holat: zanjir davomida sotuv o'zgaradi (bekor qilingan, qoralama), so'rov esa boshlang'ich ma'lumotdan yig'iladi.
   const [asos] = useState(() => {
@@ -108,6 +112,9 @@ export default function TolovTahriri({ sotuv, tolov, raqam, onBand, onOrqaga, on
     };
   });
   const bosqichlar = asos.qoralama ? ["yangilash"] as const : TOLOV_TAHRIRI_BOSQICHLARI;
+  // Tasdiqlangan mijozli sotuv: mijozning faol obyektlari (qayta tasdiqlash obyekt talabini oldindan tekshirish uchun).
+  const tahrirObyektlari = useMijozObyektlari(asos.qoralama ? null : sotuv.customerId ?? sotuv.customer?.id ?? null);
+  const faolObyektlar = tahrirObyektlari?.faolObyektlar ?? [];
 
   // Standart kurs to'lov kunidan olinadi va saqlashda rate sifatida aniq yuboriladi.
   // Saqlangan yoki kassir kiritgan kurs undan ustun turadi.
@@ -264,6 +271,15 @@ export default function TolovTahriri({ sotuv, tolov, raqam, onBand, onOrqaga, on
       return t("tolovModal.errors.ortiqchaFaqatNaqd", { maksimal: pul(maksimalTolov, val) });
     }
     if (!asos.qoralama && qarz > 0 && !asos.mijozBor && !asos.kompaniyaBor) return t("tolovTahriri.errors.qarzMijozsiz");
+    if (tahrirObyektlari.yuklanmoqda) return t("common:obyekt.loading");
+    if (tahrirObyektlari.xato) {
+      tahrirObyektlari.qaytaYuklash();
+      return t("common:obyekt.loadFailed");
+    }
+    // Qayta tasdiqlash obyektni talab qiladi (errors.obyekt.required / archived): obyektsiz (yoki obyekti arxivdagi) eski sotuvni,
+    // mijozda faol obyekt bo'lsa, bekor qilib qayta tasdiqlab bo'lmaydi — sotuv qoralamada qolib ketmasligi uchun oldindan to'xtatiladi.
+    if (!asos.qoralama && (tasdiqlashgaObyektKerak(sotuv, faolObyektlar) ||
+      (sotuvObyektId(sotuv) && faolObyektlar.length === 0))) return t("tolovTahriri.errors.obyektKerak");
     return "";
   }
 
@@ -377,7 +393,7 @@ export default function TolovTahriri({ sotuv, tolov, raqam, onBand, onOrqaga, on
                     )}
                     {xulosa.hisobga > 0 && (
                       <div className="flex items-center justify-between gap-3 py-1.5" data-testid="natija-hisobga">
-                        <dt className="font-semibold text-slate-600">{t("tolovTahriri.natija.hisobga")}</dt>
+                        <dt className="font-semibold text-slate-600">{obyektNomi ? t("tolovTahriri.natija.avansga", { nom: obyektNomi }) : t("tolovTahriri.natija.hisobga")}</dt>
                         <dd className="font-black tabular-nums text-sky-600">+{sotuvPuli(xulosa.hisobga)}</dd>
                       </div>
                     )}
@@ -477,7 +493,7 @@ export default function TolovTahriri({ sotuv, tolov, raqam, onBand, onOrqaga, on
   ];
   const ortiqchaVariantlari = [
     { hisobga: false, nom: t("tolovTahriri.ortiqcha.qaytim"), ikonka: <Banknote size={16} aria-hidden /> },
-    { hisobga: true, nom: t("tolovTahriri.ortiqcha.hisobga"), ikonka: <Wallet size={16} aria-hidden /> },
+    { hisobga: true, nom: obyektNomi ? t("tolovTahriri.ortiqcha.avansga", { nom: obyektNomi }) : t("tolovTahriri.ortiqcha.hisobga"), ikonka: <Wallet size={16} aria-hidden /> },
   ];
 
   return (
@@ -706,7 +722,7 @@ export default function TolovTahriri({ sotuv, tolov, raqam, onBand, onOrqaga, on
                         );
                       })}
                     </div>
-                    <p className="text-[11px] font-medium leading-4 text-slate-500">{t("tolovTahriri.ortiqcha.eskiQarz")}</p>
+                    <p className="text-[11px] font-medium leading-4 text-slate-500">{t(obyektNomi ? "tolovTahriri.ortiqcha.eskiQarzObyekt" : "tolovTahriri.ortiqcha.eskiQarz")}</p>
                   </div>
                 ) : (
                   <p className="rounded-xl bg-sky-50 px-3.5 py-2.5 text-xs font-semibold leading-5 text-sky-800 ring-1 ring-sky-100">{t(yagonaQaytim ? "tolovTahriri.qaytimBoladiValyutada" : "tolovTahriri.qaytimBoladi")}</p>
@@ -715,7 +731,9 @@ export default function TolovTahriri({ sotuv, tolov, raqam, onBand, onOrqaga, on
                 {hisobgaYozish && (
                   <p className="flex items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-3.5 py-3 text-sm font-black text-sky-700" data-testid="hisobga-yoziladi">
                     <Wallet size={16} aria-hidden className="shrink-0" />
-                    {t("tolovTahriri.hisobgaYoziladi", { summa: sotuvPuli(ortiqchaKorinishi) })}
+                    {obyektNomi
+                      ? t("tolovTahriri.avansgaYoziladi", { summa: sotuvPuli(ortiqchaKorinishi), nom: obyektNomi })
+                      : t("tolovTahriri.hisobgaYoziladi", { summa: sotuvPuli(ortiqchaKorinishi) })}
                   </p>
                 )}
               </div>

@@ -5,6 +5,7 @@ import {
   ArrowUpRight,
   Ban,
   Banknote,
+  Building2,
   CalendarDays,
   CheckCircle2,
   FileText,
@@ -16,6 +17,7 @@ import {
   MessageSquare,
   PenLine,
   PencilLine,
+  PiggyBank,
   ShieldCheck,
   Smartphone,
   UserRound,
@@ -27,6 +29,9 @@ import { toshkentKuni } from "@/lib/hujjatSanasi";
 import SotuvTolovTahrirlash from "@/Pages/Savdo/SotuvTolovTahrirlash";
 import { cashOperationsApi } from "@/api/cashOperationsApi";
 import { taqsimotniOqish } from "@/lib/qarzTaqsimoti";
+import { useMijozObyektlari } from "@/hooks/useMijozObyektlari";
+import { ortiqchaMatni, zanjirQadamlari } from "@/lib/obyektOrtiqcha";
+import { OBYEKTSIZ } from "@/types/obyekt";
 import type { QarzTaqsimoti } from "@/types/qarzTaqsimoti";
 import TaqsimotQatorlari from "./TaqsimotQatorlari";
 import KassaAmaliyotTarixi from "./KassaAmaliyotTarixi";
@@ -80,7 +85,7 @@ const KANAL_TOLOV_TURI: Record<KassaKanali, string> = { naqd: "CASH", bank: "BAN
 // Mavjud kassa amaliyotini ko'rish (faqat o'qish): summa, tur, kontragent, mas'ul, holat va izoh bir qarashda.
 // Yangi amaliyot yaratish va qoralamani tahrirlash formasi alohida (KassaAmaliyotModal) — bu yerda hech narsa o'zgartirilmaydi.
 export default function KassaAmaliyotKorinishi({ amaliyot, onYopish }: Props) {
-  const { t } = useTranslation("kassa_uchot");
+  const { t } = useTranslation(["kassa_uchot", "common"]);
   const bekorMumkin = useHujjatniBekorQilishMumkinmi("savdo");
   const [tolovTahrirlanmoqda, setTolovTahrirlanmoqda] = useState(false);
   // Mijoz hisobini to'ldirish: tasdiqlashda qaysi qarzlar (eng eskisidan) yopilgani. Ro'yxatda `allocations` kelmasa hujjat tafsiloti fonda olinadi.
@@ -99,6 +104,23 @@ export default function KassaAmaliyotKorinishi({ amaliyot, onYopish }: Props) {
       .catch(() => undefined);
     return () => { faol = false; };
   }, [taqsimotKerak, amaliyot.taqsimot, amaliyot.backendRefId]);
+  // Mijoz to'lovi obyekti (30.11): obyekt nomi (yoki "Obyektsiz"), saqlangan ortiqcha pul tanlovi va avansda qolgan pul. Zanjirdagi
+  // boshqa obyektlar nomi javobda yo'q — kerak bo'lsa mijoz obyektlari (arxivdagilar bilan) fonda olinadi.
+  const obyektKorinadi = amaliyot.turi === "xaridor_tolovi" && Boolean(amaliyot.obyektId);
+  const zanjir = obyektKorinadi ? amaliyot.excess ?? null : null;
+  const nomlarKerak =
+    obyektKorinadi &&
+    (zanjirQadamlari(zanjir).some((qadam) => qadam.mode === "MOVE") || (!amaliyot.obyektNomi && amaliyot.obyektId !== OBYEKTSIZ) || Boolean(taqsimot?.allocated.some((qator) => qator.obyektId)));
+  const { obyektlar } = useMijozObyektlari(nomlarKerak ? amaliyot.xaridorId : null, { arxivBilan: true });
+  const obyektNomi = (kalit: string) => {
+    if (kalit === OBYEKTSIZ) return t("common:obyekt.none");
+    if (kalit === amaliyot.obyektId && amaliyot.obyektNomi) return amaliyot.obyektNomi;
+    return (
+      obyektlar.find((obyekt) => obyekt.id === kalit)?.name ||
+      taqsimot?.toObyekt?.find((avans) => avans.obyektId === kalit)?.obyektName ||
+      t("obyekt.unknown")
+    );
+  };
   const tushum = amaliyot.yonalish === "tushum";
   const holat: KassaHolati = amaliyot.holat ?? "tasdiqlangan";
   const holatUslubi = holatUslublari[holat];
@@ -215,13 +237,23 @@ export default function KassaAmaliyotKorinishi({ amaliyot, onYopish }: Props) {
             <Qator ikonka={<KanalIkonka size={17} />} nom={t("modal.paymentTypeLabel")}>
               <TolovTuriBelgisi turi={amaliyot.kanal}>{t(`channels.${amaliyot.kanal}`)}</TolovTuriBelgisi>
             </Qator>
+            {obyektKorinadi && amaliyot.obyektId && (
+              <Qator ikonka={<Building2 size={17} />} nom={t("common:obyekt.label")}>
+                <span data-testid="kassa-obyekt">{obyektNomi(amaliyot.obyektId)}</span>
+              </Qator>
+            )}
+            {zanjir && amaliyot.obyektId && (
+              <Qator ikonka={<PiggyBank size={17} />} nom={t("obyekt.excessLabel")}>
+                <span data-testid="kassa-ortiqcha">{`${obyektNomi(amaliyot.obyektId)} → ${ortiqchaMatni(zanjir, obyektNomi, t("common:obyekt.advance"))}`}</span>
+              </Qator>
+            )}
           </div>
         </section>
 
         {taqsimotKerak && taqsimot && (
           <section className="rounded-[26px] border border-orange-100 bg-white p-5 shadow-sm sm:p-6">
             <KartaSarlavhasi ikonka={<ListOrdered size={18} />} matn={t("taqsimot.closedTitle")} />
-            <TaqsimotQatorlari taqsimot={taqsimot} tolovValyutasi={amaliyot.valyuta} />
+            <TaqsimotQatorlari taqsimot={taqsimot} tolovValyutasi={amaliyot.valyuta} saqlangan {...(obyektKorinadi ? { obyektNomi } : {})} />
             {holat === "bekor_qilingan" && <p className="mt-3 text-xs font-semibold leading-5 text-slate-500">{t("taqsimot.cancelledHint")}</p>}
           </section>
         )}
@@ -293,7 +325,7 @@ export default function KassaAmaliyotKorinishi({ amaliyot, onYopish }: Props) {
 
         {/* Tarix (audit): kassa amaliyoti va eski kirim/xarajat yozuvlari uchun; savdo/qaytarish tarixi o'z hujjatida. */}
         {amaliyot.backendRefId && (manba === "CASH_OPERATION" || manba === "CASH_IN" || manba === "EXPENSE") && (
-          <KassaAmaliyotTarixi refId={amaliyot.backendRefId} valyuta={amaliyot.valyuta} />
+          <KassaAmaliyotTarixi refId={amaliyot.backendRefId} valyuta={amaliyot.valyuta} {...(obyektKorinadi ? { obyektNomi } : {})} />
         )}
       </div>
 

@@ -346,6 +346,32 @@
       "sabab": "Sabab"
     }
   },
+  "obyekt": {
+    "allDebts": "Barcha qarzlar (eng eskisidan)",
+    "chooseHint": "Obyekt tanlang: tanlanmasa to'lov barcha obyektlarning eng eski qarzidan yopiladi.",
+    "replaceHint": "Oldindan ko'rish eski to'lovni ham hisobga oladi (u saqlanganda bekor qilinadi) — summa oshib ketgandek ko'rinishi mumkin.",
+    "emptyDebts": "Bu obyektda ochiq qarz yo'q.",
+    "unknown": "Obyekt",
+    "chain": "Ortiqcha pul yo'li",
+    "undo": "Oxirgisini qaytarish",
+    "clear": "Tozalash",
+    "noDebtHere": "Bu obyektda ochiq qarz yo'q",
+    "excessAmount": "ortiqcha: {{summa}}",
+    "moveTarget": "Qaysi obyektga o'tkazilsin?",
+    "noChoice": "Boshqa tanlov yo'q: summani kamaytiring yoki qolganini alohida to'lov qiling.",
+    "archivedKeep": "Arxivdagi obyektda avans qoldirib bo'lmaydi: pulni boshqa obyektga o'tkazing.",
+    "excessRequired": "To'lov obyekt qarzidan oshdi: ortiqcha pul uchun tanlov qiling yoki summani kamaytiring.",
+    "excessLabel": "Ortiqcha pul",
+    "toAdvanceRow": "Avansga ({{nom}}): {{summa}}",
+    "advanceLeft": "Avansda qoldi ({{nom}}): {{summa}}",
+    "chainErrors": {
+      "incomplete": "Tanlov to'liq emas.",
+      "repeat": "Bu obyekt zanjirda bor yoki to'lov obyektining o'zi.",
+      "tooLong": "Ko'pi bilan 4 ta obyektga o'tkazish mumkin.",
+      "keepNone": "«Obyektsiz» qarzlar uchun avans bo'lmaydi.",
+      "keepArchived": "Arxivdagi obyektda avans qoldirib bo'lmaydi."
+    }
+  },
   "tarix": {
     "title": "Tarix",
     "empty": "Bu amaliyot bo'yicha o'zgarishlar yozilmagan.",
@@ -371,7 +397,10 @@
       "employeeId": "Xodim",
       "status": "Holat",
       "settleCurrency": "Hisob valyutasi",
-      "rate": "Kurs"
+      "rate": "Kurs",
+      "obyektId": "Obyekt",
+      "obyektNone": "Obyektsiz",
+      "excess": "Ortiqcha pul"
     },
     "statuses": {
       "DRAFT": "Qoralama",

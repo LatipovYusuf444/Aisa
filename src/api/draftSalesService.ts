@@ -156,6 +156,8 @@ export const draftSalesService = {
       warehouseId: sale.warehouseId ?? "",
       customerId: sale.customerId,
       clientCompanyId: sale.clientCompanyId,
+      // Obyekt ham nusxalanadi (faqat mijozli sotuvda); arxivga olingan bo'lsa backend errors.obyekt.archived qaytaradi.
+      ...(sale.customerId && sale.obyektId ? { obyektId: sale.obyektId } : {}),
       responsibleId: sale.responsibleId,
       saleType: sale.saleType,
       note: sale.note ? `${sale.note}\nNusxa olingan draft: ${sale.id}` : `Nusxa olingan draft: ${sale.id}`,

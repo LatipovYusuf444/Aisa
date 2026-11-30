@@ -117,6 +117,9 @@ import { qoralamaFormasi } from "@/lib/qoralamaUmumiyTahrir";
 import { xatolikXabari } from "@/lib/toast";
 import SavdoSelect from "./SavdoSelect";
 import OrtiqchaTanlovi from "./OrtiqchaTanlovi";
+import ObyektTanlovi from "./ObyektTanlovi";
+import { useMijozObyektlari } from "@/hooks/useMijozObyektlari";
+import { obyektQaytaTanlanadimi, obyektXatoKodi, sotuvObyektId, sotuvObyektNomi, tasdiqlashgaObyektKerak, yagonaFaolObyekt } from "@/lib/sotuvObyekti";
 import TolovNatijasiKarta from "./TolovNatijasi";
 import SotuvTolovlari from "./SotuvTolovlari";
 import SotuvOmbordanChiqarishQatori from "./SotuvOmbordanChiqarishQatori";
@@ -1748,14 +1751,14 @@ function KelishuvCard({
 
         {Number(sotuv.excessToBalance ?? 0) <= 0 && berilganQaytim.hisobga > 0 && (
           <div className="mt-3 flex justify-between rounded-xl bg-sky-50 px-3 py-2 text-xs text-sky-700">
-            <span>{t("kelishuvCard.hisobgaYozilgan")}</span>
+            <span>{sotuvObyektId(sotuv) ? t("kelishuvCard.avansgaYozilgan", { nom: sotuvObyektNomi(sotuv) || t("common:obyekt.label") }) : t("kelishuvCard.hisobgaYozilgan")}</span>
             <span className="font-bold">{pulniFormatlash(berilganQaytim.hisobga, sotuvValyutasi(sotuv))}</span>
           </div>
         )}
 
         {Number(sotuv.excessToBalance ?? 0) > 0 && (
           <div className="mt-3 flex justify-between rounded-xl bg-sky-50 px-3 py-2 text-xs text-sky-700">
-            <span>{t("kelishuvCard.hisobgaYozilgan")}</span>
+            <span>{sotuvObyektId(sotuv) ? t("kelishuvCard.avansgaYozilgan", { nom: sotuvObyektNomi(sotuv) || t("common:obyekt.label") }) : t("kelishuvCard.hisobgaYozilgan")}</span>
             <span className="font-bold">{pulniFormatlash(Number(sotuv.excessToBalance), sotuvValyutasi(sotuv))}</span>
           </div>
         )}
@@ -1787,6 +1790,7 @@ function KelishuvCard({
       )}
       <div className={`${draft ? "mt-3" : "mt-5"} divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-100 bg-white`}>
         <KontaktQatori icon={<UserRound size={17} />} label={t("common.info.mijoz")} value={modalMijozNomi(sotuv)} />
+        {sotuvObyektNomi(sotuv) && <KontaktQatori icon={<Building2 size={17} />} label={t("common:obyekt.label")} value={sotuvObyektNomi(sotuv)} />}
         <KontaktQatori
           icon={<Phone size={17} />}
           label={t("common.info.telefon")}
@@ -1922,6 +1926,16 @@ function TolovQabulQilishModal({
   const [saqlanmoqda, setSaqlanmoqda] = useState(false);
   // Qarzdan ortiq pul: qaytim yoki mijoz hisobiga yozish (backend `keepExcess`). Qoralamadagi mijozli sotuvda va tasdiqlangan sotuvga keyingi naqd to'lovda.
   const [ortiqchaniHisobga, setOrtiqchaniHisobga] = useState(false);
+  // Obyekt: qoralamada obyekt yo'q, mijozning faol obyektlari bor — ixtiyoriy tanlov (PATCH bilan saqlanadi; tasdiqlashda baribir
+  // majburiy). Tanlansa "hisobda qoldirish" shu obyekt avansiga ekani aniq ko'rinadi. Obyekti yo'q mijozda hech narsa o'zgarmaydi.
+  const saqlanganObyektId = sotuvObyektId(sotuv);
+  const tolovObyektlari = useMijozObyektlari(draft && mijozId && !saqlanganObyektId ? mijozId : null);
+  const tolovFaolObyektlari = tolovObyektlari?.faolObyektlar ?? [];
+  const [tolovObyektTanlovi, setTolovObyektTanlovi] = useState("");
+  const tolovObyekti = draft && mijozId && !saqlanganObyektId ? tolovObyektTanlovi || yagonaFaolObyekt(tolovFaolObyektlari) : "";
+  const ortiqchaObyektNomi = saqlanganObyektId
+    ? sotuvObyektNomi(sotuv) || t("common:obyekt.label")
+    : tolovFaolObyektlari.find((item) => item.id === tolovObyekti)?.name ?? "";
   // Tasdiqlangan sotuvda dollar qatnashganda qaytim mingtagacha yaxlitlanadi (backend `roundChange`, standart yoqilgan).
   const [qaytimYaxlitlash, setQaytimYaxlitlash] = useState(true);
   // Saqlangan to'lovlarning natijasi (mijozga qaytim, hisobga o'tgan pul): hammasi saqlangach natija oynasi ko'rsatiladi,
@@ -2256,6 +2270,7 @@ function TolovQabulQilishModal({
 
       const yangilash = () => onYangilash(sotuv.id, {
         payments: yangiTolovlar,
+        ...(tolovObyekti ? { obyektId: tolovObyekti } : {}),
         // Chekdan ortiq pul bo'lsa tanlov aniq yuboriladi (eski qarzlar yopilgach qolgani qaytim yoki mijoz hisobiga).
         keepExcess: hisobgaYozish && ortiqchaSumma > 0,
         ...(dollarQatnashdi ? { roundChange: qaytimYaxlitlash } : {}),
@@ -2314,6 +2329,7 @@ function TolovQabulQilishModal({
             qaytim={natija.qaytim}
             qaytimValyutasi={qaytimVal}
             hisobga={natija.hisobga}
+            obyektNomi={ortiqchaObyektNomi}
             sotuvValyutasi={sotuvVal}
             qolganQarz={sotuvQarzdorlikSummasi(sotuv)}
             onYopish={onYopish}
@@ -2351,8 +2367,10 @@ function TolovQabulQilishModal({
                           · {t("tolovModal.hisobgaQatori", { summa: pulniFormatlash(tolovlarQaytimi([tolov]).hisobga, sotuvVal) })}
                         </span>
                       )}
-                      {(tolov.fromAccount || tolov.cashOperationId) && (
-                        <span className="ml-1.5 font-semibold text-violet-600">· {t(tolov.fromAccount ? "tolovQatori.hisobdanAvto" : "tolovQatori.kassadan")}</span>
+                      {(tolov.fromObyektAdvance || tolov.fromAccount || tolov.cashOperationId) && (
+                        <span className="ml-1.5 font-semibold text-violet-600">· {tolov.fromObyektAdvance
+                          ? t("tolovQatori.obyektAvansidan", { nom: sotuvObyektNomi(sotuv) || t("common:obyekt.label") })
+                          : t(tolov.fromAccount ? "tolovQatori.hisobdanAvto" : "tolovQatori.kassadan")}</span>
                       )}
                     </TolovTuriBelgisi>
                   ))}
@@ -2625,8 +2643,21 @@ function TolovQabulQilishModal({
               </div>
             </div>
 
+            {tolovFaolObyektlari.length > 0 && (
+              <ObyektTanlovi
+                customerId={mijozId}
+                obyektlar={tolovFaolObyektlari}
+                value={tolovObyekti}
+                onChange={setTolovObyektTanlovi}
+                yuklanmoqda={tolovObyektlari?.yuklanmoqda}
+                onQoshildi={(yangi) => { setTolovObyektTanlovi(yangi.id); tolovObyektlari?.qaytaYuklash(); }}
+                izoh={tolovObyekti ? undefined : t("tolovModal.obyektIzoh")}
+              />
+            )}
+
             {ortiqchaTanloviKorinadi && (
               <OrtiqchaTanlovi
+                obyektNomi={ortiqchaObyektNomi}
                 rejim={draft ? "qoralama" : "tasdiqlangan"}
                 hisobgaYozish={ortiqchaniHisobga}
                 onOzgarish={setOrtiqchaniHisobga}
@@ -4305,6 +4336,15 @@ function OmbordanChiqarishHujjatMazmuni({
   // "Manfiy qoldiqqa ruxsat" o'chiq bo'lsa: qoldiq yetmaydigan tovarlar ro'yxati (chiqarish bajarilmaydi, qoralama o'zgarmaydi).
   const [yetmaydiganlar, setYetmaydiganlar] = useState<Yetishmovchilik[]>([]);
   const [yaqindaTasdiqlandi, setYaqindaTasdiqlandi] = useState(false);
+  // Obyekt (backend 30.11): mijozning faol obyekti bo'lsa tasdiqlashda majburiy (errors.obyekt.required). Qoralamada obyekt yo'q yoki
+  // arxivga olingan bo'lsa shu yerda tanlanadi: avval PATCH { obyektId }, keyin tasdiqlash. Obyekti yo'q mijozda hech narsa ko'rinmaydi.
+  const tasdiqMijozId = tasdiqlangan ? "" : mijozIdOlish(sotuv);
+  const tasdiqObyektlari = useMijozObyektlari(tasdiqMijozId || null);
+  const tasdiqFaolObyektlari = tasdiqObyektlari?.faolObyektlar ?? [];
+  const [tasdiqObyektTanlovi, setTasdiqObyektTanlovi] = useState("");
+  const [obyektXatosi, setObyektXatosi] = useState("");
+  const obyektKerak = !tasdiqlangan && tasdiqlashgaObyektKerak(sotuv, tasdiqFaolObyektlari);
+  const tasdiqObyekti = obyektKerak ? tasdiqObyektTanlovi || yagonaFaolObyekt(tasdiqFaolObyektlari) : "";
 
   // Qoralama hujjatni shu oynaning o'zida tahrirlash: barcha mahsulotlar (qo'shish, almashtirish, o'chirish, miqdor, narx, chegirma).
   // Saqlash sotuvni backendda yangilaydi va umumiy ombor ichidagi sotuv o'rnini almashtiradi: sana, summa va mahsulotlar hamma joyda bir xil bo'ladi.
@@ -4362,6 +4402,11 @@ function OmbordanChiqarishHujjatMazmuni({
   async function ombordanChiqarishniTasdiqlash() {
     setOmbordanChiqarishXatosi("");
     setYetmaydiganlar([]);
+    setObyektXatosi("");
+    if (obyektKerak && !tasdiqObyekti) {
+      setObyektXatosi(t("common:obyekt.required"));
+      return;
+    }
     setOmbordanChiqarishTasdiqlanmoqda(true);
     // Qoldiq faqat shu yerda tekshiriladi (qoralama saqlashda emas): ruxsat o'chiq bo'lsa, qoldiq yetmasa chiqarish bajarilmaydi.
     const ruxsatYoq = !useInventorySettingsStore.getState().canSellNegative;
@@ -4374,9 +4419,25 @@ function OmbordanChiqarishHujjatMazmuni({
         return;
       }
     }
+    if (obyektKerak && tasdiqObyekti) {
+      // Tanlangan obyekt avval qoralamaga yoziladi: tasdiqlash tanasi faqat confirmWarnings oladi.
+      const obyektSaqlandi = await sotuvniYangilash(sotuv.id, { obyektId: tasdiqObyekti });
+      if (!obyektSaqlandi) {
+        setOmbordanChiqarishTasdiqlanmoqda(false);
+        setObyektXatosi(useSavdoStore.getState().xatolik || t("ombordanChiqarish.tasdiqlabBolmadi"));
+        tasdiqObyektlari?.qaytaYuklash();
+        return;
+      }
+    }
+    const belgi = xatoBelgisi();
     const muvaffaqiyatli = await sotuvniHaqiqiyTasdiqlash(sotuv.id);
     setOmbordanChiqarishTasdiqlanmoqda(false);
     if (!muvaffaqiyatli) {
+      // Obyekt tanlanmagan/arxivga olingan (ro'yxat eskirgan bo'lishi mumkin): ro'yxat qayta olinadi va tanlov shu kartada chiqadi.
+      if (obyektQaytaTanlanadimi(obyektXatoKodi(belgidanKeyingiXato(belgi, true)))) {
+        setTasdiqObyektTanlovi("");
+        tasdiqObyektlari?.qaytaYuklash();
+      }
       // Backend qoldiq yetmasligi sababli rad etgan bo'lsa (errors.inventory.out_of_stock) — qaysi tovar yetmayotgani ham ko'rsatiladi.
       if (ruxsatYoq) setYetmaydiganlar(yetishmovchilikHisobi(true));
       setOmbordanChiqarishXatosi(
@@ -4494,10 +4555,35 @@ function OmbordanChiqarishHujjatMazmuni({
                       <Eye size={16} className="mt-1 shrink-0 text-slate-400" />
                       {t("ombordanChiqarish.koryapsiz", { mijoz: mijozNomi(sotuv) })}
                     </p>
+                    {sotuvObyektNomi(sotuv) && (
+                      <p className="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600">
+                        <Building2 size={13} aria-hidden className="shrink-0" />
+                        <span className="truncate">{t("common:obyekt.label")}: {sotuvObyektNomi(sotuv)}</span>
+                      </p>
+                    )}
                     {!tasdiqlangan && (
                       <p className="mt-3 max-w-2xl rounded-xl border border-amber-200 bg-amber-50/80 px-3.5 py-2.5 text-xs leading-5 text-amber-800">
                         {tahrirdaMi ? t("ombordanChiqarish.tahrirdaTasdiqlab") : t("ombordanChiqarish.tasdiqlanmaguncha")}
                       </p>
+                    )}
+                    {(obyektKerak || tasdiqObyektlari.xato) && (
+                      <div className="mt-3 max-w-md" data-tasdiq-obyekti>
+                        <ObyektTanlovi
+                          customerId={tasdiqMijozId}
+                          obyektlar={tasdiqFaolObyektlari}
+                          value={tasdiqObyekti}
+                          onChange={(id) => { setObyektXatosi(""); setTasdiqObyektTanlovi(id); }}
+                          majburiy
+                          xato={obyektXatosi}
+                          yuklanmoqda={tasdiqObyektlari?.yuklanmoqda}
+                          yuklashXatosi={tasdiqObyektlari.xato}
+                          onQaytaYuklash={tasdiqObyektlari.qaytaYuklash}
+                          onQoshildi={(yangi) => { setObyektXatosi(""); setTasdiqObyektTanlovi(yangi.id); tasdiqObyektlari?.qaytaYuklash(); }}
+                          izoh={sotuvObyektId(sotuv)
+                            ? t("ombordanChiqarish.obyektArxivda", { nom: sotuvObyektNomi(sotuv) || t("common:obyekt.label") })
+                            : tasdiqObyekti ? undefined : t("ombordanChiqarish.obyektKerak")}
+                        />
+                      </div>
                     )}
                     {!tasdiqlangan && yetmaydiganlar.length > 0 && (
                       <div role="alert" data-qoldiq-yetmaydi className="mt-3 max-w-2xl rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-bold text-red-600">

@@ -328,7 +328,7 @@ export default function HeaderMahsulotQidiruvi({ className, oramClassName = "fle
     xabarBerish(false, birlik ? t("search.addedUnit", { name: nom, qty: yangiSoni, birlik: birlik.nomi }) : t("search.added", { name: nom, qty: yangiSoni }));
     if (!tozalash) return;
     // Keyingi mahsulot (yoki keyingi skan) uchun maydon tozalanadi va fokus qoladi.
-    setSoz("");
+    setSoz((joriy) => /^\s*\d+[,.]\d+\s*\*/.test(joriy) ? joriy.split("*")[0].trim() : "");
     setFaol(-1);
     tanlovniTozalash();
     if (sichqonchaliQurilma()) inputRef.current?.focus();

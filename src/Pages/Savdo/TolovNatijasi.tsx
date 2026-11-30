@@ -14,6 +14,7 @@ type Props = {
   qaytimValyutasi?: Valyuta;
   /** Mijoz hisobiga o'tgan pul, sotuv valyutasida. */
   hisobga: number;
+  obyektNomi?: string;
   sotuvValyutasi: Valyuta;
   /** To'lovdan keyingi qolgan qarz, sotuv valyutasida. */
   qolganQarz: number;
@@ -25,10 +26,13 @@ type Props = {
 };
 
 // To'lov saqlangach: kassir mijozga qancha qaytim berishi (yoki qancha pul hisobga o'tgani) aniq ko'rinadi. Oyna "Yopish" bilan yopiladi.
-export default function TolovNatijasiKarta({ sarlavha, qaytim, qaytimValyutasi = "UZS", hisobga, sotuvValyutasi, qolganQarz, pul, qoshimcha, onYopish }: Props) {
+export default function TolovNatijasiKarta({ sarlavha, qaytim, qaytimValyutasi = "UZS", hisobga, obyektNomi, sotuvValyutasi, qolganQarz, pul, qoshimcha, onYopish }: Props) {
   const { t } = useTranslation("savdo_tafsilot");
   const somBelgisi = t("tolovModal.somBelgisi");
   const pulMatni = (miqdor: number) => (pul ? pul(miqdor) : pulniFormatlash(miqdor, sotuvValyutasi));
+  const hisobgaSarlavha = obyektNomi
+    ? t("tolovModal.natija.avansgaSarlavha", { nom: obyektNomi })
+    : t("tolovModal.natija.hisobgaSarlavha");
 
   return (
     <div className="mt-7 space-y-5" data-testid="tolov-natijasi">
@@ -64,18 +68,18 @@ export default function TolovNatijasiKarta({ sarlavha, qaytim, qaytimValyutasi =
 
       {hisobga > 0 && (
         <section
-          aria-label={t("tolovModal.natija.hisobgaSarlavha")}
+          aria-label={hisobgaSarlavha}
           className="flex items-start gap-4 rounded-3xl border border-sky-200 bg-linear-to-br from-sky-50 via-white to-white p-5 shadow-[0_14px_36px_rgba(14,165,233,.10)]"
         >
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-sky-500 text-white shadow-sm">
             <Wallet size={22} aria-hidden />
           </span>
           <div className="min-w-0">
-            <p className="text-xs font-black uppercase tracking-[0.16em] text-sky-700">{t("tolovModal.natija.hisobgaSarlavha")}</p>
+            <p className="text-xs font-black uppercase tracking-[0.16em] text-sky-700">{hisobgaSarlavha}</p>
             <p className="mt-1 text-2xl font-black tabular-nums text-sky-700" data-testid="tolov-natijasi-hisobga">
               {pulMatni(hisobga)}
             </p>
-            <p className="mt-1.5 text-xs font-semibold leading-5 text-slate-500">{t("tolovModal.natija.hisobgaIzoh")}</p>
+            <p className="mt-1.5 text-xs font-semibold leading-5 text-slate-500">{t(obyektNomi ? "common:obyekt.advanceHint" : "tolovModal.natija.hisobgaIzoh")}</p>
           </div>
         </section>
       )}

@@ -568,7 +568,9 @@ export const useSavdoStore = create<SavdoState>((set, get) => {
         return false;
       }
 
-      const yangilangan = await sotuvniTasdiqlash(sotuvId);
+      const tasdiqlangan = await sotuvniTasdiqlash(sotuvId);
+      // Tasdiqlash javobida `obyekt` ({ id, name }) yo'q, faqat `obyektId`: nomi tafsilotlardan olinadi (obyekt ko'rinishda yo'qolmasin).
+      const yangilangan = tasdiqlangan.obyekt || !tekshiriladiganSotuv.obyekt ? tasdiqlangan : { ...tasdiqlangan, obyekt: tekshiriladiganSotuv.obyekt };
       const boyitilgan = sotuvniBoglanganMalumotlarBilanBoyitish(yangilangan, get());
       const warehouseId =
         yangilangan.warehouseId ?? get().sotuvlar.find((sotuv) => sotuv.id === sotuvId)?.warehouseId;

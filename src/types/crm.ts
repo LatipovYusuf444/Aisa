@@ -88,6 +88,12 @@ export type MijozDublikatFilter = {
 export type MijozKartasi = {
   id?: string;
   customer?: unknown;
+  // Obyektlar bo'yicha savdo/qarz va avans (obyektId null — obyektsiz; obyekti yo'q mijozda []).
+  stats?: {
+    byCurrency?: Partial<Record<"UZS" | "USD", { salesTotal: string; currentDebt: string }>>;
+    byObyekt?: import("./obyekt").ObyektStatistikasi[];
+    [key: string]: unknown;
+  };
   sales?: unknown[];
   activities?: Activity[];
   comments?: Comment[];

@@ -183,6 +183,7 @@
     "partialSuccess": "{{total}} ta ombordan {{done}} tasi tasdiqlandi, qolgan mahsulotlar savatchada qoldi: {{error}}",
     "cartCurrencyChanged": "Valyuta rejimi o'zgardi — savatcha tozalandi. Mahsulotlarni qayta qo'shing.",
     "noPriceInCart": "{{name}}: narx yo'q. Sotuv narxini kiriting yoki mahsulotni savatchadan olib tashlang.",
-    "somPriceInCart": "{{name}}: ulgurji narx so'mda kiritilgan. «Faqat dollar» rejimida chakana narxda soting yoki ulgurji narxni dollarda kiriting."
+    "somPriceInCart": "{{name}}: ulgurji narx so'mda kiritilgan. «Faqat dollar» rejimida chakana narxda soting yoki ulgurji narxni dollarda kiriting.",
+    "selectObyekt": "Sotuv uchun obyektni tanlang"
   }
 }

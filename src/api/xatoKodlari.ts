@@ -289,6 +289,39 @@ const MATNLAR: Record<string, KodMatni> = {
     uz: "Sotuvda mijoz yo'q: mijozsiz (chakana) sotuvga Telegram xabari yuborilmaydi.",
     ru: "В продаже нет клиента: по розничным продажам без клиента сообщения в Telegram не отправляются.",
   },
+  // Mijoz obyektlari (qurilish joylari) va obyekt avansi (backend 30.11). name_taken va payment_exceeds_debt — DINAMIK_MATNLAR da.
+  "errors.obyekt.not_found": { uz: "Obyekt topilmadi yoki bu mijozniki emas.", ru: "Объект не найден или принадлежит другому клиенту." },
+  "errors.obyekt.archived": {
+    uz: "Obyekt arxivda: unga yangi sotuv yozib yoki avans qoldirib bo'lmaydi.",
+    ru: "Объект в архиве: на него нельзя записать новую продажу или оставить аванс.",
+  },
+  "errors.obyekt.in_use": {
+    uz: "Obyektda sotuv, to'lov yoki avans bor: uni o'chirib bo'lmaydi, arxivga oling.",
+    ru: "По объекту есть продажи, платежи или аванс: удалить нельзя, отправьте в архив.",
+  },
+  "errors.obyekt.customer_required": {
+    uz: "Obyekt faqat mijozli sotuvga yoziladi (kompaniya sotuvida obyekt bo'lmaydi).",
+    ru: "Объект указывается только в продаже с клиентом (у продажи компании объекта нет).",
+  },
+  "errors.obyekt.required": {
+    uz: "Bu mijozning obyektlari bor: sotuvni tasdiqlashdan oldin obyektni tanlang.",
+    ru: "У клиента есть объекты: выберите объект перед подтверждением продажи.",
+  },
+  "errors.obyekt.payment_only": { uz: "Obyekt faqat mijoz to'lovida ko'rsatiladi.", ru: "Объект указывается только в платеже клиента." },
+  "errors.obyekt.sale_mismatch": { uz: "Tanlangan sotuv boshqa obyektniki.", ru: "Выбранная продажа относится к другому объекту." },
+  "errors.obyekt.excess_needs_obyekt": { uz: "Ortiqcha pul uchun avval obyektni tanlang.", ru: "Для остатка сначала выберите объект." },
+  "errors.obyekt.excess_invalid": {
+    uz: "Ortiqcha pulni o'tkazish noto'g'ri: obyekt takrorlanmoqda, to'lov obyektiga qaytmoqda yoki zanjir juda uzun (ko'pi bilan 4 ta).",
+    ru: "Неверный перенос остатка: объект повторяется, возвращается к объекту платежа или цепочка слишком длинная (не более 4).",
+  },
+  "errors.obyekt.advance_needs_obyekt": {
+    uz: "Obyektsiz qarz uchun avans saqlab bo'lmaydi: ortiqcha pulni boshqa obyektga o'tkazing.",
+    ru: "Для долга без объекта аванс хранить нельзя: переведите остаток на другой объект.",
+  },
+  "errors.obyekt.has_advance": {
+    uz: "Obyektda avans bor: uni arxivga olib yoki o'chirib bo'lmaydi.",
+    ru: "На объекте есть аванс: его нельзя архивировать или удалить.",
+  },
 };
 
 // Nakladnoy PDF va xabar yuborish faqat tasdiqlangan sotuv uchun; bu kodlar boshqa so'rovlarda (masalan, to'lov)
@@ -336,6 +369,13 @@ export const KEYINGI_HARAKAT_KODI = "errors.inventory.movements_after_stock_take
 /** Shu tovar keyinroq sanada qayta sanalgan — xato (confirmWarnings o'tkazmaydi): tasdiqlash, tahrir va bekor qilishda. */
 export const KEYINGI_INVENTARIZATSIYA_KODI = "errors.inventory.later_stock_take";
 
+/** Mijoz to'lovi obyekt qarzidan oshdi va ortiqcha pul tanlovi (excess) yo'q yoki zanjir yetmadi: kassirga KEEP/MOVE taklif qilinadi. */
+export const OBYEKT_QARZDAN_OSHDI_KODI = "errors.obyekt.payment_exceeds_debt";
+/** Mijozning faol obyekti bor, sotuvda obyekt tanlanmagan (tasdiqlashda). */
+export const OBYEKT_TANLANMAGAN_KODI = "errors.obyekt.required";
+/** Barcha obyekt xatolari shu prefiks bilan boshlanadi (forma maydoni qoidalari uchun). */
+export const OBYEKT_XATO_PREFIKSI = "errors.obyekt.";
+
 type Obyekt = Record<string, unknown>;
 
 function obyekt(qiymat: unknown): Obyekt | null {
@@ -379,6 +419,29 @@ function soniMatni(qiymat: unknown): string {
   return son.toLocaleString("uz-UZ", { maximumFractionDigits: 3 });
 }
 
+/**
+ * 400 errors.obyekt.payment_exceeds_debt parametrlari (javob ildizida): `debt` — zanjir ko'pi bilan qabul qiladigan summa (to'lov
+ * valyutasida), `obyektName` — oxirgi yetib borgan obyekt (obyektId null bo'lsa backend o'zbekcha "Obyektsiz" yuboradi). Boshqa xatoda null.
+ */
+export function obyektQarzdanOshdi(tafsilot: unknown): { debt: number; currency: "UZS" | "USD"; obyektId: string | null; obyektName: string } | null {
+  if (xatoKodi(tafsilot) !== OBYEKT_QARZDAN_OSHDI_KODI) return null;
+  const debt = Number(xatoMaydoni(tafsilot, "debt") ?? 0);
+  const valyuta = String(xatoMaydoni(tafsilot, "currency") ?? "").toUpperCase();
+  const obyektId = xatoMaydoni(tafsilot, "obyektId");
+  return {
+    debt: Number.isFinite(debt) ? debt : 0,
+    currency: valyuta === "USD" ? "USD" : "UZS",
+    obyektId: typeof obyektId === "string" ? obyektId : null,
+    obyektName: typeof obyektId === "string" ? String(xatoMaydoni(tafsilot, "obyektName") ?? "") : "",
+  };
+}
+
+function obyektPulMatni(til: Til, summa: unknown, valyuta: unknown): string {
+  const son = soniMatni(summa);
+  if (!son) return "";
+  return String(valyuta ?? "").toUpperCase() === "USD" ? `$${son}` : `${son} ${til === "ru" ? "сум" : "so'm"}`;
+}
+
 function royxatMatni(qiymat: unknown, chegara = 5): string {
   const elementlar = (Array.isArray(qiymat) ? qiymat : [])
     .map((element) => (typeof element === "string" || typeof element === "number" ? String(element) : ""))
@@ -415,6 +478,25 @@ type DinamikMatn = (til: Til, tafsilot: unknown) => string;
 
 // Javobdagi maydonlarga qarab yig'iladigan matnlar (maydon kelmasa ham jumla tushunarli bo'lib qoladi).
 const DINAMIK_MATNLAR: Record<string, DinamikMatn> = {
+  "errors.obyekt.name_taken": (til, tafsilot) => {
+    const nom = String(xatoMaydoni(tafsilot, "name") ?? "").trim();
+    return til === "ru"
+      ? `У клиента уже есть объект${nom ? ` «${nom}»` : " с таким названием"} (если он в архиве, восстановите его).`
+      : `Bu mijozda${nom ? ` «${nom}» nomli` : " shu nomli"} obyekt bor (arxivda bo'lsa, uni qayta tiklang).`;
+  },
+  "errors.obyekt.payment_exceeds_debt": (til, tafsilot) => {
+    const oshdi = obyektQarzdanOshdi(tafsilot);
+    const nom = oshdi?.obyektId ? oshdi.obyektName : til === "ru" ? "Без объекта" : "Obyektsiz";
+    const pul = obyektPulMatni(til, xatoMaydoni(tafsilot, "debt"), xatoMaydoni(tafsilot, "currency"));
+    if (oshdi && oshdi.debt <= 0) {
+      return til === "ru"
+        ? `У объекта${nom ? ` «${nom}»` : ""} нет открытого долга: оставьте деньги авансом на этом объекте или переведите на другой объект.`
+        : `Obyektda${nom ? ` («${nom}»)` : ""} ochiq qarz yo'q: pulni shu obyektda avans qilib qoldiring yoki boshqa obyektga o'tkazing.`;
+    }
+    return til === "ru"
+      ? `Платёж больше долга объекта${nom ? ` «${nom}»` : ""}${pul ? `: можно внести не более ${pul}` : ""}. Остаток оставьте авансом на этом объекте или переведите на другой объект.`
+      : `To'lov obyekt qarzidan oshib ketdi${nom ? ` («${nom}»)` : ""}${pul ? `: ko'pi bilan ${pul} to'lash mumkin` : ""}. Ortiqchasini shu obyektda avans qilib qoldiring yoki boshqa obyektga o'tkazing.`;
+  },
   "errors.document.date_in_future": (til) =>
     matnTil(
       {

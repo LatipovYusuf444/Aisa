@@ -9,6 +9,7 @@ import { tolovlarniTurBoyichaYigish } from "@/lib/tolovTuriRanglari";
 import { KiritilganBelgisi } from "@/Components/common/HujjatSanasi";
 import { sotuvJadvalNomi, sotuvSarlavhaMijozi } from "@/lib/sotuvNomi";
 import { sotuvMasulMalumoti } from "@/lib/sotuvMasulMalumoti";
+import { sotuvObyektNomi } from "@/lib/sotuvObyekti";
 import { useSavdoStore } from "@/store/savdoStore";
 import { useAuthProfileStore } from "@/store/authProfileStore";
 import type { Qaytarish, Sotuv, TolovTuri } from "@/types/savdo";
@@ -236,6 +237,8 @@ export default function SotuvlarJadvali({
               const tolanganFoiz = tolovFoizi(tolangan, jami, qarz);
               const tolovToliq = jami > 0 && qarz <= 0;
               const mijoz = mijozNomi(sotuv);
+              // Mijoz obyekti (qurilish joyi): mijoz nomi ostida kulrang qator.
+              const obyektNomi = sotuvObyektNomi(sotuv);
               const mijozYoq = !sotuvdaMijozBiriktirilganmi(sotuv);
               const masulMalumoti = sotuvMasulMalumoti(sotuv, xodimlar, profil);
               const masul = masulMalumoti.nom;
@@ -255,11 +258,17 @@ export default function SotuvlarJadvali({
                   </td>
                   <td className="border-b border-gray-100 px-4 py-3.5 font-medium">
                     {tarixKorinish ? (
-                      mijoz
+                      <>
+                        {mijoz}
+                        {obyektNomi && <span className="block truncate text-xs font-semibold text-slate-500" title={obyektNomi}>{obyektNomi}</span>}
+                      </>
                     ) : (
                       <span className="flex min-w-0 items-center gap-2.5">
                         <Avatar nom={mijoz} bosh={mijozYoq} />
-                        <span className="truncate">{mijoz}</span>
+                        <span className="min-w-0">
+                          <span className="block truncate">{mijoz}</span>
+                          {obyektNomi && <span className="block truncate text-xs font-semibold text-slate-500" title={obyektNomi}>{obyektNomi}</span>}
+                        </span>
                       </span>
                     )}
                   </td>

@@ -76,6 +76,7 @@ export function SavdolarTab({
           className="font-black text-slate-900"
         >
           {savdo.isOpeningDebt ? t("openingDebt.title") : savdo.nomi}
+          {savdo.obyektNomi && <span className="mt-0.5 block truncate text-[11px] font-bold text-orange-700">{t("common:obyekt.label")}: {savdo.obyektNomi}</span>}
         </BosiladiganKatak>
       ),
     },

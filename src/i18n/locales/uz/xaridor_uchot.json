@@ -1,5 +1,6 @@
 {
   "openingDebt": {
+    "obyektHint": "Tanlanmasa qarz «Obyektsiz» bo'ladi (to'lovda «Obyektsiz» deb tanlanadi).",
     "title": "Boshlang'ich qarz",
     "hint": "Tizimga o'tishdan oldingi qarzni kiriting. Bu summa qarzdorlikda ko'rinadi, savdo aylanmasi va foydaga qo'shilmaydi.",
     "amount": "Summa",
@@ -167,7 +168,7 @@
       "malumotlar": "Ma'lumotlar",
       "savdolar": "Savdolar",
       "kirim": "Kirim",
-      "tolovlar": "To'lovlar", "qarzlar": "Qarzlar",
+      "tolovlar": "To'lovlar", "qarzlar": "Qarzlar", "obyektlar": "Obyektlar",
       "tarix": "Tarix"
     },
     "notEntered": "Kiritilmagan",
@@ -523,7 +524,49 @@
     "account": "Mijoz hisobi",
     "hint": "To'lov tartibi: eng eski qarz birinchi yopiladi, boshlang'ich qarz ham o'z sanasi bo'yicha. Kassadagi \"Mijoz hisobini to'ldirish\" va mijoz hisobidagi pul shu tartibda yopadi.",
     "columns": { "hujjat": "Hujjat", "sana": "Sana", "jami": "Jami", "tolangan": "To'langan", "qarz": "Qarz", "holat": "Holat" },
-    "status": { "UNPAID": "To'lanmagan", "PARTIALLY_PAID": "Qisman to'langan" }
+    "status": { "UNPAID": "To'lanmagan", "PARTIALLY_PAID": "Qisman to'langan" },
+    "allObyekts": "Hammasi",
+    "obyektAdvance": "Obyektlar avansi ({{valyuta}})",
+    "obyektHint": "Obyekt tanlangan to'lov faqat shu obyekt qarzini yopadi. Obyekt avansi faqat shu obyektning qarzlarini yopadi; mijoz hisobidagi pul esa istalgan obyektning eng eski qarzini yopadi. Kartani bosing — ro'yxat shu obyekt bo'yicha."
+  },
+  "obyektlar": {
+    "title": "Obyektlar",
+    "hint": "Mijozning qurilish joylari: qarz har obyekt bo'yicha alohida yuritiladi, avans faqat shu obyektning qarzlarini yopadi.",
+    "empty": "Obyektlar yo'q. Mijozning qurilish joylari bo'lsa qo'shing — qarz har obyekt bo'yicha alohida yuritiladi.",
+    "emptyActive": "Faol obyekt yo'q. Arxivdagilarni ko'rish uchun «Arxivdagilar» tugmasini bosing.",
+    "showArchived": "Arxivdagilar ({{count}})",
+    "addTitle": "Obyekt qo'shish",
+    "editTitle": "Obyektni tahrirlash",
+    "formHint": "Masalan: «Chilonzor 9», «Yunusobod uyi»",
+    "save": "Saqlash",
+    "fields": {
+      "name": "Nomi",
+      "namePlaceholder": "Chilonzor",
+      "address": "Manzil",
+      "addressPlaceholder": "Chilonzor 9-kvartal",
+      "note": "Izoh"
+    },
+    "errors": {
+      "name": "Obyekt nomini kiriting",
+      "nameLong": "Nom {{max}} belgidan oshmasin",
+      "address": "Manzil {{max}} belgidan oshmasin",
+      "note": "Izoh {{max}} belgidan oshmasin"
+    },
+    "actions": {
+      "edit": "Tahrirlash",
+      "archive": "Arxivga olish",
+      "restore": "Qaytarish",
+      "delete": "O'chirish"
+    },
+    "confirm": {
+      "archiveTitle": "Obyektni arxivga olish",
+      "archive": "«{{nom}}» arxivga olinsinmi? Unga yangi sotuv yozilmaydi, qarzi qoladi va uni to'lash mumkin.",
+      "restoreTitle": "Obyektni qaytarish",
+      "restore": "«{{nom}}» arxivdan qaytarilsinmi? U yana sotuv va to'lov tanlovlarida chiqadi.",
+      "deleteTitle": "Obyektni o'chirish",
+      "delete": "«{{nom}}» o'chirilsinmi? Faqat sotuv yoki to'lov yozilmagan obyektni o'chirish mumkin — aks holda arxivga oling."
+    },
+    "hasAdvanceHint": "Obyektda avans bor: uni arxivga olib yoki o'chirib bo'lmaydi."
   },
   "tablari": {
     "nomi": "Nomi",
