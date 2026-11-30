@@ -10,6 +10,7 @@ import {
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
+  type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -19,6 +20,7 @@ import { optionlarniCheklash } from "@/lib/optionlarniCheklash";
 import { variantniKorsatish } from "@/lib/variantniKorsatish";
 import { sichqonchaliQurilma } from "@/lib/sichqonchaliQurilma";
 import { sozlarMos } from "@/lib/sozlabQidirish";
+import { chegaralanganRoyxatStili } from "@/lib/chegaralanganRoyxat";
 import OutletPendingBadge from "@/Components/common/OutletPendingBadge";
 import type { OutletStatus } from "@/types/sfa";
 
@@ -45,6 +47,8 @@ type SavdoSelectProps = {
   dropdownClassName?: string;
   disabled?: boolean;
   portal?: boolean;
+  // Portal ochilganda ro'yxat shu element va ekranning ko'rinadigan qismiga sig'adi.
+  dropdownBoundaryRef?: RefObject<HTMLElement | null>;
   selectedLabel?: ReactNode;
   hideChevron?: boolean;
   qidirish?: boolean;
@@ -93,6 +97,7 @@ export default function SavdoSelect({
   dropdownClassName = "",
   disabled = false,
   portal = false,
+  dropdownBoundaryRef,
   selectedLabel,
   hideChevron = false,
   qidirish = false,
@@ -114,9 +119,11 @@ export default function SavdoSelect({
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
   const qidiruvInputRef = useRef<HTMLInputElement | null>(null);
+  const bajarilganOchishSorovi = useRef(0);
   const [faolIndeks, setFaolIndeks] = useState(-1);
   const royxatId = useId();
   const qidirishFaol = qidirish || klaviatura;
+  const boshNatijaAmaliBor = Boolean(boshNatijaAmali);
   const selected = options.find((option) => option.value === value);
   const qidiruv = qidiruvMatni.trim().toLowerCase();
   let korinadiganOptions = options;
@@ -150,14 +157,17 @@ export default function SavdoSelect({
     // uzun mahsulot nomlari kesilmasin); har doim ekranga sig'adi. Inline `minWidth: 0`
     // sinfdagi min-w ni bekor qilardi, shuning uchun eng kichik kenglik shu yerda hisoblanadi.
     const dropdownWidth = Math.min(Math.max(rect.width, engKichikKenglik), window.innerWidth - viewportPadding * 2);
+    const boundary = dropdownBoundaryRef?.current;
+    if (boundary) {
+      const menuHeight = Math.min(224, options.length * 40 + 8 + (qidirishFaol ? 44 : 0) + (boshNatijaAmaliBor ? 56 : 0));
+      setDropdownStyle(chegaralanganRoyxatStili(rect, boundary, dropdownWidth, menuHeight, 224));
+      return;
+    }
     const belowSpace = (window.visualViewport?.height ?? window.innerHeight) - rect.bottom - gap - viewportPadding;
     const aboveSpace = rect.top - gap - viewportPadding;
     const preferredHeight = Math.min(224, options.length * 40 + 8);
     const opensUp = belowSpace < preferredHeight && aboveSpace > belowSpace;
-    const maxHeight = Math.max(
-      112,
-      Math.min(224, opensUp ? aboveSpace : belowSpace)
-    );
+    const maxHeight = Math.max(112, Math.min(224, opensUp ? aboveSpace : belowSpace));
     const left = Math.min(
       Math.max(viewportPadding, rect.left),
       window.innerWidth - dropdownWidth - viewportPadding
@@ -172,7 +182,7 @@ export default function SavdoSelect({
       maxWidth: `calc(100vw - ${viewportPadding * 2}px)`,
       maxHeight,
     });
-  }, [engKichikKenglik, options.length, portal]);
+  }, [boshNatijaAmaliBor, dropdownBoundaryRef, engKichikKenglik, options.length, portal, qidirishFaol]);
 
   useEffect(() => {
     function close(event: MouseEvent) {
@@ -195,11 +205,20 @@ export default function SavdoSelect({
 
     window.addEventListener("resize", updateDropdownPosition);
     window.addEventListener("scroll", updateDropdownPosition, true);
+    const boundary = dropdownBoundaryRef?.current;
+    const observer = boundary && typeof ResizeObserver !== "undefined" ? new ResizeObserver(updateDropdownPosition) : null;
+    if (boundary) observer?.observe(boundary);
+    const viewport = boundary ? window.visualViewport : null;
+    viewport?.addEventListener("resize", updateDropdownPosition);
+    viewport?.addEventListener("scroll", updateDropdownPosition);
     return () => {
       window.removeEventListener("resize", updateDropdownPosition);
       window.removeEventListener("scroll", updateDropdownPosition, true);
+      observer?.disconnect();
+      viewport?.removeEventListener("resize", updateDropdownPosition);
+      viewport?.removeEventListener("scroll", updateDropdownPosition);
     };
-  }, [open, portal, updateDropdownPosition]);
+  }, [dropdownBoundaryRef, open, portal, updateDropdownPosition]);
 
   useEffect(() => {
     if (open && qidirishFaol) {
@@ -213,7 +232,8 @@ export default function SavdoSelect({
   }, [open, qidirishFaol]);
 
   useEffect(() => {
-    if (!klaviatura || !ochishSorovi) return;
+    if (!klaviatura || disabled || !ochishSorovi || bajarilganOchishSorovi.current === ochishSorovi) return;
+    bajarilganOchishSorovi.current = ochishSorovi;
     // Maydon ekrandan tashqarida bo'lsa (oyna pastida) ro'yxat boshqa joyda "osilib" qolmasin: avval maydon o'rtaga aylantiriladi.
     const tugma = buttonRef.current;
     if (tugma) {
@@ -222,7 +242,7 @@ export default function SavdoSelect({
     }
     setOpen(true);
     window.requestAnimationFrame(updateDropdownPosition);
-  }, [klaviatura, ochishSorovi, updateDropdownPosition]);
+  }, [disabled, klaviatura, ochishSorovi, updateDropdownPosition]);
 
   function variantniTanlash(option: SavdoSelectOption) {
     if (option.disabled) return;

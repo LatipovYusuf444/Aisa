@@ -3,8 +3,35 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { STANDART_SOTUV_USTUNLARI, ustunShabloni } from '../src/lib/sotuvUstunlari.ts';
+import { chegaralanganRoyxatStili } from '../src/lib/chegaralanganRoyxat.ts';
 
 const manba = (yol) => readFileSync(new URL(`../${yol}`, import.meta.url), 'utf8').split(String.fromCharCode(13)).join('');
+
+test('POS ro‘yxati karta kengligida qoladi va pastda joy yetmasa tepaga ochiladi', () => {
+  const oldWindow = globalThis.window;
+  globalThis.window = { innerWidth: 1200, innerHeight: 800 };
+  try {
+    const card = { getBoundingClientRect: () => ({ left: 100, right: 380, top: 80, bottom: 600 }) };
+    const lowerField = { left: 120, top: 480, bottom: 524 };
+    const above = chegaralanganRoyxatStili(lowerField, card, 380, 224, 224);
+    assert.equal(above.left, 108);
+    assert.equal(above.width, 264);
+    assert.equal(above.top, undefined);
+    assert.equal(800 - above.bottom, 472);
+    assert.equal(above.maxHeight, 224);
+
+    globalThis.window.visualViewport = { offsetTop: 120, offsetLeft: 0, height: 160, width: 350 };
+    const upperField = { left: 120, top: 155, bottom: 195 };
+    const below = chegaralanganRoyxatStili(upperField, card, 380, 224, 224);
+    assert.equal(below.top, 203);
+    assert.equal(below.maxHeight, 65);
+    assert.equal(below.left + below.width, 338);
+    assert.equal(chegaralanganRoyxatStili(lowerField, card, 380, 224, 224).visibility, 'hidden');
+  } finally {
+    if (oldWindow === undefined) delete globalThis.window;
+    else globalThis.window = oldWindow;
+  }
+});
 
 test('SmartTable: butun qatorli markazlangan katak ko\'rinadigan qism o\'rtasiga suriladi va aylantirish maydonini kengaytirmaydi', () => {
   const kod = manba('src/Components/common/smart-table/SmartTable.tsx');

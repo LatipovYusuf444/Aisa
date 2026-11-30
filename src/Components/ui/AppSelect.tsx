@@ -12,12 +12,14 @@ import {
   type KeyboardEvent,
   type ReactElement,
   type ReactNode,
+  type RefObject,
   type SelectHTMLAttributes,
 } from "react";
 import { createPortal } from "react-dom";
 import { variantniKorsatish } from "@/lib/variantniKorsatish";
 import { Check, ChevronDown } from "lucide-react";
 import { harfBilanTopish, klaviaturaYonalishi } from "@/lib/royxatKlaviaturasi";
+import { chegaralanganRoyxatStili } from "@/lib/chegaralanganRoyxat";
 
 type OptionProps = {
   value?: string | number;
@@ -28,6 +30,7 @@ type OptionProps = {
 type AppSelectProps = Omit<SelectHTMLAttributes<HTMLSelectElement>, "multiple" | "size"> & {
   children?: ReactNode;
   dropdownMinWidth?: number;
+  dropdownBoundaryRef?: RefObject<HTMLElement | null>;
 };
 
 type SelectOption = {
@@ -74,6 +77,7 @@ export default function AppSelect({
   id,
   "aria-label": ariaLabel,
   dropdownMinWidth = 220,
+  dropdownBoundaryRef,
   ...rest
 }: AppSelectProps) {
   const options = optionsFromChildren(children);
@@ -98,6 +102,11 @@ export default function AppSelect({
     const padding = 10;
     const width = Math.min(Math.max(rect.width, dropdownMinWidth), window.innerWidth - padding * 2);
     const desiredHeight = Math.min(256, options.length * 40 + 10);
+    const boundary = dropdownBoundaryRef?.current;
+    if (boundary) {
+      setMenuStyle({ ...chegaralanganRoyxatStili(rect, boundary, width, desiredHeight, 256), zIndex: 100000 });
+      return;
+    }
     const below = (window.visualViewport?.height ?? window.innerHeight) - rect.bottom - gap - padding;
     const above = rect.top - gap - padding;
     const opensUp = below < Math.min(desiredHeight, 150) && above > below;
@@ -110,18 +119,27 @@ export default function AppSelect({
       width,
       maxHeight,
     });
-  }, [dropdownMinWidth, options.length]);
+  }, [dropdownBoundaryRef, dropdownMinWidth, options.length]);
 
   useLayoutEffect(() => {
     if (!open) return;
     positionMenu();
     window.addEventListener("resize", positionMenu);
     window.addEventListener("scroll", positionMenu, true);
+    const boundary = dropdownBoundaryRef?.current;
+    const observer = boundary && typeof ResizeObserver !== "undefined" ? new ResizeObserver(positionMenu) : null;
+    if (boundary) observer?.observe(boundary);
+    const viewport = boundary ? window.visualViewport : null;
+    viewport?.addEventListener("resize", positionMenu);
+    viewport?.addEventListener("scroll", positionMenu);
     return () => {
       window.removeEventListener("resize", positionMenu);
       window.removeEventListener("scroll", positionMenu, true);
+      observer?.disconnect();
+      viewport?.removeEventListener("resize", positionMenu);
+      viewport?.removeEventListener("scroll", positionMenu);
     };
-  }, [open, positionMenu]);
+  }, [dropdownBoundaryRef, open, positionMenu]);
 
   useEffect(() => {
     if (!open) return;

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type RefObject } from "react";
 import { LoaderCircle, MapPin, RotateCcw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import XatoliMaydon from "@/Components/common/XatoliMaydon";
@@ -33,6 +33,8 @@ type ObyektTanloviProps = {
   yorliqKlassi?: string;
   buttonClassName?: string;
   className?: string;
+  dropdownBoundaryRef?: RefObject<HTMLElement | null>;
+  dropdownClassName?: string;
 };
 
 const standartYorliq = "text-sm font-semibold text-slate-600";
@@ -65,6 +67,8 @@ export default function ObyektTanlovi({
   yorliqKlassi = standartYorliq,
   buttonClassName = standartTugma,
   className = "",
+  dropdownBoundaryRef,
+  dropdownClassName = "min-w-[280px]",
 }: ObyektTanloviProps) {
   const { t } = useTranslation("savdo_yangi");
   const rol = useAuthProfileStore((state) => state.profil?.role);
@@ -139,7 +143,8 @@ export default function ObyektTanlovi({
             options={options}
             selectedLabel={tanlanganYorliq}
             boshNatijaAmali={qoshaOladi ? { label: t("common:obyekt.add"), doim: true, onClick: (matn) => { setYangiXato(""); setYangiNom(matn); } } : undefined}
-            dropdownClassName="min-w-[280px]"
+            dropdownClassName={dropdownClassName}
+            dropdownBoundaryRef={dropdownBoundaryRef}
             portal
           />
         </div>
