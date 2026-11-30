@@ -1,5 +1,13 @@
 {
   "cart": {
+    "priceInfo": "Narx",
+    "priceInfoTitle": "{{name}} — narxlar",
+    "lastPurchase": "Oxirgi kirim narxi",
+    "lastPurchaseShort": "Oxirgi kirim",
+    "lastPurchaseNone": "Kirim topilmadi",
+    "purchaseDate": "Kirim sanasi",
+    "supplier": "Yetkazib beruvchi",
+    "purchaseDoc": "Kirim hujjati",
     "warehouse": "Ombor",
     "unit": "Birlik",
     "piece": "dona",
@@ -10,7 +18,10 @@
     "decreaseQuantity": "{{name}} miqdorini kamaytirish",
     "increaseQuantity": "{{name}} miqdorini ko'paytirish",
     "title": "Savatcha",
+    "search": "Savatchadan mahsulot qidirish",
+    "searchEmpty": "Savatchada mos mahsulot topilmadi",
     "emptyTitle": "Savatcha bo'sh",
+    "emptyAddHint": "Mahsulotni qidirib tanlang yoki shtrix-kodini skanerlang.",
     "emptySubtitle": "Hozircha hech qanday mahsulot tanlanmagan",
     "removeAria": "Mahsulotni savatchadan o'chirish",
     "close": "Yopish",
@@ -29,7 +40,24 @@
     "cartNotUpdated": "Mahsulot saqlandi, lekin savatchadagi narxni yangilab bo'lmadi — mahsulotni qayta qo'shing"
   },
   "pageTitle": "Yangi sotuv",
+  "saleDetails": {
+    "title": "Sotuv ma’lumotlari",
+    "customerType": "Mijoz turi",
+    "walkInDetails": "Ism va telefon",
+    "employee": "Xodim",
+    "selectEmployee": "Xodimni tanlang",
+    "chooseCustomer": "Avval mijozni tanlang",
+    "noObjects": "Faol obyekt yo‘q",
+    "checkout": "Hisob-kitob",
+    "saveDraft": "Qoralama saqlash",
+    "draftsSaved": "{{count}} ta sotuv qoralama sifatida saqlandi"
+  },
   "jadval": {
+    "formTitle": "Mahsulot qo‘shish",
+    "productSearch": "Nomi, artikuli yoki shtrix-kodi",
+    "scanEnter": "Kod kiriting va Enter bosing",
+    "quantityOverStock": "Qoldiq yetarli emas. Mavjud: {{count}}",
+    "wholeQuantity": "Bu birlikda butun miqdor kiriting.",
     "addProduct": "Qo‘shish",
     "unnamed": "Nomsiz mahsulot",
     "noPriceBadge": "Narx yo'q",
@@ -137,6 +165,8 @@
   "doimiySotuv": {
     "acceptPayment": "To‘lov qabul qilish",
     "releaseStock": "Ombordan chiqarish",
+    "released": "Mahsulotlar ombordan chiqarildi. Sotuv Savdolar ro‘yxatiga qo‘shildi.",
+    "salesList": "Savdolar ro‘yxati",
     "creating": "Sotuv yaratilmoqda",
     "creatingHint": "Sotuv oynasi hozir ochiladi. Tasdiqlash modal ichida bajariladi.",
     "extraDrafts": "Boshqa omborlardagi mahsulotlar uchun yana {{count}} ta alohida qoralama yaratildi: joriy oyna yopilgach ular navbat bilan shu amal bilan ochiladi (Savdo → Qoralamalar).",

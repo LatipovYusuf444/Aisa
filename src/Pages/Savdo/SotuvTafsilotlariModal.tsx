@@ -163,6 +163,7 @@ type SotuvTafsilotlariModalProps = {
     tolov: TolovQoshishMalumoti
   ) => Promise<TolovNatijasi | null>;
   onTasdiqlash: (sotuvId: string) => Promise<void> | void;
+  onOmbordanChiqarildi?: () => void;
   onBekorQilish: (sotuvId: string) => void;
   // Qoralamalar ro'yxatidagi "Tahrirlash" oynani to'g'ridan-to'g'ri "Tovarlar" bo'limida ochadi.
   boshlangichTab?: "Umumiy" | "Tovarlar" | "Tarix";
@@ -502,6 +503,7 @@ function OddiySotuvTafsilotlariModal({
   onYopish,
   onYangilash,
   onTolovQoshish,
+  onOmbordanChiqarildi,
   onBekorQilish,
   boshlangichTab,
   boshlangichAmal,
@@ -589,6 +591,8 @@ function OddiySotuvTafsilotlariModal({
 
   // Saqlanmagan tovar o'zgarishlari bo'lsa, oyna yopilishidan oldin so'raladi.
   function yopishniSoraymiz() {
+    const savdo = useSavdoStore.getState();
+    if (posAmallari && ombordanChiqarishOchiq && (savdo.amalBajarilmoqda || savdo.qoldiqYuklanmoqda)) return;
     if (saqlanmaganTovarlar) setChiqishSorovi(true);
     else onYopish();
   }
@@ -771,7 +775,15 @@ function OddiySotuvTafsilotlariModal({
           </QisqaKorinishBeruvchi>
         </div>
         {yetkazishOchiq && <YetkazishPanel sotuv={sotuv} jami={jami} onClose={() => setYetkazishOchiq(false)} />}
-        {ombordanChiqarishOchiq && <OmbordanChiqarishPanel sotuv={sotuv} jami={jami} onClose={() => (!posAmallari && avtoAmal === "ombordanChiqarish" ? onYopish() : setOmbordanChiqarishOchiq(false))} onOzgarish={setTovarOzgarishlari} />}
+        {ombordanChiqarishOchiq && (
+          <OmbordanChiqarishPanel
+            sotuv={sotuv}
+            jami={jami}
+            onClose={() => (!posAmallari && avtoAmal === "ombordanChiqarish" ? onYopish() : setOmbordanChiqarishOchiq(false))}
+            onOzgarish={setTovarOzgarishlari}
+            onTasdiqlandi={onOmbordanChiqarildi}
+          />
+        )}
         {chiqarilganlarOchiq && <OmbordanChiqqanlarOynasi sotuv={sotuv} onYopish={() => setChiqarilganlarOchiq(false)} />}
         {tolovModalOchiq && (
           <TolovQabulQilishModal
@@ -4256,10 +4268,16 @@ function YetkazishPanel({ sotuv, jami, onClose }: { sotuv: Sotuv; jami: number; 
 }
 
 // `onOzgarish`: qoralama tovarlaridagi saqlanmagan o'zgarishlar soni (tahrirlashda) — tashqi oyna yopilishini nazorat qilish uchun.
-function OmbordanChiqarishPanel({ sotuv, jami, onClose, onOzgarish }: { sotuv: Sotuv; jami: number; onClose: () => void; onOzgarish?: (soni: number) => void }) {
+function OmbordanChiqarishPanel({ sotuv, jami, onClose, onOzgarish, onTasdiqlandi }: {
+  sotuv: Sotuv;
+  jami: number;
+  onClose: () => void;
+  onOzgarish?: (soni: number) => void;
+  onTasdiqlandi?: () => void;
+}) {
   return (
     <div className="absolute inset-0 z-[60] bg-[rgba(15,23,42,.45)] backdrop-blur-[1px]">
-      <OmbordanChiqarishHujjatMazmuni sotuv={sotuv} jami={jami} onClose={onClose} onOzgarish={onOzgarish} />
+      <OmbordanChiqarishHujjatMazmuni sotuv={sotuv} jami={jami} onClose={onClose} onOzgarish={onOzgarish} onTasdiqlandi={onTasdiqlandi} />
     </div>
   );
 }
@@ -4297,11 +4315,13 @@ function OmbordanChiqarishHujjatMazmuni({
   jami,
   onClose,
   onOzgarish,
+  onTasdiqlandi,
 }: {
   sotuv: Sotuv;
   jami: number;
   onClose: () => void;
   onOzgarish?: (soni: number) => void;
+  onTasdiqlandi?: () => void;
 }) {
   const { t } = useTranslation("savdo_tafsilot");
   const items = sotuv.items ?? [];
@@ -4446,6 +4466,7 @@ function OmbordanChiqarishHujjatMazmuni({
       return;
     }
     setYaqindaTasdiqlandi(true);
+    onTasdiqlandi?.();
   }
 
   return (
@@ -4454,7 +4475,8 @@ function OmbordanChiqarishHujjatMazmuni({
           <button
             type="button"
             onClick={orqagaQaytish}
-            className="inline-flex h-10 items-center gap-2 rounded-xl bg-white px-4 text-sm font-bold text-slate-600 shadow-sm ring-1 ring-slate-200 transition hover:bg-orange-50 hover:text-[#2563EB] hover:ring-orange-200"
+            disabled={ombordanChiqarishTasdiqlanmoqda}
+            className="inline-flex h-10 items-center gap-2 rounded-xl bg-white px-4 text-sm font-bold text-slate-600 shadow-sm ring-1 ring-slate-200 transition hover:bg-orange-50 hover:text-[#2563EB] hover:ring-orange-200 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <ArrowLeft size={17} />
             {t("ombordanChiqarish.orqaga")}

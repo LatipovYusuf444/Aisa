@@ -122,13 +122,33 @@ test('successful save closes the modal and shows/selects the new customer while 
   let tree = home.render();
   assert.equal(modalOf(tree), undefined);
   assert.equal(home.navigations.length, 0);
-  assert.equal(find(tree, el => el.props?.placeholder === 'customer.searchPlaceholder').props.value, 'Ali Valiyev');
-  const card = find(tree, el => el.type === 'button' && el.key === customer.id);
+  const search = find(tree, el => el.props?.placeholder === 'customer.searchPlaceholder');
+  assert.equal(search.props.value, 'Ali Valiyev');
+  assert.equal(search.props['aria-expanded'], false);
+  find(tree, el => el.type === 'button' && el.key === 'doimiy').props.onClick();
+  tree = home.render();
+  const card = find(tree, el => el.props?.role === 'option' && el.key === customer.id);
   assert.ok(card);
-  assert.match(card.props.className, /border-gold-500/);
+  assert.equal(card.props['aria-selected'], true);
   find(tree, el => el.type === 'button' && el.key === 'donalik').props.onClick();
   tree = home.render();
   assert.equal(find(tree, el => el.props?.placeholder === 'customer.discountPlaceholder').props.value, 500);
+});
+
+test('POS header defaults to the cashier and allows a listed employee to be assigned', async () => {
+  const home = page('../src/Pages/BoshSahifa/index.tsx', null, {
+    '@/api/savdoApi': {
+      mijozlarRoyxatiniOlish: async () => [],
+      omborlarRoyxatiniOlish: async () => [{ id: 'warehouse-1' }],
+      xodimlarRoyxatiniOlish: async () => [{ id: 'employee-2', fullName: 'Zafar Sotuvchi' }],
+    },
+  });
+  const employeeField = () => find(home.render(), el => el.props?.placeholder === 'saleDetails.selectEmployee');
+  assert.equal(employeeField().props.value, 'cashier');
+  await home.effects();
+  assert.equal(employeeField().props.options[1].value, 'employee-2');
+  employeeField().props.onChange('employee-2');
+  assert.equal(employeeField().props.value, 'employee-2');
 });
 
 test('failed save leaves the modal open and keeps the original POS search', async () => {

@@ -33,8 +33,8 @@ type Natija = { kalit: string; mahsulotlar: QoldiqTanlovi[]; xato: PosMahsulotla
 
 // Tanlangan ombordagi sotiladigan mahsulotlar: ombor qoldig'i + katalog (nom, narx, birliklar) birlashtiriladi.
 // MahsulotTanlashModal bilan bir xil manbalar va birlashtirish qoidasi; faqat UI'siz (Bosh sahifadagi savatcha jadvali uchun).
-export function usePosMahsulotlar(warehouseId: string, yangilash = 0) {
-  const kalit = `${warehouseId}|${yangilash}`;
+export function usePosMahsulotlar(warehouseId: string, yangilash = 0, qoldiqYangilash = 0) {
+  const kalit = `${warehouseId}|${yangilash}|${qoldiqYangilash}`;
   const [natija, setNatija] = useState<Natija | null>(null);
   // Katalog keshi eskirgan nusxani darhol beradi va fonda yangilaydi: yangisi kelganda ro'yxat jimgina (eski ro'yxat ko'rinib turgan holda)
   // qayta yig'iladi — yangi narx/nom ochiq oynada ham ko'rinadi.

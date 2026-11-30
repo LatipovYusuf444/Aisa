@@ -37,14 +37,18 @@ test('chegaralar va tugmalar sutli fonda ko\'rinadi: iliq/to\'q chegara, tugma k
   assert.match(blok, /html \[class~="ring-orange-100"\],[\s\S]*?--tw-ring-color: var\(--yp-chegara-rang\);/);
   assert.match(blok, /html button\[class~="bg-white"\],[\s\S]*?\{ background-color: var\(--yp-sut-tugma\); \}/);
   assert.match(manba('src/Components/common/smart-table/smart-table.css'), /--smart-cell-border: var\(--yp-chegara, #d5dde8\);/);
-  assert.match(manba('src/Pages/BoshSahifa/index.tsx'), /rounded-xl border border-gray-200 bg-white text-xs font-bold text-\[#475569\] shadow-sm/);
+  // Yangi sotuv: "Kechiktirish" — qizil chegarali oq ikonka tugma (sutli fonda ham chegarasi ko'rinadi).
+  assert.match(manba('src/Pages/BoshSahifa/index.tsx'), /grid size-9 shrink-0 place-items-center rounded border border-red-300 bg-white text-red-600/);
 });
 
-test('Bosh sahifa: maydonlar chegarali va sutli, jami bloki sutli + chegara, kartalar 2px chegara, tanlov paneli iliq', () => {
+test('Bosh sahifa: maydonlar chegarali va sutli, jami bloki sutli + chegara, kartalar chegarali, tanlov paneli iliq', () => {
   const kod = manba('src/Pages/BoshSahifa/index.tsx');
   assert.doesNotMatch(kod, /bg-gold-50 px-3 (py-2 )?text-sm outline-none focus:bg-white/, 'eski chegarasiz oq-havorang maydon qolmasin');
-  assert.equal((kod.match(/border border-gray-200 bg-white px-3 (py-2 )?text-sm shadow-\[inset_0_1px_2px_rgba\(15,23,42,\.04\)\]/g) ?? []).length, 4);
-  assert.match(kod, /<div className="mt-auto rounded-xl border border-gray-200 bg-slate-50 p-3">/);
-  assert.equal((kod.match(/rounded-\[26px\] border-2 border-\(--yp-chegara\)/g) ?? []).length, 2);
+  // Ixcham maydonlar (ism, telefon, umumiy chegirma) bitta chegarali klassdan foydalanadi.
+  assert.match(kod, /const ixchamMaydon = "h-9 w-full min-w-0 rounded border border-slate-300 bg-white px-3/);
+  assert.equal((kod.match(/className=\{ixchamMaydon\}/g) ?? []).length, 3);
+  assert.match(kod, /<div className="mt-auto rounded border border-slate-200 bg-slate-50 p-2\.5">/);
+  assert.match(kod, /pos-cart-title" className="[^"]*rounded-md border border-\(--yp-chegara\)/);
+  assert.match(manba('src/Pages/BoshSahifa/SavatchaJadvali.tsx'), /ref=\{formaKartaRef\}[^>]*rounded-md border border-\(--yp-chegara\)/);
   assert.match(manba('src/index.css'), /html \[class~="bg-gold-100"\] \{ background-color: var\(--yp-chegara-och\); \}/);
 });

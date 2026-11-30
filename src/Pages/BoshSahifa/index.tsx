@@ -1,32 +1,38 @@
 import { tasdiqSorash } from "@/lib/tasdiqSorovi";
 import OutletPendingBadge from "@/Components/common/OutletPendingBadge";
 import { useInventorySettingsStore } from "@/store/inventorySettingsStore";
-import { pulMatni, useValyutaStore } from "@/lib/valyuta";
+import { oziValyutadaMatn, pulMatni, useValyutaStore } from "@/lib/valyuta";
 import { yaxlitHalfUp } from "@/lib/yaxlitlash";
 import i18n from "i18next";
 import SummaMaydoni from "@/Components/common/SummaMaydoni";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import {
+  Banknote,
   LoaderCircle,
   Minus,
   Paperclip,
   Pencil,
   Plus,
+  Save,
   Search,
+  ShoppingCart,
+  Tag,
   Trash2,
+  Truck,
   WalletCards,
   Warehouse,
   X,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 import AppModal from "@/Components/common/AppModal";
 import TasdiqlashOynasi from "@/Components/common/TasdiqlashOynasi";
 import AppSelect from "@/Components/ui/AppSelect";
 import SotuvTafsilotlariModal from "@/Pages/Savdo/SotuvTafsilotlariModal";
-import GoldCartIllustration from "@/Components/illustrations/GoldCartIllustration";
 import {
   mijozlarRoyxatiniOlish,
   omborlarRoyxatiniOlish,
+  oxirgiKirimNarxlariniOlish,
   xodimlarRoyxatiniOlish,
 } from "@/api/savdoApi";
 import { getApiErrorMessage } from "@/api/sozlamalarApi";
@@ -41,17 +47,19 @@ import SotuvNarxiMaydoni from "./SotuvNarxiMaydoni";
 import SavatchaMiqdoriMaydoni from "./SavatchaMiqdoriMaydoni";
 import { doimiySotuvniModalgaTayyorlash } from "./doimiySotuv";
 import SavatchaMahsulotTahriri from "./SavatchaMahsulotTahriri";
-import { sahifagaRuxsatBormi } from "@/lib/roles";
+import { MahsulotQoshishFormasi } from "./SavatchaJadvali";
+import { foydalanuvchiAdminmi, sahifagaRuxsatBormi } from "@/lib/roles";
 import { aralashTolovniTaqsimlash, dollarNarxi, dollarniSomga, narxTuriKodi, posQaytimi, posTolovYaroqli, rejimSotuvQatori } from "./aralashTolov";
 import { useSavdoStore } from "@/store/savdoStore";
 import { useKassaNarxTurlari } from "@/store/savdoSozlamalariStore";
-import type { MijozTanlovi, OmborTanlovi, Sotuv, SotuvTolovi, TolovTuri } from "@/types/savdo";
+import type { MijozTanlovi, OmborTanlovi, OxirgiKirimNarxi, Sotuv, SotuvTolovi, TolovTuri, XodimTanlovi } from "@/types/savdo";
 import XaridorModal from "@/Pages/XaridorUchot/XaridorModal";
 import { kompaniyaniUiGa } from "@/Pages/XaridorUchot/backendAdapters";
 import type { Xaridor, XaridorKompaniyasi } from "@/Pages/XaridorUchot/types";
 import { mijozKompaniyalariApi, mijozlarApi } from "@/api/partnersApi";
 import { enterTolovniTasdiqlaydimi, POS_SAVATCHAGA_OTISH, posQidiruvigaFokus, posQidiruvigaFokusKeyin } from "@/lib/skanerFokusi";
 import ObyektTanlovi from "@/Pages/Savdo/ObyektTanlovi";
+import SavdoSelect from "@/Pages/Savdo/SavdoSelect";
 import { useMijozObyektlari } from "@/hooks/useMijozObyektlari";
 import { obyektFaolmi, obyektMaydoni, yagonaFaolObyekt } from "@/lib/sotuvObyekti";
 import { mijozQarzlariniOlish } from "@/api/mijozQarzlariApi";
@@ -69,6 +77,10 @@ type PaymentType = {
 const TOLOV_TEZKOR_TARTIBI = ["cash", "card", "bank", "click", "payme"] as const;
 
 const quickDiscounts = [15, 30, 50, 75];
+// Yorliq maydon chegarasi ustida "suzib" turadi (Mahsulot qo'shish formasidagi formaYorligi bilan bir xil).
+const suzuvchiYorliq = "pointer-events-none absolute -top-[7px] left-2 z-20 block max-w-[calc(100%-1rem)] truncate bg-white px-1 text-[11px] font-medium leading-[14px] text-slate-500";
+const ixchamMaydon = "h-9 w-full min-w-0 rounded border border-slate-300 bg-white px-3 text-[13px] outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-gold-500 focus:ring-2 focus:ring-gold-100";
+const posSavatUstunlari = "@min-[600px]/cart:grid-cols-[24px_minmax(110px,1.8fr)_minmax(92px,0.9fr)_minmax(54px,0.65fr)_minmax(80px,1fr)_minmax(90px,1.1fr)_32px]";
 
 function formatSumma(value: number) {
   return pulMatni(Number(value) || 0, "UZS", true, i18n.t("bosh_sahifa:customer.currency"));
@@ -76,6 +88,11 @@ function formatSumma(value: number) {
 
 // Pul summasi tiyin/sent aniqligida (backend Decimal ROUND_HALF_UP bilan bir xil); butun so'mgacha yaxlitlanmaydi.
 const pul = (son: number) => yaxlitHalfUp(son, 2);
+
+// Oxirgi kirim narxi xarid valyutasida ko'rsatiladi (dollarda olingan tovar so'mga o'girilmaydi).
+function kirimNarxiMatni(summa: string, valyuta: "UZS" | "USD") {
+  return oziValyutadaMatn(Number(summa), valyuta);
+}
 
 function readNumber(value: unknown, fallback = 0) {
   const numberValue =
@@ -135,7 +152,15 @@ export default function BoshSahifa() {
 
   const [omborlar, setOmborlar] = useState<OmborTanlovi[]>([]);
   const [mijozlar, setMijozlar] = useState<MijozTanlovi[]>([]);
+  const [posXodimlar, setPosXodimlar] = useState<XodimTanlovi[]>([]);
+  const [tanlanganXodimId, setTanlanganXodimId] = useState("");
+  const xodimlar = useMemo(() => {
+    if (!joriyProfil || posXodimlar.some((item) => item.id === joriyProfil.id)) return posXodimlar;
+    return [{ id: joriyProfil.id, fullName: joriyProfil.fullName ?? undefined, username: joriyProfil.username }, ...posXodimlar];
+  }, [joriyProfil, posXodimlar]);
+  const responsibleId = tanlanganXodimId || joriyProfil?.id;
   const [warehouseId, setWarehouseId] = useState("");
+  const [qoldiqYangilash, setQoldiqYangilash] = useState(0);
   const [discountPercent, setDiscountPercent] = useState(0);
   const [discountAmount, setDiscountAmount] = useState(0);
   // Umumiy chegirma so'mda yoki foizda kiritiladi; foiz har doim so'mga aylantirib, shu summa backendga yuboriladi.
@@ -144,8 +169,10 @@ export default function BoshSahifa() {
   const [customerName, setCustomerName] = useState("");
   // Donalik mijozning ixtiyoriy telefoni (backendda walkInCustomerPhone).
   const [customerPhone, setCustomerPhone] = useState("");
+  const [donalikMalumotOchiq, setDonalikMalumotOchiq] = useState(false);
   const [mijozTuri, setMijozTuri] = useState<CustomerType>("donalik");
   const [selectedCustomerId, setSelectedCustomerId] = useState("");
+  const tanlanganMijoz = mijozlar.find((item) => String(item.id) === selectedCustomerId);
   const [tanlanganMijozQarzi, setTanlanganMijozQarzi] = useState<{ id: string; data: MijozQarzlari } | null>(null);
   useEffect(() => {
     if (!selectedCustomerId || mijozTuri !== "doimiy") return;
@@ -158,6 +185,8 @@ export default function BoshSahifa() {
     return () => { faol = false; };
   }, [selectedCustomerId, mijozTuri]);
   const [customerSearch, setCustomerSearch] = useState("");
+  const [mijozRoyxatiOchiq, setMijozRoyxatiOchiq] = useState(false);
+  const [faolMijozIndeksi, setFaolMijozIndeksi] = useState(-1);
   // Doimiy mijoz obyekti (qurilish joyi): faqat mijozning faol obyekti bo'lsa tanlanadi va yaratiladigan sotuvlarga `obyektId` bo'lib
   // ketadi (tasdiqlashda majburiy). Boshqa mijozning obyekti faol ro'yxatda bo'lmagani uchun mijoz almashsa tanlov o'zi bekor bo'ladi;
   // yagona faol obyekt o'zi tanlanadi. Obyekti yo'q mijozda hech narsa ko'rinmaydi va yuborilmaydi.
@@ -183,26 +212,53 @@ export default function BoshSahifa() {
   const narxRuxsati = useKassaNarxTurlari();
   // Doimiy mijoz uchun yaratilgan qoralama sotuvning oynasi ochiqmi.
   const [doimiySotuvOchiq, setDoimiySotuvOchiq] = useState(false);
-  const [doimiySotuvAmali, setDoimiySotuvAmali] = useState<"tolov" | "ombordanChiqarish">("tolov");
+  const [doimiySotuvAmali, setDoimiySotuvAmali] = useState<"tolov" | "ombordanChiqarish" | "qoralama">("tolov");
   const doimiySotuvYaratilmoqda = useRef(false);
   // Savatcha bir nechta ombordan bo'lsa har ombor uchun alohida qoralama yaratiladi: birinchisi darrov ochiladi, qolganlari shu navbatda
   // turadi va oldingi oyna yopilgach xuddi shu amal (to'lov / ombordan chiqarish) bilan ketma-ket ochiladi.
   const doimiySotuvNavbati = useRef<{ sotuvlar: Sotuv[]; cart: typeof cart }>({ sotuvlar: [], cart: [] });
-  const [noteOpen, setNoteOpen] = useState(false);
   // Savatchada nomi bosilgan mahsulot: Mahsulotlar bo'limidagi tahrirlash oynasi ochiladi (huquq bo'lmasa — faqat ko'rish).
   const [tahrirQatori, setTahrirQatori] = useState<CartItem | null>(null);
   const mahsulotTahrirRuxsati = sahifagaRuxsatBormi(joriyProfil, "/mahsulotlar");
+  // Oxirgi kirim narxi (GET /catalog/modifications/last-purchase) — Savdo oynasidagi kabi faqat ADMIN va DIREKTORga;
+  // kassir/omborchida so'rov yuborilmaydi. Savatchadagi variantlar o'zgarganda bitta so'rov bilan yangilanadi.
+  const kirimNarxiEgasi = foydalanuvchiAdminmi(joriyProfil) ? `${joriyProfil?.workspaceId ?? ""}:${joriyProfil?.id ?? ""}` : "";
+  const kirimVariantlari = kirimNarxiEgasi
+    ? [...new Set(cart.map((item) => item.modificationId).filter(Boolean))].sort().join(",")
+    : "";
+  const [oxirgiKirimlar, setOxirgiKirimlar] = useState<{ egasi: string; variantlar: string; narxlar: Map<string, OxirgiKirimNarxi> } | null>(null);
+  useEffect(() => {
+    if (!kirimNarxiEgasi || !kirimVariantlari) return;
+    const controller = new AbortController();
+    oxirgiKirimNarxlariniOlish(kirimVariantlari.split(","), controller.signal).then((items) => {
+      if (controller.signal.aborted) return;
+      // Oldingi natija saqlanadi: yangi mahsulot qo'shilganda boshqa qatorlardagi narx "—" ga sakramaydi.
+      setOxirgiKirimlar((oldingi) => {
+        const narxlar = new Map(oldingi?.egasi === kirimNarxiEgasi ? oldingi.narxlar : []);
+        for (const item of items) narxlar.set(item.modificationId, item);
+        return { egasi: kirimNarxiEgasi, variantlar: kirimVariantlari, narxlar };
+      });
+    }).catch(() => undefined);
+    return () => controller.abort();
+  }, [kirimNarxiEgasi, kirimVariantlari]);
+  const joriyKirimNarxlari = oxirgiKirimlar?.egasi === kirimNarxiEgasi ? oxirgiKirimlar.narxlar : null;
+  const kirimYuklandi = oxirgiKirimlar?.egasi === kirimNarxiEgasi && oxirgiKirimlar.variantlar === kirimVariantlari;
+  // "Narx" havolasi bosilgan qator: narx tafsiloti shu qator ostida ochiladi.
+  const [narxOchiqQator, setNarxOchiqQator] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [message, setMessage] = useState<{ type: "success" | "error"; text: string; savdolarLinki?: boolean } | null>(null);
   const [tolovModalOchiq, setTolovModalOchiq] = useState(false);
   // "Kechiktirish" savatni tozalaydi: mahsulot bo'lsa avval so'raladi (K5).
   const [kechiktirishOchiq, setKechiktirishOchiq] = useState(false);
   // Savatchani klaviatura bilan boshqarish (TZ 13.11, 4-bag): tanlangan qator, o'chirilganlarni qaytarish (Ctrl+Z), tezkor tugmalar ro'yxati.
   const [faolSavatQatori, setFaolSavatQatori] = useState<number | null>(null);
+  const [savatQidiruvi, setSavatQidiruvi] = useState("");
   const [tezkorTugmalarOchiq, setTezkorTugmalarOchiq] = useState(false);
   const savatRef = useRef<HTMLDivElement | null>(null);
+  const posSahifaRef = useRef<HTMLDivElement>(null);
+  const savatKartasiRef = useRef<HTMLElement>(null);
   const donalikNomRef = useRef<HTMLInputElement | null>(null);
   const ochirilganQatorlar = useRef<Array<{ item: CartItem; indeks: number }>>([]);
   const [tolovSummasi, setTolovSummasi] = useState("");
@@ -243,10 +299,7 @@ export default function BoshSahifa() {
   }, [valyutaYuklandi, savatValyutasi, t]);
 
   useEffect(() => {
-    if (!mijozQoshishOchiq) {
-      customerSearchRef.current?.focus();
-      return;
-    }
+    if (!mijozQoshishOchiq) return;
     let active = true;
     void mijozKompaniyalariApi.royxat().then((items) => {
       if (active) setMijozKompaniyalari(items.map(kompaniyaniUiGa));
@@ -288,6 +341,14 @@ export default function BoshSahifa() {
   useEffect(() => {
     if (!joriyProfil) void profilniYuklash();
   }, [joriyProfil, profilniYuklash]);
+
+  useEffect(() => {
+    let faol = true;
+    void xodimlarRoyxatiniOlish().then((royxat) => {
+      if (faol) setPosXodimlar(royxat);
+    }).catch(() => undefined);
+    return () => { faol = false; };
+  }, []);
 
   // Doimiy mijozning sotuv oynasi (to'lov, tasdiqlash) mijoz nomini saqlab qolishi uchun mijozlar savdo do'koniga ham yuklanadi.
   useEffect(() => {
@@ -339,11 +400,11 @@ export default function BoshSahifa() {
   const filteredCustomers = useMemo(() => {
     const value = customerSearch.trim();
 
-    if (!value) return [];
+    if (!value) return mijozlar.slice(0, 50);
 
     return mijozlar.filter((customer) =>
       mijozMosmi([mijozNomi(customer), customer.email, customer.address], customer.phone, value)
-    );
+    ).slice(0, 50);
   }, [customerSearch, mijozlar]);
 
   // Donalik mijoz ismi: 2 ta harf (yoki raqam) yozilgach bazadagi mos mijozlar taklif qilinadi (eng ko'pi 8 ta).
@@ -358,21 +419,29 @@ export default function BoshSahifa() {
 
   function mijozQoshishniOchish(joy: CustomerType, matn: string) {
     setNomTaklifiOchiq(false);
+    setMijozRoyxatiOchiq(false);
     setMijozQoshishManbasi({ joy, matn: matn.trim() });
     setMijozQoshishOchiq(true);
   }
 
-  // Donalik mijoz ismidan bazadagi mijoz tanlandi: Doimiy mijozlardagi kabi biriktiriladi.
+  function mijozniTanlash(customer: MijozTanlovi) {
+    const id = String(customer.id);
+    if (selectedCustomerId !== id) setPosObyektTanlovi("");
+    setPosObyektXatosi("");
+    setMijozRoyxatiOchiq(false);
+    setFaolMijozIndeksi(-1);
+    setCustomerSearch(mijozNomi(customer));
+    setSelectedCustomerId(id);
+    setMijozTuri("doimiy");
+  }
+
+  // Donalik mijoz ismidan bazadagi mijoz tanlandi: sotuv mijozga biriktiriladi.
   function nomTaklifiniTanlash(customer: MijozTanlovi) {
     setNomTaklifiOchiq(false);
     setNomTaklifiFaol(-1);
     setCustomerName("");
     setCustomerPhone("");
-    setCustomerSearch(mijozNomi(customer));
-    setSelectedCustomerId(String(customer.id));
-    setPosObyektTanlovi("");
-    setPosObyektXatosi("");
-    setMijozTuri("doimiy");
+    mijozniTanlash(customer);
   }
 
   async function mijozQoshish(xaridor: Xaridor) {
@@ -406,16 +475,12 @@ export default function BoshSahifa() {
       };
       setMijozlar((current) => [mijoz, ...current.filter((item) => item.id !== mijoz.id)]);
       useSavdoStore.getState().mijozMalumotiniYangilash(mijoz);
-      setCustomerSearch(mijozNomi(mijoz));
-      setSelectedCustomerId(mijoz.id);
-      setPosObyektTanlovi("");
-      setPosObyektXatosi("");
+      mijozniTanlash(mijoz);
       // Donalik mijoz ismidan qo'shilgan mijoz ham Doimiy mijozlarga tanlangan bo'lib tushadi (savatcha joyida qoladi).
       if (mijozQoshishManbasi.joy === "donalik") {
         setCustomerName("");
         setCustomerPhone("");
       }
-      setMijozTuri("doimiy");
       setMijozQoshishOchiq(false);
     } finally {
       mijozSaqlanmoqda.current = false;
@@ -427,11 +492,15 @@ export default function BoshSahifa() {
   }
 
   // ── Savatchani klaviatura bilan boshqarish ──
-  const faolIndeks = faolSavatQatori !== null && cart.length > 0 ? Math.min(faolSavatQatori, cart.length - 1) : null;
+  const savatSorovi = qidiruvKorinishi(savatQidiruvi.trim());
+  const savatQatorlari = cart
+    .map((item, indeks) => ({ item, indeks }))
+    .filter(({ item }) => !savatSorovi || qidiruvKorinishi(item.nom).includes(savatSorovi));
+  const faolIndeks = savatQatorlari.some(({ indeks }) => indeks === faolSavatQatori) ? faolSavatQatori : null;
 
   function savatchagaOtish(indeks = 0) {
-    if (cart.length === 0) return false;
-    const chegara = Math.min(Math.max(indeks, 0), cart.length - 1);
+    const chegara = (savatQatorlari.find((qator) => qator.indeks >= indeks) ?? savatQatorlari.at(-1))?.indeks;
+    if (chegara === undefined) return false;
     setFaolSavatQatori(chegara);
     savatRef.current?.focus({ preventScroll: true });
     window.requestAnimationFrame(() => {
@@ -450,7 +519,8 @@ export default function BoshSahifa() {
       posQidiruvigaFokus();
       return;
     }
-    setFaolSavatQatori(Math.min(indeks, cart.length - 2));
+    const keyingi = savatQatorlari.find((qator) => qator.indeks > indeks);
+    setFaolSavatQatori(keyingi ? keyingi.indeks - 1 : savatQatorlari.filter((qator) => qator.indeks < indeks).at(-1)?.indeks ?? null);
   }
 
   // Ctrl+Z: oxirgi o'chirilgan qator o'z joyiga qaytadi (miqdori, narxi va birligi bilan).
@@ -463,7 +533,13 @@ export default function BoshSahifa() {
       yangi.splice(Math.min(oxirgi.indeks, yangi.length), 0, oxirgi.item);
       return { cart: yangi };
     });
-    window.requestAnimationFrame(() => savatchagaOtish(oxirgi.indeks));
+    window.requestAnimationFrame(() => {
+      const qator = savatRef.current?.querySelector(`[data-savat-qator="${oxirgi.indeks}"]`);
+      if (!qator) return;
+      setFaolSavatQatori(oxirgi.indeks);
+      savatRef.current?.focus({ preventScroll: true });
+      qator.scrollIntoView({ block: "nearest" });
+    });
     return true;
   }
 
@@ -484,12 +560,15 @@ export default function BoshSahifa() {
       return;
     }
     if (event.ctrlKey) return;
-    const indeks = faolIndeks ?? 0;
+    const indeks = faolIndeks ?? savatQatorlari[0]?.indeks;
+    if (indeks === undefined) return;
     const item = cart[indeks];
     if (!item) return;
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
-      savatchagaOtish(indeks + (event.key === "ArrowDown" ? 1 : -1));
+      const orin = savatQatorlari.findIndex((qator) => qator.indeks === indeks);
+      const keyingi = Math.min(Math.max(orin + (event.key === "ArrowDown" ? 1 : -1), 0), savatQatorlari.length - 1);
+      savatchagaOtish(savatQatorlari[keyingi].indeks);
     } else if (event.key === "+" || event.key === "=" || event.key === "Add") {
       event.preventDefault();
       if (canSellNegative || item.soni < item.qoldiq) updateQuantity(item.id, item.soni + 1);
@@ -532,7 +611,10 @@ export default function BoshSahifa() {
 
   function mijozMaydonigaOtish() {
     if (mijozTuri === "doimiy") customerSearchRef.current?.focus();
-    else donalikNomRef.current?.focus();
+    else {
+      setDonalikMalumotOchiq(true);
+      window.requestAnimationFrame(() => donalikNomRef.current?.focus());
+    }
   }
 
   // Sarlavhadagi qidiruvda (bo'sh) ↓ — savatchaga o'tish.
@@ -593,7 +675,12 @@ export default function BoshSahifa() {
     setDiscountAmount(0);
     setCustomerName("");
     setCustomerPhone("");
+    setDonalikMalumotOchiq(false);
     setSelectedCustomerId("");
+    setCustomerSearch("");
+    setSavatQidiruvi("");
+    setMijozRoyxatiOchiq(false);
+    setTanlanganXodimId("");
     setPosObyektTanlovi("");
     setPosObyektXatosi("");
     setNote("");
@@ -601,6 +688,7 @@ export default function BoshSahifa() {
   }
 
   function handlePay() {
+    if (saving || doimiySotuvYaratilmoqda.current) return;
     setMessage(null);
     if (!warehouseId) {
       setMessage({ type: "error", text: t("errors.warehouseNotFound") });
@@ -753,9 +841,8 @@ export default function BoshSahifa() {
           customerId: mijozTuri === "doimiy" && selectedCustomerId ? selectedCustomerId : undefined,
           saleType: mijozTuri === "doimiy" ? "CLIENT" : "QUICK",
           ...doimiyObyekt,
-          // Sotuvning mas'ul xodimi har doim tizimga real kirgan foydalanuvchi
-          // (kassir, admin, direktor va h.k.) bo'lishi kerak.
-          responsibleId: joriyProfil?.id,
+          // Tanlov berilmagan bo'lsa, joriy foydalanuvchi mas'ul bo'ladi.
+          responsibleId,
           // Donalik savdoda kassir yozgan ism sotuvga alohida maydon sifatida saqlanadi (izohga yozilmaydi).
           // Doimiy mijoz rejimida (customerId bilan) yuborilmaydi.
           walkInCustomerName: mijozTuri === "donalik" && customerName.trim() ? customerName.trim().slice(0, 200) : undefined,
@@ -795,20 +882,21 @@ export default function BoshSahifa() {
         text: tasdiqlanganlar > 0 ? t("errors.partialSuccess", { done: tasdiqlanganlar, total: guruhlar.length, error: xato }) : xato,
       });
     } finally {
+      if (tasdiqlanganlar > 0) setQoldiqYangilash((n) => n + 1);
       setSaving(false);
     }
   }
 
-  // Doimiy mijoz: savatcha mijozga biriktirilgan haqiqiy qoralama sotuvga aylanadi va Savdo bo'limidagi sotuv oynasi ochiladi
-  // (to'lovni qabul qilish, qarzga qoldirish, tasdiqlash va hujjatlar shu oynada).
-  async function handleNextCustomer(amal: "tolov" | "ombordanChiqarish") {
+  // Omborlar bo'yicha qoralama yaratadi. To'lov va chiqarish tanlansa, sotuv oynasini ham ochadi.
+  async function handleNextCustomer(amal: "tolov" | "ombordanChiqarish" | "qoralama") {
     if (doimiySotuvYaratilmoqda.current) return;
+    const doimiy = mijozTuri === "doimiy";
     setMessage(null);
-    if (!selectedCustomerId) {
+    if (doimiy && !selectedCustomerId) {
       setMessage({ type: "error", text: t("errors.selectCustomerFirst") });
       return;
     }
-    if (!mijozlar.some((item) => String(item.id) === selectedCustomerId)) return;
+    if (doimiy && !mijozlar.some((item) => String(item.id) === selectedCustomerId)) return;
     if (!warehouseId) {
       setMessage({ type: "error", text: t("errors.warehouseNotFound") });
       return;
@@ -841,11 +929,12 @@ export default function BoshSahifa() {
       for (const [omborId, qatorlarRoyxati] of guruhlar) {
         const sale = await yangiSotuvYaratish({
           warehouseId: omborId,
-          customerId: selectedCustomerId,
-          saleType: "CLIENT",
-          // Barcha ombor qoralamalari bitta tanlangan obyektga yoziladi (obyekti yo'q mijozda kalit yuborilmaydi).
-          ...obyektMaydoni(selectedCustomerId, posObyektId),
-          responsibleId: joriyProfil?.id,
+          customerId: doimiy ? selectedCustomerId : undefined,
+          saleType: doimiy ? "CLIENT" : "QUICK",
+          ...(doimiy ? obyektMaydoni(selectedCustomerId, posObyektId) : {}),
+          responsibleId,
+          walkInCustomerName: !doimiy ? customerName.trim().slice(0, 200) || undefined : undefined,
+          walkInCustomerPhone: !doimiy ? customerPhone.trim().slice(0, 50) || undefined : undefined,
           note: note.trim() || undefined,
           // Savdo valyutasi har doim aniq yuboriladi: berilmasa backend valyuta rejimida mijozli savdoni USD deb oladi va
           // so'mdagi narx/to'lovlar dollar sifatida o'qilib qolardi. Kassa hisob-kitobi so'mda, dollar qatorlari o'z valyutasi bilan ketadi.
@@ -865,36 +954,30 @@ export default function BoshSahifa() {
     }
 
     try {
-      if (yaratilganlar.length > 0) {
+      if (yaratilganlar.length > 0 && amal !== "qoralama") {
         const savdo = useSavdoStore.getState();
-        const xodimlar = savdo.xodimlar.length > 0 ? savdo.xodimlar : joriyProfil ? [{
-          id: joriyProfil.id,
-          fullName: joriyProfil.fullName ?? undefined,
-          username: joriyProfil.username,
-        }] : [];
+        const modalXodimlar = xodimlar.length > 0 ? xodimlar : savdo.xodimlar;
         // Modal POST javobi kelishi bilan ochiladi: barcha sotuvlar/katalog va takroriy detail GET kutilmaydi.
-        const birinchi = doimiySotuvniModalgaTayyorlash(yaratilganlar[0], { mijozlar, omborlar, xodimlar, cart: savatNusxasi });
+        const birinchi = doimiySotuvniModalgaTayyorlash(yaratilganlar[0], { mijozlar, omborlar, xodimlar: modalXodimlar, cart: savatNusxasi });
         doimiySotuvNavbati.current = { sotuvlar: yaratilganlar.slice(1), cart: savatNusxasi };
         useSavdoStore.setState({
           tanlanganSotuv: birinchi,
           mijozlar: savdo.mijozlar.length ? savdo.mijozlar : mijozlar,
           omborlar: savdo.omborlar.length ? savdo.omborlar : omborlar,
-          xodimlar,
+          xodimlar: modalXodimlar,
         });
         // Qo'shimcha tahrir/to'lov amallari uchun ma'lumotlar fonda yangilanadi. Qoralama omborga tegmaydi, shuning uchun qoldiq keshi
         // (30 s) yetarli; katalog o'z keshidan olinadi — har sotuvdan keyin butun katalog qayta yuklanmaydi.
         void savdo.qoldiqlarniYuklash(birinchi.warehouseId, { kesh: true });
-        if (!savdo.xodimlar.length) {
-          void xodimlarRoyxatiniOlish().then((items) => {
-            if (items.length) useSavdoStore.setState({ xodimlar: items });
-          }).catch(() => undefined);
-        }
       } else {
         setDoimiySotuvOchiq(false);
+        if (amal === "qoralama") tanlanganSotuvniTozalash();
       }
       if (!xato) {
         clearCart();
-        if (yaratilganlar.length > 1) {
+        if (amal === "qoralama") {
+          setMessage({ type: "success", text: t("saleDetails.draftsSaved", { count: yaratilganlar.length }) });
+        } else if (yaratilganlar.length > 1) {
           setMessage({ type: "success", text: t("doimiySotuv.extraDrafts", { count: yaratilganlar.length - 1 }) });
         }
       } else {
@@ -921,11 +1004,26 @@ export default function BoshSahifa() {
       });
       void savdo.qoldiqlarniYuklash(keyingi.warehouseId, { kesh: true });
       xatolikniTozalash();
-      return;
+      return true;
     }
     setDoimiySotuvOchiq(false);
     tanlanganSotuvniTozalash();
     xatolikniTozalash();
+    return false;
+  }
+
+  function ombordanChiqarildi() {
+    setQoldiqYangilash((n) => n + 1);
+    if (doimiySotuvniYopish()) return;
+    if (usePosStore.getState().cart.length === 0) {
+      clearCart();
+      setMijozTuri("donalik");
+    }
+    setMessage((joriy) => joriy?.type === "error"
+      ? { ...joriy, savdolarLinki: true }
+      : { type: "success", text: t("doimiySotuv.released"), savdolarLinki: true });
+    posSahifaRef.current?.scrollIntoView({ block: "start" });
+    posQidiruvigaFokusKeyin();
   }
 
   async function doimiySotuvniBekorQilish(sotuvId: string) {
@@ -936,232 +1034,212 @@ export default function BoshSahifa() {
     }
   }
 
-  return (
-    <div className="grid min-h-[calc(100dvh-214px)] w-full min-w-0 grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_360px] 2xl:grid-cols-[minmax(0,1fr)_minmax(390px,24%)]">
-      <section className="flex min-h-[520px] min-w-0 flex-col rounded-[26px] border-2 border-(--yp-chegara) bg-white/95 p-4 shadow-gold-soft sm:p-5 xl:p-6">
-        <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-2.5">
-              <h1 className="text-2xl font-bold leading-tight text-[#0F172A] sm:text-3xl">
-                {t("pageTitle")}
-              </h1>
-              <span className="flex h-7 min-w-7 items-center justify-center rounded-lg bg-gold-50 px-2 text-xs font-bold tabular-nums text-gold-600 ring-1 ring-inset ring-gold-200">
-                {cart.length}
-              </span>
-            </div>
-          </div>
+  const narxTuriTanlovi = (
+    <div className="grid grid-cols-2 rounded bg-slate-100 p-0.5">
+      <button
+        onClick={() => setNarxTuri("chakana")}
+        disabled={!narxRuxsati.chakana}
+        className={[
+          "min-h-7 rounded-sm px-1.5 py-1 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-40",
+          narxTuri === "chakana"
+            ? "bg-white text-gold-700 shadow-sm ring-1 ring-slate-200"
+            : "text-[#64748B] hover:text-gold-600",
+        ].join(" ")}
+      >
+        {t("customer.retailPrice")}
+      </button>
+      <button
+        onClick={() => setNarxTuri("ulgurji")}
+        disabled={!narxRuxsati.ulgurji}
+        className={[
+          "min-h-7 rounded-sm px-1.5 py-1 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-40",
+          narxTuri === "ulgurji"
+            ? "bg-white text-gold-700 shadow-sm ring-1 ring-slate-200"
+            : "text-[#64748B] hover:text-gold-600",
+        ].join(" ")}
+      >
+        {t("customer.wholesalePrice")}
+      </button>
+    </div>
+  );
 
-        </div>
+  return (
+    <div ref={posSahifaRef} className="@container/pos w-full min-w-0 scroll-mt-3">
+      <h1 className="mb-2.5 text-lg font-bold tracking-tight text-slate-950">{t("pageTitle")}</h1>
 
         {message && (
           <div
             className={[
-              "mb-4 flex items-center justify-between rounded-xl border px-4 py-3 text-sm font-semibold",
+              "mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm font-semibold",
               message.type === "success"
                 ? "border-green-200 bg-green-50 text-green-700"
                 : "border-red-200 bg-red-50 text-red-600",
             ].join(" ")}
           >
-            <span>{message.text}</span>
-            <button onClick={() => setMessage(null)} className="font-bold">
-              {t("cart.close")}
-            </button>
+            <span role={message.type === "error" ? "alert" : "status"}>{message.text}</span>
+            <div className="flex flex-wrap items-center gap-3">
+              {message.savdolarLinki && <Link to="/savdo" className="font-bold underline underline-offset-2">{t("doimiySotuv.salesList")}</Link>}
+              <button type="button" onClick={() => setMessage(null)} className="font-bold">{t("cart.close")}</button>
+            </div>
           </div>
         )}
 
-        <div className="@container/cart flex min-h-[360px] min-w-0 flex-1 flex-col overflow-hidden rounded-2xl bg-slate-50/80 sm:min-h-[430px] xl:min-h-[500px]">
-          {cart.length === 0 ? (
-            <div className="flex flex-1 items-center justify-center p-6 text-center">
-              <div className="flex flex-col items-center">
-                <GoldCartIllustration className="h-[220px] w-[220px] sm:h-[260px] sm:w-[260px]" />
-                <h2 className="mt-2 text-xl font-bold text-[#0F172A] sm:text-2xl">
-                  {t("cart.emptyTitle")}
-                </h2>
-                <p className="mt-2 text-sm text-[#94A3B8]">
-                  {t("cart.emptySubtitle")}
-                </p>
-              </div>
-            </div>
-          ) : (
-            <div
-              ref={savatRef}
-              role="list"
-              aria-label={t("cart.title")}
-              tabIndex={-1}
-              data-savatcha-royxati
-              onKeyDown={savatKlavishi}
-              onBlur={() => {
-                // Qator maydonidan (miqdor/narx) Enter bilan chiqilganda fokus bir lahzaga tashqarida bo'ladi va darhol ro'yxatga
-                // qaytadi — tanlov faqat fokus haqiqatan savatchadan ketganda tozalanadi.
-                window.setTimeout(() => {
-                  if (!savatRef.current?.contains(document.activeElement)) setFaolSavatQatori(null);
-                }, 0);
+      <section aria-label={t("saleDetails.title")} className="mb-2.5 grid min-w-0 items-start gap-x-2.5 gap-y-4 rounded-md border border-(--yp-chegara) bg-white px-3 pb-3 pt-5 shadow-sm sm:grid-cols-2 @min-[900px]/pos:grid-cols-[minmax(170px,0.8fr)_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1.1fr)]">
+        <div className="relative min-w-0">
+          <span className={suzuvchiYorliq}>{t("saleDetails.customerType")}</span>
+          {mijozTuri === "donalik" && (
+            <button type="button" aria-expanded={donalikMalumotOchiq}
+              onClick={() => setDonalikMalumotOchiq((ochiq) => !ochiq)}
+              className="absolute -top-[7px] right-2 z-20 bg-white px-1 text-[11px] font-semibold leading-[14px] text-gold-700 hover:underline">
+              {t("saleDetails.walkInDetails")}
+            </button>
+          )}
+          <button
+            key="donalik"
+            type="button"
+            aria-pressed={mijozTuri === "donalik"}
+            onClick={() => {
+              setMijozTuri("donalik");
+              setMijozRoyxatiOchiq(false);
+              setCustomerSearch("");
+              setSelectedCustomerId("");
+              setPosObyektTanlovi("");
+              setPosObyektXatosi("");
+            }}
+            className={`h-9 w-full rounded border px-2 text-[13px] font-semibold transition ${mijozTuri === "donalik"
+              ? "border-gold-400 bg-gold-50 text-gold-700" : "border-slate-300 bg-white text-slate-600 hover:border-gold-400"}`}
+          >
+            {t("customerType.donalik")}
+          </button>
+        </div>
+
+        <div
+          className="relative min-w-0"
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) setMijozRoyxatiOchiq(false);
+          }}
+        >
+          <label htmlFor="pos-mijoz" className={suzuvchiYorliq}>{t("customer.label")}</label>
+          <div className="flex h-9 items-center gap-1 rounded border border-slate-300 bg-white transition hover:border-slate-400 focus-within:border-gold-500 focus-within:ring-2 focus-within:ring-gold-100">
+            <input
+              id="pos-mijoz"
+              ref={customerSearchRef}
+              value={!mijozRoyxatiOchiq && mijozTuri === "doimiy" && tanlanganMijoz ? mijozNomi(tanlanganMijoz) : customerSearch}
+              onFocus={(event) => { event.currentTarget.select(); setMijozRoyxatiOchiq(true); }}
+              onClick={() => setMijozRoyxatiOchiq(true)}
+              onChange={(event) => { setCustomerSearch(event.target.value); setFaolMijozIndeksi(-1); setMijozRoyxatiOchiq(true); }}
+              onKeyDown={(event) => {
+                if (event.nativeEvent.isComposing) return;
+                if (event.key === "Escape") {
+                  event.preventDefault();
+                  setMijozRoyxatiOchiq(false);
+                } else if ((event.key === "ArrowDown" || event.key === "ArrowUp") && filteredCustomers.length) {
+                  event.preventDefault();
+                  setMijozRoyxatiOchiq(true);
+                  const soni = filteredCustomers.length;
+                  const keyingi = event.key === "ArrowDown" ? (faolMijozIndeksi + 1) % soni : faolMijozIndeksi <= 0 ? soni - 1 : faolMijozIndeksi - 1;
+                  setFaolMijozIndeksi(keyingi);
+                  document.getElementById(`pos-mijoz-${keyingi}`)?.scrollIntoView({ block: "nearest" });
+                } else if (event.key === "Enter" && mijozRoyxatiOchiq && filteredCustomers[faolMijozIndeksi]) {
+                  event.preventDefault();
+                  mijozniTanlash(filteredCustomers[faolMijozIndeksi]);
+                }
               }}
-              className="flex-1 space-y-3 overflow-auto p-2.5 outline-none @min-[560px]/cart:p-3"
+              role="combobox"
+              autoComplete="off"
+              aria-autocomplete="list"
+              aria-expanded={mijozRoyxatiOchiq}
+              aria-controls="pos-mijozlar"
+              aria-activedescendant={mijozRoyxatiOchiq && faolMijozIndeksi >= 0 ? `pos-mijoz-${faolMijozIndeksi}` : undefined}
+              placeholder={t("customer.searchPlaceholder")}
+              className="h-[34px] w-full min-w-0 flex-1 bg-transparent pl-3 text-[13px] outline-none placeholder:text-slate-400"
+            />
+            <button
+              key="doimiy"
+              type="button"
+              aria-label={t("customer.searchPlaceholder")}
+              onClick={() => { setMijozTuri("doimiy"); setMijozRoyxatiOchiq(true); customerSearchRef.current?.focus(); }}
+              className="grid size-8 shrink-0 place-items-center rounded text-slate-500 hover:bg-gold-50 hover:text-gold-700"
             >
-              {cart.map((item, index) => (
-                <article
-                  key={item.id}
-                  role="listitem"
-                  data-savat-qator={index}
-                  aria-current={faolIndeks === index ? "true" : undefined}
-                  onMouseDown={() => { if (faolIndeks !== null) setFaolSavatQatori(index); }}
-                  className={[
-                    "min-w-0 rounded-xl border-2 p-3.5 shadow-[0_4px_12px_rgba(15,23,42,0.04)] transition-colors @min-[560px]/cart:p-4",
-                    // Klaviatura bilan tanlangan qator aniq ko'rinadi: ko'k ramka va fon.
-                    faolIndeks === index
-                      ? "border-[#2563EB] bg-blue-50/70 ring-4 ring-blue-100"
-                      : "border-gold-300 bg-gold-50/60 hover:border-gold-400 focus-within:border-gold-400",
-                  ].join(" ")}
-                >
-                  <div className="mb-3.5 flex items-start justify-between gap-3 border-b border-gold-200 pb-3">
-                    <div className="min-w-0 flex-1">
-                      {/* Nom bosilsa mahsulotni tahrirlash oynasi ochiladi. Qalam belgisi doim ko'rinadi (kursor kelishini kutmaydi),
-                          tooltip va tagiga chiziq yo'q. */}
-                      <button
-                        type="button"
-                        onClick={() => setTahrirQatori(item)}
-                        aria-label={t(mahsulotTahrirRuxsati ? "productEdit.edit" : "productEdit.view", { name: item.nom })}
-                        className="-mx-1 inline-flex max-w-full items-start gap-1.5 rounded-md px-1 text-left text-[15px] font-semibold leading-6 text-[#0F172A] transition-colors hover:text-gold-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300"
-                      >
-                        <span className="break-words">{item.nom}</span>
-                        <Pencil size={14} aria-hidden className="mt-[5px] shrink-0 text-gold-600" />
-                      </button>
-                      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-                        {(item.warehouseName || omborlar.find((ombor) => String(ombor.id) === item.warehouseId)) && (
-                          <p className="flex min-w-0 items-center gap-1.5 text-xs text-slate-500">
-                            <Warehouse size={13} className="shrink-0 text-slate-400" aria-hidden />
-                            <span className="break-words">
-                              {t("cart.warehouse")}: {item.warehouseName || mijozNomi(omborlar.find((ombor) => String(ombor.id) === item.warehouseId)!)}
-                            </span>
-                          </p>
-                        )}
-                        {!yagonaValyuta && dollarNarxi(item, savatchaNarxTuri(item, narxTuri)) && (
-                          <p className="text-xs">
-                            <span className="rounded-md bg-gold-50 px-1.5 py-0.5 font-semibold tabular-nums text-gold-600">
-                              ${dollarNarxi(item, savatchaNarxTuri(item, narxTuri))?.narx.toLocaleString("uz-UZ", { maximumFractionDigits: 2 })}
-                            </span>
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => removeFromCart(item.id)}
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-gold-200 bg-white/80 text-slate-400 transition hover:border-red-200 hover:bg-red-50 hover:text-red-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300"
-                      aria-label={`${t("cart.removeAria")}: ${item.nom}`}
-                      title={t("cart.removeAria")}
-                    >
-                      <Trash2 size={16} aria-hidden />
-                    </button>
-                  </div>
-
-                  <div className="grid min-w-0 grid-cols-1 items-start gap-x-3 gap-y-4 @min-[300px]/cart:grid-cols-2 @min-[560px]/cart:grid-cols-[minmax(72px,0.75fr)_minmax(0,1.15fr)_minmax(116px,1fr)_minmax(0,1.2fr)] @min-[560px]/cart:gap-x-4">
-                    <label className="flex min-w-0 flex-col gap-1.5 text-xs font-medium text-slate-500">
-                      {t("cart.unit")}
-                      {item.baza && sotuvBirliklari(item.birliklar).length > 0 ? (
-                        <AppSelect
-                          aria-label={t("cart.unitLabel", { name: item.nom })}
-                          value={item.birlikId ?? ""}
-                          onChange={(event) => setBirlik(item.id, event.target.value)}
-                          dropdownMinWidth={160}
-                          className="h-10 w-full min-w-0 rounded-lg text-sm font-semibold text-slate-700 [&>button]:border-gold-200 [&>button]:px-3"
-                        >
-                          {sotuvBirliklari(item.birliklar).map((birlik) => (
-                            <option key={birlik.unitId} value={birlik.asosiy ? "" : birlik.unitId}>{birlik.qisqa || birlik.nomi}</option>
-                          ))}
-                        </AppSelect>
-                      ) : (
-                        <span className="flex h-10 items-center rounded-lg border border-slate-100 bg-slate-50 px-3 text-sm font-semibold text-slate-600">{t("cart.piece")}</span>
-                      )}
-                    </label>
-                    <div data-savat-narx className="min-w-0">
-                    <SotuvNarxiMaydoni
-                      item={item}
-                      onChange={(narx) => setSotuvNarxi(item.id, narx)}
-                      formatSumma={formatSumma}
-                    />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="mb-1.5 text-xs font-medium text-slate-500">{t("cart.quantity")}</p>
-                      <div data-savat-miqdor className="flex h-10 items-center justify-between rounded-lg border border-gold-100 bg-white px-1 transition focus-within:border-gold-400 focus-within:ring-2 focus-within:ring-gold-100">
-                        <button
-                          type="button"
-                          aria-label={t("cart.decreaseQuantity", { name: item.nom })}
-                          onClick={() => updateQuantity(item.id, item.soni - 1)}
-                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-slate-500 transition hover:bg-gold-50 hover:text-gold-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300"
-                        >
-                          <Minus size={14} />
-                        </button>
-                        <SavatchaMiqdoriMaydoni
-                          soni={item.soni}
-                          qoldiq={item.qoldiq}
-                          label={t("cart.quantityLabel", { name: item.nom })}
-                          onChange={(soni) => updateQuantity(item.id, soni)}
-                          className="h-8 w-full min-w-0 flex-1 rounded-md bg-transparent px-0.5 text-center text-sm font-semibold tabular-nums text-slate-900 outline-none disabled:opacity-40"
-                        />
-                        <button
-                          type="button"
-                          aria-label={t("cart.increaseQuantity", { name: item.nom })}
-                          disabled={!canSellNegative && item.soni >= item.qoldiq}
-                          onClick={() => updateQuantity(item.id, item.soni + 1)}
-                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-slate-500 transition hover:bg-gold-50 hover:text-gold-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300 disabled:cursor-not-allowed disabled:opacity-40"
-                        >
-                          <Plus size={14} />
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="min-w-0 text-right">
-                      <p className="mb-1.5 text-xs font-medium text-slate-500">{t("cart.lineTotal")}</p>
-                      <p className="flex min-h-10 items-center justify-end rounded-lg border border-gold-200 bg-white/90 px-2.5 py-2 text-sm font-bold tabular-nums text-gold-600 [overflow-wrap:anywhere]">
-                        {formatSumma(savatchaSotuvNarxi(item) * item.soni)}
-                      </p>
-                    </div>
-                  </div>
-                </article>
-              ))}
+              <Search size={16} aria-hidden />
+            </button>
+          </div>
+          {mijozRoyxatiOchiq && (
+            <div className="absolute inset-x-0 top-full z-50 mt-1 overflow-hidden rounded border border-slate-200 bg-white shadow-lg">
+              <div id="pos-mijozlar" role="listbox" className="max-h-52 overflow-auto p-1">
+                {filteredCustomers.map((customer, indeks) => (
+                  <button key={customer.id} id={`pos-mijoz-${indeks}`} type="button" tabIndex={-1} role="option"
+                    aria-selected={selectedCustomerId === String(customer.id)}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => mijozniTanlash(customer)}
+                    className={`flex w-full min-w-0 flex-wrap items-center justify-between gap-1 rounded-md px-3 py-2 text-left text-sm hover:bg-gold-50 ${faolMijozIndeksi === indeks ? "bg-gold-50" : ""}`}>
+                    <span className="min-w-0 truncate font-semibold">{mijozNomi(customer)}</span>
+                    {customer.outletStatus === "PENDING" && <OutletPendingBadge status={customer.outletStatus} />}
+                    {customer.phone && <span className="text-xs text-slate-500">{telefonKorinishi(customer.phone)}</span>}
+                  </button>
+                ))}
+                {!filteredCustomers.length && <p className="px-3 py-2 text-xs text-slate-500">{t(loading ? "jadval.loading" : "customer.notFound")}</p>}
+              </div>
+              <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => mijozQoshishniOchish("doimiy", customerSearch)}
+                className="flex min-h-9 w-full items-center gap-1.5 border-t border-slate-100 px-3 text-xs font-bold text-gold-700 hover:bg-gold-50">
+                <Plus size={14} aria-hidden />{t("customer.addCustomer")}
+              </button>
             </div>
           )}
-          {cart.length > 0 && (
-            <p className="border-t border-gold-100 px-3 py-2 text-center text-[11px] font-semibold text-slate-400" data-savatcha-tezkor>
-              {t("keyboard.hint")}
+          {mijozTuri === "doimiy" && selectedCustomerId && tanlanganMijozQarzi?.id === selectedCustomerId && (
+            <p className="mt-1 text-xs font-semibold text-slate-600">
+              {t("common:obyekt.debt")}: {(["UZS", "USD"] as const).map((currency) =>
+                pulMatni(Number(tanlanganMijozQarzi.data.debtTotals?.[currency] ?? 0), currency, true)
+              ).join(" / ")}
             </p>
           )}
         </div>
-      </section>
 
-      <aside className="flex flex-col rounded-[26px] border-2 border-(--yp-chegara) bg-white/86 p-4 shadow-gold-soft sm:p-5 xl:p-6">
-        <div className="mb-5 grid grid-cols-2 rounded-2xl bg-gold-100 p-1">
-          {(
-            [
-              ["donalik", t("customerType.donalik")],
-              ["doimiy", t("customerType.doimiy")],
-            ] as const
-          ).map(([value, label]) => (
-            <button
-              key={value}
-              onClick={() => setMijozTuri(value as CustomerType)}
-              className={[
-                "h-10 rounded-xl text-xs font-bold transition sm:text-sm",
-                mijozTuri === value
-                  ? "theme-primary-gradient bg-linear-to-br from-gold-300 to-gold-600 text-white shadow-gold-soft"
-                  : "text-[#64748B] hover:bg-white/70 hover:text-gold-600",
-              ].join(" ")}
-            >
-              {label}
-            </button>
-          ))}
+        <div className="relative min-w-0">
+          {mijozTuri === "doimiy" && selectedCustomerId && (posFaolObyektlar.length > 0 || posObyektlari?.xato || posObyektlari?.yuklanmoqda) ? (
+              <ObyektTanlovi
+                key={selectedCustomerId}
+                customerId={selectedCustomerId}
+                obyektlar={posFaolObyektlar}
+                value={posObyektId}
+                onChange={(id) => { setPosObyektXatosi(""); setPosObyektTanlovi(id); }}
+                majburiy={posFaolObyektlar.length > 0}
+                xato={posObyektXatosi}
+                yuklanmoqda={posObyektlari?.yuklanmoqda}
+                yuklashXatosi={posObyektlari?.xato}
+                onQaytaYuklash={posObyektlari?.qaytaYuklash}
+                onQoshildi={(yangi) => { setPosObyektXatosi(""); setPosObyektTanlovi(yangi.id); posObyektlari?.qaytaYuklash(); }}
+                yorliqKlassi={suzuvchiYorliq}
+                buttonClassName="h-9 rounded border border-slate-300 bg-white px-3 text-[13px] shadow-none hover:shadow-none focus:border-gold-500"
+                dropdownClassName=""
+              />
+          ) : (
+            <>
+              <label htmlFor="pos-obyekt" className={suzuvchiYorliq}>{t("common:obyekt.label")}</label>
+              <input id="pos-obyekt" disabled placeholder={t(selectedCustomerId && mijozTuri === "doimiy" ? "saleDetails.noObjects" : "saleDetails.chooseCustomer")}
+                className="h-9 w-full min-w-0 rounded border border-slate-300 bg-slate-50 px-3 text-[13px] placeholder:text-slate-400" />
+            </>
+          )}
         </div>
 
-        {mijozTuri === "donalik" ? (
-          <>
-            <div className="mb-5">
-              <div className="mb-2 flex items-center justify-between">
-                <p className="text-sm font-bold text-[#0F172A]">{t("customer.label")}</p>
-              </div>
+        <div className="relative min-w-0">
+          <p className={suzuvchiYorliq}>{t("saleDetails.employee")}</p>
+          <SavdoSelect
+            value={responsibleId ?? ""}
+            onChange={setTanlanganXodimId}
+            placeholder={t("saleDetails.selectEmployee")}
+            options={xodimlar.map((item) => ({ value: item.id, label: item.fullName || item.name || item.username || item.id }))}
+            buttonClassName="h-9 rounded border-slate-300 px-3 text-[13px] shadow-none hover:shadow-none focus:border-gold-500"
+            disabled={!xodimlar.length}
+            qidirish
+            portal
+          />
+        </div>
 
-              <div className="relative">
+        {mijozTuri === "donalik" && donalikMalumotOchiq && (
+            <div className="min-w-0 sm:col-span-2">
+              <div className="relative grid gap-2 sm:grid-cols-2">
+              <div className="min-w-0 max-sm:relative">
               <input
                 ref={donalikNomRef}
                 value={customerName}
@@ -1193,10 +1271,10 @@ export default function BoshSahifa() {
                 aria-controls="donalik-mijoz-takliflari"
                 aria-autocomplete="list"
                 placeholder={t("customer.namePlaceholder")}
-                className="h-10 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm shadow-[inset_0_1px_2px_rgba(15,23,42,.04)] outline-none transition placeholder:text-slate-400 hover:border-gray-300 focus:border-gold-400 focus:ring-2 focus:ring-gold-200"
+                className={ixchamMaydon}
               />
               {nomTaklifiKorinadi && (
-                <div className="absolute left-0 right-0 top-full z-30 mt-1 flex max-h-72 flex-col overflow-hidden rounded-xl border border-gold-200 bg-white shadow-[0_18px_44px_rgba(15,23,42,.16)]">
+                <div className="absolute left-0 right-0 top-full z-30 mt-1 flex max-h-72 flex-col overflow-hidden rounded border border-gold-200 bg-white shadow-[0_18px_44px_rgba(15,23,42,.16)]">
                   <div id="donalik-mijoz-takliflari" role="listbox" aria-label={t("customer.regularCustomers")} className="overflow-y-auto p-1">
                     {nomTakliflari.length === 0 ? (
                       <p className="px-3 py-2.5 text-xs font-semibold text-gray-400">{t("customer.notFound")}</p>
@@ -1245,13 +1323,348 @@ export default function BoshSahifa() {
                 autoComplete="off"
                 placeholder={t("customer.phonePlaceholder")}
                 aria-label={t("customer.phonePlaceholder")}
-                className="mt-2 h-10 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm shadow-[inset_0_1px_2px_rgba(15,23,42,.04)] outline-none transition placeholder:text-slate-400 hover:border-gray-300 focus:border-gold-400 focus:ring-2 focus:ring-gold-200"
+                className={ixchamMaydon}
               />
+              </div>
             </div>
+        )}
+      </section>
 
-            <div className="mb-5">
+      <div className="grid min-w-0 gap-2.5 @min-[680px]/pos:grid-cols-[minmax(235px,0.85fr)_minmax(0,1.75fr)] @min-[1100px]/pos:grid-cols-[minmax(270px,0.9fr)_minmax(0,2fr)]">
+            <MahsulotQoshishFormasi
+              omborlar={omborlar}
+              warehouseId={warehouseId}
+              onWarehouseChange={setWarehouseId}
+              formatSumma={formatSumma}
+              qoldiqYangilash={qoldiqYangilash}
+              narxTuriTanlovi={narxTuriTanlovi}
+            />
+            <section ref={savatKartasiRef} aria-labelledby="pos-cart-title" className="flex min-h-80 min-w-0 flex-col rounded-md border border-(--yp-chegara) bg-white shadow-sm">
+              <h2 id="pos-cart-title" className="sr-only">{t("cart.title")}</h2>
+        <div className="@container/cart flex min-h-0 min-w-0 grow flex-col">
+          <div className="flex items-center gap-2 px-3 pb-2.5 pt-3">
+            <label className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded border border-slate-300 bg-white px-3 text-slate-500 transition hover:border-slate-400 focus-within:border-gold-500 focus-within:ring-2 focus-within:ring-gold-100">
+              <Search size={16} className="shrink-0" aria-hidden />
+              <input type="search" value={savatQidiruvi}
+                aria-label={t("cart.search")}
+                placeholder={t("cart.search")}
+                onChange={(event) => { setSavatQidiruvi(event.target.value); setFaolSavatQatori(null); }}
+                className="h-8 min-w-0 flex-1 bg-transparent text-[13px] text-slate-800 outline-none placeholder:text-slate-400" />
+            </label>
+            <span className="shrink-0 rounded bg-slate-100 px-2 py-1 text-[11px] font-semibold tabular-nums text-slate-600">
+              {t("customer.postponeConfirm.items", { count: cart.length })}
+            </span>
+          </div>
+          {cart.length === 0 ? (
+            <div className="flex min-h-56 flex-1 items-center justify-center p-5 text-center">
+              <div className="flex flex-col items-center">
+                <span className="mb-3 grid size-14 place-items-center rounded-2xl bg-slate-100 text-slate-500">
+                  <ShoppingCart size={25} aria-hidden />
+                </span>
+                <p className="font-bold text-slate-900">
+                  {t("cart.emptyTitle")}
+                </p>
+                <p className="mt-1 max-w-64 text-sm leading-relaxed text-slate-500">
+                  {t("cart.emptyAddHint")}
+                </p>
+              </div>
+            </div>
+          ) : savatQatorlari.length === 0 ? (
+            <p className="p-5 text-center text-sm text-slate-500">{t("cart.searchEmpty")}</p>
+          ) : (
+            <div
+              ref={savatRef}
+              role="list"
+              aria-label={t("cart.title")}
+              tabIndex={-1}
+              data-savatcha-royxati
+              onKeyDown={savatKlavishi}
+              onBlur={() => {
+                // Qator maydonidan (miqdor/narx) Enter bilan chiqilganda fokus bir lahzaga tashqarida bo'ladi va darhol ro'yxatga
+                // qaytadi — tanlov faqat fokus haqiqatan savatchadan ketganda tozalanadi.
+                window.setTimeout(() => {
+                  if (!savatRef.current?.contains(document.activeElement)) setFaolSavatQatori(null);
+                }, 0);
+              }}
+              className="max-h-[min(52dvh,30rem)] flex-1 divide-y divide-slate-100 overflow-auto px-3 outline-none @min-[600px]/cart:px-0 @min-[600px]/cart:[scrollbar-width:thin]"
+            >
+              <div
+                aria-hidden="true"
+                data-pos-jadval-sarlavhasi
+                className={`sticky top-0 z-10 hidden items-center gap-2 border-y border-slate-200 bg-slate-50 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-600 @min-[600px]/cart:grid ${posSavatUstunlari}`}
+              >
+                <span>№</span>
+                <span>{t("jadval.product")}</span>
+                <span className="text-center">{t("cart.quantity")}</span>
+                <span>{t("cart.unit")}</span>
+                <span className="text-right">{t("cart.salePriceLabel")}</span>
+                <span className="text-right">{t("cart.lineTotal")}</span>
+                <span />
+              </div>
+              {savatQatorlari.map(({ item, indeks: index }) => (
+                <article
+                  key={item.id}
+                  role="listitem"
+                  data-savat-qator={index}
+                  aria-current={faolIndeks === index ? "true" : undefined}
+                  onMouseDown={() => { if (faolIndeks !== null) setFaolSavatQatori(index); }}
+                  className={[
+                    `min-w-0 px-1 py-3 transition-colors @min-[600px]/cart:grid @min-[600px]/cart:items-center @min-[600px]/cart:gap-2 @min-[600px]/cart:px-3.5 @min-[600px]/cart:py-2 ${posSavatUstunlari}`,
+                    // Klaviatura bilan tanlangan qator aniq ko'rinadi: ko'k ramka va fon.
+                    faolIndeks === index
+                      ? "rounded-lg bg-blue-50 ring-1 ring-inset ring-blue-300"
+                      : "hover:bg-slate-50/70 focus-within:bg-slate-50/70",
+                  ].join(" ")}
+                >
+                  <span className="hidden text-xs font-semibold tabular-nums text-slate-500 @min-[600px]/cart:col-start-1 @min-[600px]/cart:row-start-1 @min-[600px]/cart:block">{index + 1}</span>
+                  <div className="mb-2.5 flex min-w-0 items-start justify-between gap-3 @min-[600px]/cart:contents">
+                    <div className="min-w-0 flex-1 @min-[600px]/cart:col-start-2 @min-[600px]/cart:row-start-1">
+                      {/* Nom bosilsa mahsulotni tahrirlash oynasi ochiladi. Qalam belgisi doim ko'rinadi (kursor kelishini kutmaydi),
+                          tooltip va tagiga chiziq yo'q. */}
+                      <button
+                        type="button"
+                        onClick={() => setTahrirQatori(item)}
+                        aria-label={t(mahsulotTahrirRuxsati ? "productEdit.edit" : "productEdit.view", { name: item.nom })}
+                        className="-mx-1 inline-flex max-w-full items-start gap-1.5 rounded-md px-1 text-left text-[14px] font-semibold leading-5 text-[#0F172A] transition-colors hover:text-gold-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300 @min-[600px]/cart:text-[13px]"
+                      >
+                        <span className="break-words">{item.nom}</span>
+                        <Pencil size={14} aria-hidden className="mt-[5px] shrink-0 text-gold-600" />
+                      </button>
+                      <button
+                        type="button"
+                        data-narx-havolasi
+                        aria-expanded={narxOchiqQator === item.id}
+                        aria-controls={`pos-narx-${item.id}`}
+                        onClick={() => setNarxOchiqQator((joriy) => (joriy === item.id ? null : item.id))}
+                        className="ml-1 inline-flex items-center gap-0.5 rounded-sm px-0.5 align-top text-[11px] font-semibold leading-5 text-gold-700 underline decoration-dotted underline-offset-2 transition hover:text-gold-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300"
+                      >
+                        <Tag size={11} aria-hidden />{t("cart.priceInfo")}
+                      </button>
+                      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+                        {(item.warehouseName || omborlar.find((ombor) => String(ombor.id) === item.warehouseId)) && (
+                          <p className="flex min-w-0 items-center gap-1.5 text-xs text-slate-500">
+                            <Warehouse size={13} className="shrink-0 text-slate-400" aria-hidden />
+                            <span className="break-words">
+                              {t("cart.warehouse")}: {item.warehouseName || mijozNomi(omborlar.find((ombor) => String(ombor.id) === item.warehouseId)!)}
+                            </span>
+                          </p>
+                        )}
+                        {joriyKirimNarxlari && (
+                          <p className="text-xs text-slate-500" data-oxirgi-kirim>
+                            {t("cart.lastPurchaseShort")}:{" "}
+                            <span className="font-semibold tabular-nums text-slate-700">
+                              {joriyKirimNarxlari.get(item.modificationId)
+                                ? kirimNarxiMatni(joriyKirimNarxlari.get(item.modificationId)!.price, joriyKirimNarxlari.get(item.modificationId)!.currency)
+                                : kirimYuklandi ? "—" : "…"}
+                            </span>
+                          </p>
+                        )}
+                        {!yagonaValyuta && dollarNarxi(item, savatchaNarxTuri(item, narxTuri)) && (
+                          <p className="text-xs">
+                            <span className="rounded-md bg-gold-50 px-1.5 py-0.5 font-semibold tabular-nums text-gold-600">
+                              ${dollarNarxi(item, savatchaNarxTuri(item, narxTuri))?.narx.toLocaleString("uz-UZ", { maximumFractionDigits: 2 })}
+                            </span>
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => removeFromCart(item.id)}
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white/80 text-slate-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 @min-[600px]/cart:col-start-7 @min-[600px]/cart:row-start-1 @min-[600px]/cart:size-8"
+                      aria-label={`${t("cart.removeAria")}: ${item.nom}`}
+                      title={t("cart.removeAria")}
+                    >
+                      <Trash2 size={16} aria-hidden />
+                    </button>
+                  </div>
+
+                  <div className="grid min-w-0 grid-cols-2 items-start gap-2.5 @min-[465px]/cart:grid-cols-[minmax(64px,0.75fr)_minmax(100px,1.15fr)_minmax(110px,1fr)_minmax(0,1.2fr)] @min-[600px]/cart:contents">
+                    <label className="flex min-w-0 flex-col gap-1.5 text-xs font-medium text-slate-500 @min-[600px]/cart:col-start-4 @min-[600px]/cart:row-start-1">
+                      <span className="@min-[600px]/cart:sr-only">{t("cart.unit")}</span>
+                      {item.baza && sotuvBirliklari(item.birliklar).length > 0 ? (
+                        <AppSelect
+                          aria-label={t("cart.unitLabel", { name: item.nom })}
+                          value={item.birlikId ?? ""}
+                          onChange={(event) => setBirlik(item.id, event.target.value)}
+                          dropdownMinWidth={160}
+                          dropdownBoundaryRef={savatKartasiRef}
+                          className="h-10 w-full min-w-0 rounded-lg text-sm font-semibold text-slate-700 [&>button]:border-gold-200 [&>button]:px-3 @min-[600px]/cart:h-8 @min-[600px]/cart:text-xs @min-[600px]/cart:[&>button]:px-2"
+                        >
+                          {sotuvBirliklari(item.birliklar).map((birlik) => (
+                            <option key={birlik.unitId} value={birlik.asosiy ? "" : birlik.unitId}>{birlik.qisqa || birlik.nomi}</option>
+                          ))}
+                        </AppSelect>
+                      ) : (
+                        <span className="flex h-10 items-center rounded-md bg-slate-50 px-3 text-sm font-semibold text-slate-600 @min-[600px]/cart:h-8 @min-[600px]/cart:px-2 @min-[600px]/cart:text-xs">{t("cart.piece")}</span>
+                      )}
+                    </label>
+                    <div data-savat-narx className="min-w-0 @min-[600px]/cart:col-start-5 @min-[600px]/cart:row-start-1">
+                    <SotuvNarxiMaydoni
+                      item={item}
+                      onChange={(narx) => setSotuvNarxi(item.id, narx)}
+                      formatSumma={formatSumma}
+                      ixcham
+                    />
+                    </div>
+                    <div className="min-w-0 @min-[600px]/cart:col-start-3 @min-[600px]/cart:row-start-1">
+                      <p className="mb-1.5 text-xs font-medium text-slate-500 @min-[600px]/cart:sr-only">{t("cart.quantity")}</p>
+                      <div data-savat-miqdor className="flex h-10 items-center justify-between rounded-md border border-gold-100 bg-white px-1 transition focus-within:border-gold-400 focus-within:ring-2 focus-within:ring-gold-100 @min-[600px]/cart:h-8 @min-[600px]/cart:[&>button]:size-6">
+                        <button
+                          type="button"
+                          aria-label={t("cart.decreaseQuantity", { name: item.nom })}
+                          onClick={() => updateQuantity(item.id, item.soni - 1)}
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-slate-500 transition hover:bg-gold-50 hover:text-gold-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300"
+                        >
+                          <Minus size={14} />
+                        </button>
+                        <SavatchaMiqdoriMaydoni
+                          soni={item.soni}
+                          qoldiq={item.qoldiq}
+                          label={t("cart.quantityLabel", { name: item.nom })}
+                          onChange={(soni) => updateQuantity(item.id, soni)}
+                          className="h-8 w-full min-w-0 flex-1 rounded-md bg-transparent px-0.5 text-center text-sm font-semibold tabular-nums text-slate-900 outline-none disabled:opacity-40 @min-[600px]/cart:text-xs"
+                        />
+                        <button
+                          type="button"
+                          aria-label={t("cart.increaseQuantity", { name: item.nom })}
+                          disabled={!canSellNegative && item.soni >= item.qoldiq}
+                          onClick={() => updateQuantity(item.id, item.soni + 1)}
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-slate-500 transition hover:bg-gold-50 hover:text-gold-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300 disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          <Plus size={14} />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="min-w-0 text-right @min-[600px]/cart:col-start-6 @min-[600px]/cart:row-start-1">
+                      <p className="mb-1.5 text-xs font-medium text-slate-500 @min-[600px]/cart:sr-only">{t("cart.lineTotal")}</p>
+                      <p className="flex min-h-10 items-center justify-end rounded-md border border-gold-200 bg-white/90 px-2.5 py-2 text-sm font-bold tabular-nums text-gold-600 [overflow-wrap:anywhere] @min-[600px]/cart:min-h-8 @min-[600px]/cart:border-transparent @min-[600px]/cart:py-0 @min-[600px]/cart:text-[13px]">
+                        {formatSumma(savatchaSotuvNarxi(item) * item.soni)}
+                      </p>
+                    </div>
+                  </div>
+                  {narxOchiqQator === item.id && (() => {
+                    const kirim = joriyKirimNarxlari?.get(item.modificationId);
+                    const birlikNomi = sotuvBirliklari(item.birliklar)[0]?.qisqa || sotuvBirliklari(item.birliklar)[0]?.nomi || t("cart.piece");
+                    return (
+                      <div
+                        id={`pos-narx-${item.id}`}
+                        role="region"
+                        aria-label={t("cart.priceInfoTitle", { name: item.nom })}
+                        onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); setNarxOchiqQator(null); } }}
+                        className="mt-2 grid gap-x-4 gap-y-1 rounded border border-slate-200 bg-slate-50 px-3 py-2 text-xs @min-[420px]/cart:grid-cols-2 @min-[600px]/cart:col-span-full @min-[600px]/cart:row-start-2 @min-[600px]/cart:mt-0.5 @min-[800px]/cart:grid-cols-3"
+                      >
+                        <NarxQatori nom={t("customer.retailPrice")} qiymat={formatSumma(item.chakanaNarx)} />
+                        <NarxQatori nom={t("customer.wholesalePrice")} qiymat={item.ulgurjiNarx > 0 ? formatSumma(item.ulgurjiNarx) : "—"} />
+                        <NarxQatori nom={t("cart.salePriceLabel")} qiymat={formatSumma(savatchaSotuvNarxi(item))} ajratilgan />
+                        {joriyKirimNarxlari && (
+                          kirim ? (
+                            <>
+                              <NarxQatori nom={t("cart.lastPurchase")} qiymat={`${kirimNarxiMatni(kirim.price, kirim.currency)} / ${birlikNomi}`} ajratilgan />
+                              {kirim.unit && (
+                                <NarxQatori nom={kirim.unit.name} qiymat={`${kirimNarxiMatni(kirim.unit.price, kirim.currency)} (${Number(kirim.unit.factor).toLocaleString("uz-UZ", { maximumFractionDigits: 6 })} ${birlikNomi})`} />
+                              )}
+                              <NarxQatori nom={t("cart.purchaseDate")} qiymat={kirim.date ? new Date(kirim.date).toLocaleDateString("uz-UZ") : "—"} />
+                              <NarxQatori nom={t("cart.supplier")} qiymat={kirim.supplier?.name || "—"} />
+                              <NarxQatori nom={t("cart.purchaseDoc")} qiymat={kirim.docNumber || "—"} />
+                            </>
+                          ) : (
+                            <NarxQatori nom={t("cart.lastPurchase")} qiymat={kirimYuklandi ? t("cart.lastPurchaseNone") : "…"} />
+                          )
+                        )}
+                      </div>
+                    );
+                  })()}
+                </article>
+              ))}
+            </div>
+          )}
+          {cart.length > 0 && (
+            <p className="mt-auto px-3 py-1.5 text-center text-[11px] font-medium text-slate-400" data-savatcha-tezkor>
+              {t("keyboard.hint")}
+            </p>
+          )}
+        </div>
+              <footer className="mt-auto flex flex-wrap items-baseline justify-end gap-x-2.5 gap-y-1 rounded-b-md border-t border-slate-200 px-4 py-2.5">
+                <span className="text-sm font-semibold text-slate-700">{t("jadval.summary.total")}:</span>
+                <strong className="min-w-0 text-right text-lg font-bold tabular-nums text-slate-950 [overflow-wrap:anywhere]">{formatSumma(sotuvNarxlaridaJami)}</strong>
+              </footer>
+            </section>
+
+      </div>
+
+      <footer aria-label={t("saleDetails.checkout")} className="@container/checkout mt-2.5 min-w-0 rounded-md border border-(--yp-chegara) bg-white p-2.5 shadow-sm">
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="relative min-w-[min(210px,100%)] flex-1">
+            <Paperclip size={14} className="pointer-events-none absolute left-2.5 top-[11px] text-slate-400" aria-hidden />
+            <textarea
+              value={note}
+              rows={1}
+              aria-label={t("customer.addNote")}
+              onChange={(event) => setNote(event.target.value)}
+              placeholder={t("customer.notePlaceholder")}
+              className="block min-h-9 w-full resize-y rounded border border-slate-300 bg-white px-3 py-[7px] text-[13px] leading-5 !pl-8 outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-gold-500 focus:ring-2 focus:ring-gold-100"
+            />
+          </label>
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5">
+            {mijozTuri === "donalik" && (
+              <button
+                type="button"
+                onClick={() => (cart.length > 0 ? setKechiktirishOchiq(true) : clearCart())}
+                aria-label={t("customer.postpone")}
+                title={t("customer.postpone")}
+                className="grid size-9 shrink-0 place-items-center rounded border border-red-300 bg-white text-red-600 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-200"
+              >
+                <Trash2 size={15} aria-hidden />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => void handleNextCustomer("qoralama")}
+              disabled={saving || loading || !cart.length || (mijozTuri === "doimiy" && !selectedCustomerId)}
+              className="inline-flex h-9 items-center gap-1.5 rounded bg-amber-500 px-3 text-xs font-bold text-white shadow-sm transition hover:bg-amber-600 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Save size={14} aria-hidden />
+              {t("saleDetails.saveDraft")}
+            </button>
+            {mijozTuri === "donalik" ? (
+                <button
+                  type="button"
+                  onClick={handlePay}
+                  disabled={saving || loading || !cart.length}
+                  className="inline-flex h-9 items-center gap-1.5 rounded bg-emerald-600 px-4 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <Banknote size={16} aria-hidden />{t("customer.pay")}
+                </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => void handleNextCustomer("ombordanChiqarish")}
+                  disabled={saving || loading || !cart.length || !selectedCustomerId}
+                  className="inline-flex h-9 items-center gap-1.5 rounded bg-yellow-300 px-3 text-xs font-bold text-slate-900 shadow-sm transition hover:bg-yellow-400 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <Truck size={15} aria-hidden />{t("doimiySotuv.releaseStock")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleNextCustomer("tolov")}
+                  disabled={saving || loading || !cart.length || !selectedCustomerId}
+                  className="inline-flex h-9 items-center gap-1.5 rounded bg-emerald-600 px-4 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <Banknote size={16} aria-hidden />{t("doimiySotuv.acceptPayment")}
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+        {mijozTuri === "donalik" && (
+          <div className="mt-2.5 grid min-w-0 items-start gap-3 border-t border-slate-200 pt-2.5 @min-[800px]/checkout:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(210px,0.85fr)]">
+            <div className="min-w-0">
+            <div className="mb-2.5">
               <div className="mb-2 flex items-center justify-between gap-2">
-                <p className="text-sm font-bold text-[#0F172A]">{t("customer.discountLabel")}</p>
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{t("customer.discountLabel")}</p>
               </div>
 
               <div className="grid grid-cols-[minmax(0,1fr)_84px] gap-2">
@@ -1268,9 +1681,9 @@ export default function BoshSahifa() {
                     }
                   }}
                   placeholder={chegirmaTuri === "foiz" ? t("customer.discountPercentPlaceholder") : t("customer.discountPlaceholder")}
-                  className="h-10 min-w-0 rounded-xl border border-gray-200 bg-white px-3 text-sm shadow-[inset_0_1px_2px_rgba(15,23,42,.04)] outline-none transition placeholder:text-slate-400 hover:border-gray-300 focus:border-gold-400 focus:ring-2 focus:ring-gold-200"
+                  className={ixchamMaydon}
                 />
-                <div role="group" aria-label={t("customer.discountLabel")} className="grid grid-cols-2 rounded-xl bg-gold-100 p-0.5">
+                <div role="group" aria-label={t("customer.discountLabel")} className="grid grid-cols-2 rounded bg-slate-100 p-0.5">
                   {(["sum", "foiz"] as const).map((turi) => (
                     <button
                       key={turi}
@@ -1283,8 +1696,8 @@ export default function BoshSahifa() {
                         setDiscountPercent(0);
                       }}
                       className={[
-                        "rounded-[10px] text-xs font-bold transition",
-                        chegirmaTuri === turi ? "bg-white text-gold-600 shadow-sm" : "text-[#64748B] hover:text-gold-600",
+                        "rounded-sm text-xs font-bold transition",
+                        chegirmaTuri === turi ? "bg-white text-gold-600 shadow-sm ring-1 ring-slate-200" : "text-[#64748B] hover:text-gold-600",
                       ].join(" ")}
                     >
                       {turi === "sum" ? (dollarSavat ? "$" : t("customer.discountModeSum")) : "%"}
@@ -1309,10 +1722,10 @@ export default function BoshSahifa() {
                       setDiscountAmount(0);
                     }}
                     className={[
-                      "h-9 rounded-full text-xs font-bold transition",
+                      "h-7 rounded text-xs font-bold transition",
                       discountPercent === item
-                        ? "theme-primary-gradient bg-linear-to-br from-gold-300 to-gold-600 text-white"
-                        : "bg-gold-100 text-[#64748B] hover:bg-gold-150",
+                        ? "bg-gold-500 text-white"
+                        : "bg-slate-100 text-[#64748B] hover:bg-slate-200",
                     ].join(" ")}
                   >
                     {item}%
@@ -1320,53 +1733,10 @@ export default function BoshSahifa() {
                 ))}
               </div>
             </div>
-
-            <button
-              onClick={() => setNoteOpen((value) => !value)}
-              className="theme-primary-gradient mb-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-linear-to-br from-gold-300 to-gold-600 text-xs font-bold text-white shadow-gold-soft transition hover:-translate-y-0.5 active:translate-y-0"
-            >
-              <Paperclip size={14} />
-              {t("customer.addNote")}
-            </button>
-
-            {noteOpen && (
-              <textarea
-                value={note}
-                onChange={(event) => setNote(event.target.value)}
-                placeholder={t("customer.notePlaceholder")}
-                className="mb-4 h-20 w-full resize-none rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm shadow-[inset_0_1px_2px_rgba(15,23,42,.04)] outline-none transition placeholder:text-slate-400 hover:border-gray-300 focus:border-gold-400 focus:ring-2 focus:ring-gold-200"
-              />
-            )}
-
-            <div className="mb-5 grid grid-cols-2 rounded-xl bg-gold-100 p-1">
-              <button
-                onClick={() => setNarxTuri("chakana")}
-                disabled={!narxRuxsati.chakana}
-                className={[
-                  "rounded-lg py-2.5 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-40",
-                  narxTuri === "chakana"
-                    ? "border border-gold-300 bg-white text-gold-600"
-                    : "text-[#64748B] hover:text-gold-600",
-                ].join(" ")}
-              >
-                {t("customer.retailPrice")}
-              </button>
-              <button
-                onClick={() => setNarxTuri("ulgurji")}
-                disabled={!narxRuxsati.ulgurji}
-                className={[
-                  "rounded-lg py-2.5 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-40",
-                  narxTuri === "ulgurji"
-                    ? "border border-gold-300 bg-white text-gold-600"
-                    : "text-[#64748B] hover:text-gold-600",
-                ].join(" ")}
-              >
-                {t("customer.wholesalePrice")}
-              </button>
             </div>
-
-            <p className="mb-2 text-sm font-bold text-[#0F172A]">{t("customer.choosePaymentType")}</p>
-            <div className="mb-5 grid grid-cols-2 gap-2">
+            <div className="min-w-0">
+            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500">{t("customer.choosePaymentType")}</p>
+            <div className="mb-3 grid grid-cols-2 gap-1.5 @min-[260px]/checkout:grid-cols-6 @min-[260px]/checkout:[&>button:nth-last-child(-n+2)]:col-span-3">
               {paymentTypes.map((item) => (
                 <button
                   key={item.label}
@@ -1376,15 +1746,15 @@ export default function BoshSahifa() {
                   // Tanlangan tur o'z rangida (TOLOV_TURI_RANGLARI): naqd — yashil, Payme/Click — ko'k, bank — siyohrang.
                   style={paymentType === item.label ? { background: tolovRangi(item.apiTuri).fon, borderColor: tolovRangi(item.apiTuri).chegara, color: tolovRangi(item.apiTuri).matn } : undefined}
                   className={[
-                    "flex h-11 items-center justify-center rounded-xl border bg-white text-sm font-bold transition",
+                    "flex min-h-8 min-w-0 items-center justify-center gap-1.5 rounded border bg-white px-1 py-1 text-xs font-bold transition last:col-span-full @min-[260px]/checkout:col-span-2",
                     paymentType === item.label
                       ? "shadow-gold-soft ring-2 ring-current/20"
-                      : "border-gray-200 text-gray-700 hover:border-gold-200",
+                      : "border-slate-300 text-gray-700 hover:border-gold-300",
                   ].join(" ")}
                 >
                   <WalletCards
                     size={15}
-                    className="mr-2"
+                    className="shrink-0"
                     data-tolov-ikonka=""
                     style={tolovIkonkaUslubi(tolovRangi(item.apiTuri))}
                   />
@@ -1392,8 +1762,8 @@ export default function BoshSahifa() {
                 </button>
               ))}
             </div>
-
-            <div className="mt-auto rounded-xl border border-gray-200 bg-slate-50 p-3">
+            </div>
+            <div className="mt-auto rounded border border-slate-200 bg-slate-50 p-2.5">
               <div className="mb-2 flex justify-between text-xs text-[#64748B]">
                 <span>{t("customer.subtotal")}</span>
                 <span>{formatSumma(total)}</span>
@@ -1420,179 +1790,15 @@ export default function BoshSahifa() {
                 </div>
               )}
 
-              <div className="mb-3 flex justify-between text-sm font-black text-[#0F172A]">
+              <div className="flex justify-between text-sm font-black text-[#0F172A]">
                 <span>{t("customer.total")}</span>
                 <span className="text-gold-600">{formatSumma(payableTotal)}</span>
               </div>
 
-              <button
-                onClick={handlePay}
-                disabled={saving || loading || cart.length === 0}
-                className="theme-primary-gradient flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-linear-to-br from-gold-300 to-gold-600 text-xs font-bold text-white shadow-gold-soft transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:translate-y-0 disabled:bg-gray-300 disabled:shadow-none"
-              >
-                {saving && <LoaderCircle size={15} className="animate-spin" />}
-                {t("customer.pay")}
-              </button>
-
-              <button
-                onClick={() => (cart.length > 0 ? setKechiktirishOchiq(true) : clearCart())}
-                className="mt-2 h-10 w-full rounded-xl border border-gray-200 bg-white text-xs font-bold text-[#475569] shadow-sm transition hover:border-gold-300 hover:text-gold-600"
-              >
-                {t("customer.postpone")}
-              </button>
             </div>
-          </>
-        ) : (
-          <>
-            <div className="mb-4">
-              <p className="mb-2 text-sm font-bold text-gray-700">{t("customer.regularCustomers")}</p>
-              <div className="flex h-10 items-center gap-2 rounded-lg bg-white px-3 ring-1 ring-gray-100">
-                <input
-                  ref={customerSearchRef}
-                  value={customerSearch}
-                  onChange={(event) => setCustomerSearch(event.target.value)}
-                  placeholder={t("customer.searchPlaceholder")}
-                  className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-gray-400"
-                />
-                <Search size={17} className="text-gray-300" />
-              </div>
-              {/* "+ Mijoz qo'shish" doim ko'rinadi (hech narsa yozilmagan bo'lsa ham); oyna qidiruvdagi matn bilan to'ladi. "Mijoz topilmadi"
-                  holatida tugma ro'yxat o'rnidagi blokda turadi (ikki marta chiqmasin). */}
-              {!(customerSearch.trim() && filteredCustomers.length === 0 && !loading) && (
-              <button
-                type="button"
-                onClick={() => mijozQoshishniOchish("doimiy", customerSearch)}
-                className="mt-2 inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-dashed border-gold-300 bg-gold-50/60 text-xs font-bold text-gold-600 transition hover:bg-gold-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300"
-              >
-                <Plus size={15} />
-                {t("customer.addCustomer")}
-              </button>
-              )}
-            </div>
-
-            <div className="mb-5 max-h-[420px] space-y-3 overflow-auto pr-1">
-              {filteredCustomers.map((customer) => {
-                const isActive = selectedCustomerId === String(customer.id);
-
-                return (
-                  <button
-                    key={customer.id}
-                    onClick={() => {
-                      if (selectedCustomerId !== String(customer.id)) setPosObyektTanlovi("");
-                      setPosObyektXatosi("");
-                      setSelectedCustomerId(String(customer.id));
-                    }}
-                    className={[
-                      "w-full rounded-2xl border bg-white p-4 text-left transition hover:bg-gold-50",
-                      isActive
-                        ? "border-gold-500 bg-gold-50 shadow-sm shadow-gold-100"
-                        : "border-gray-100",
-                    ].join(" ")}
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-bold text-gray-900">
-                          {mijozNomi(customer)}
-                          {customer.outletStatus === "PENDING" && <span className="ml-2"><OutletPendingBadge status={customer.outletStatus} /></span>}
-                        </p>
-                        <p className="mt-1 text-xs font-medium text-gray-500">
-                          {customer.phone || t("customer.noPhone")}
-                        </p>
-                        {isActive && tanlanganMijozQarzi?.id === selectedCustomerId && (
-                          <p className="mt-1 text-xs font-bold text-red-600">
-                            {t("common:obyekt.debt")}: {(["UZS", "USD"] as const).map((currency) =>
-                              pulMatni(Number(tanlanganMijozQarzi.data.debtTotals?.[currency] ?? 0), currency, true)
-                            ).join(" · ")}
-                          </p>
-                        )}
-                      </div>
-
-                      <span className="shrink-0 rounded-full bg-green-50 px-2.5 py-1 text-[11px] font-bold text-green-600">
-                        {t("customer.customerBadge")}
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
-
-              {filteredCustomers.length === 0 && (
-                <div className="flex min-h-[140px] flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-gray-200 bg-slate-50/60 px-4 py-5 text-center">
-                  <p className="max-w-[240px] text-sm leading-5 text-gray-400">
-                    {customerSearch.trim() ? t("customer.notFound") : t("customer.searchHint")}
-                  </p>
-                  {customerSearch.trim() && !loading && (
-                    <button
-                      type="button"
-                      onClick={() => mijozQoshishniOchish("doimiy", customerSearch)}
-                      className="inline-flex h-10 w-full max-w-[220px] shrink-0 items-center justify-center gap-2 rounded-xl bg-gold-500 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-gold-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300 focus-visible:ring-offset-2"
-                    >
-                      <Plus size={16} />
-                      {t("customer.addCustomer")}
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {selectedCustomerId && (posFaolObyektlar.length > 0 || posObyektlari?.xato) && (
-              <ObyektTanlovi
-                key={selectedCustomerId}
-                className="mb-5"
-                customerId={selectedCustomerId}
-                obyektlar={posFaolObyektlar}
-                value={posObyektId}
-                onChange={(id) => { setPosObyektXatosi(""); setPosObyektTanlovi(id); }}
-                majburiy
-                xato={posObyektXatosi}
-                yuklanmoqda={posObyektlari?.yuklanmoqda}
-                yuklashXatosi={posObyektlari?.xato}
-                onQaytaYuklash={posObyektlari?.qaytaYuklash}
-                onQoshildi={(yangi) => { setPosObyektXatosi(""); setPosObyektTanlovi(yangi.id); posObyektlari?.qaytaYuklash(); }}
-                yorliqKlassi="text-sm font-bold text-gray-700"
-                buttonClassName="h-11 rounded-lg border border-gray-200 bg-white px-3 text-sm shadow-none hover:shadow-none focus:border-gold-500"
-              />
-            )}
-
-            <div className="mb-5 grid grid-cols-2 rounded-lg bg-gray-100 p-1">
-              <button
-                onClick={() => setNarxTuri("chakana")}
-                disabled={!narxRuxsati.chakana}
-                className={[
-                  "rounded-md py-2.5 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-40",
-                  narxTuri === "chakana"
-                    ? "border border-gold-300 bg-white text-gold-600"
-                    : "text-gray-500 hover:text-gold-600",
-                ].join(" ")}
-              >
-                {t("customer.retailPrice")}
-              </button>
-              <button
-                onClick={() => setNarxTuri("ulgurji")}
-                disabled={!narxRuxsati.ulgurji}
-                className={[
-                  "rounded-md py-2.5 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-40",
-                  narxTuri === "ulgurji"
-                    ? "border border-gold-300 bg-white text-gold-600"
-                    : "text-gray-500 hover:text-gold-600",
-                ].join(" ")}
-              >
-                {t("customer.wholesalePrice")}
-              </button>
-            </div>
-
-            <div className="mt-auto grid gap-2">
-              <button type="button" onClick={() => void handleNextCustomer("tolov")} disabled={saving || loading || cart.length === 0 || !selectedCustomerId}
-                className="flex min-h-11 items-center justify-center gap-2 rounded-lg bg-gold-500 px-3 text-sm font-bold text-white transition hover:bg-gold-600 disabled:cursor-not-allowed disabled:bg-gray-300">
-                <WalletCards size={16} aria-hidden />{t("doimiySotuv.acceptPayment")}
-              </button>
-              <button type="button" onClick={() => void handleNextCustomer("ombordanChiqarish")} disabled={saving || loading || cart.length === 0 || !selectedCustomerId}
-                className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-gold-200 bg-white px-3 text-sm font-bold text-gold-700 transition hover:bg-gold-50 disabled:cursor-not-allowed disabled:opacity-50">
-                <Warehouse size={16} aria-hidden />{t("doimiySotuv.releaseStock")}
-              </button>
-            </div>
-          </>
+          </div>
         )}
-      </aside>
+      </footer>
 
       {mijozQoshishOchiq && (
         <XaridorModal
@@ -1610,11 +1816,11 @@ export default function BoshSahifa() {
           <section role="dialog" aria-modal="true" aria-label={t("doimiySotuv.creating")} aria-busy="true" className="flex min-h-64 w-full max-w-lg flex-col items-center justify-center gap-4 rounded-3xl bg-white px-8 py-10 text-center shadow-2xl">
             <LoaderCircle size={36} className="animate-spin text-gold-500" />
             <p className="text-lg font-bold text-slate-900">{t("doimiySotuv.creating")}</p>
-            <p className="text-sm text-slate-500">{t("doimiySotuv.creatingHint")}</p>
+            {doimiySotuvAmali !== "qoralama" && <p className="text-sm text-slate-500">{t("doimiySotuv.creatingHint")}</p>}
           </section>
         </AppModal>
       )}
-      {doimiySotuvOchiq && !saving && tanlanganSotuv && (
+      {doimiySotuvOchiq && !saving && tanlanganSotuv && doimiySotuvAmali !== "qoralama" && (
         <SotuvTafsilotlariModal
           // Navbatdagi keyingi qoralama ochilganda oyna qaytadan yaratiladi: tanlangan amal (to'lov/chiqarish) yana avtomatik ochiladi.
           key={tanlanganSotuv.id}
@@ -1627,8 +1833,10 @@ export default function BoshSahifa() {
           onYopish={doimiySotuvniYopish}
           onYangilash={sotuvniYangilash}
           onTolovQoshish={sotuvgaTolovQoshish}
+          onOmbordanChiqarildi={ombordanChiqarildi}
           onTasdiqlash={async (sotuvId) => {
             if (await sotuvniTasdiqlash(sotuvId)) {
+              setQoldiqYangilash((n) => n + 1);
               doimiySotuvniYopish();
               setMessage({ type: "success", text: t("doimiySotuv.confirmed") });
             }
@@ -1763,6 +1971,15 @@ export default function BoshSahifa() {
         </AppModal>
       )}
     </div>
+  );
+}
+
+function NarxQatori({ nom, qiymat, ajratilgan = false }: { nom: string; qiymat: string; ajratilgan?: boolean }) {
+  return (
+    <p className="flex min-w-0 items-baseline justify-between gap-2">
+      <span className="shrink-0 text-slate-500">{nom}</span>
+      <span className={`min-w-0 text-right tabular-nums [overflow-wrap:anywhere] ${ajratilgan ? "font-bold text-slate-900" : "font-semibold text-slate-700"}`}>{qiymat}</span>
+    </p>
   );
 }
 

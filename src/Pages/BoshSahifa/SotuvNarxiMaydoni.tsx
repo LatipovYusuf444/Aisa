@@ -16,6 +16,7 @@ export default function SotuvNarxiMaydoni({
   onChange,
   formatSumma,
   jadval = false,
+  ixcham = false,
   className,
 }: {
   item: CartItem;
@@ -23,6 +24,7 @@ export default function SotuvNarxiMaydoni({
   onChange: (narx: number | undefined) => void;
   formatSumma: (value: number) => string;
   jadval?: boolean;
+  ixcham?: boolean;
   className?: string;
 }) {
   const { t } = useTranslation("bosh_sahifa");
@@ -81,7 +83,7 @@ export default function SotuvNarxiMaydoni({
     <div className="min-w-0 space-y-1.5">
       <div className="relative">
         <label className="flex min-w-0 flex-col gap-1.5 text-xs font-medium text-slate-500">
-          {t("cart.salePriceLabel")}
+          <span className={ixcham ? "@min-[600px]/cart:sr-only" : undefined}>{t("cart.salePriceLabel")}</span>
           <SummaMaydoni
             value={matn}
             onFocus={(event) => {
@@ -94,7 +96,7 @@ export default function SotuvNarxiMaydoni({
               if (!matn || kiritilgan <= 0) setMatn(maydonQiymati(joriy));
             }}
             onChange={ozgardi}
-            className={`h-10 w-full min-w-0 rounded-lg border bg-white pl-2.5 text-right text-sm font-semibold tabular-nums text-[#0F172A] outline-none transition focus:ring-2 ${chegirma > 0 || ustama > 0 ? "pr-9" : "pr-2.5"} ${
+            className={`h-10 w-full min-w-0 rounded-lg border bg-white pl-2.5 text-right text-sm font-semibold tabular-nums text-[#0F172A] outline-none transition focus:ring-2 ${ixcham ? "@min-[600px]/cart:h-8 @min-[600px]/cart:rounded-md @min-[600px]/cart:text-xs" : ""} ${chegirma > 0 || ustama > 0 ? "pr-9" : "pr-2.5"} ${
               ustama > 0
                 ? "border-amber-300 focus:border-amber-400 focus:ring-amber-100"
                 : chegirma > 0
@@ -109,7 +111,7 @@ export default function SotuvNarxiMaydoni({
             onClick={() => onChange(undefined)}
             title={t("cart.resetPrice")}
             aria-label={t("cart.resetPrice")}
-            className="absolute bottom-1.5 right-1 flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition hover:bg-gold-50 hover:text-gold-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300"
+            className={`absolute bottom-1.5 right-1 flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition hover:bg-gold-50 hover:text-gold-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300 ${ixcham ? "@min-[600px]/cart:bottom-0.5" : ""}`}
           >
             <Undo2 size={13} aria-hidden />
           </button>

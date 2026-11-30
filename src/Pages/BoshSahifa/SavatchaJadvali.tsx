@@ -1,6 +1,6 @@
 import { StockQuantity } from "@/Components/common/NegativeStockBadge";
 import { useInventorySettingsStore } from "@/store/inventorySettingsStore";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ClipboardList,
   Image as ImageIcon,
@@ -42,7 +42,7 @@ import {
   type NarxTuri,
 } from "@/store/posStore";
 import { useKassaNarxTurlari } from "@/store/savdoSozlamalariStore";
-import { sotuvBirliklari } from "@/lib/kopBirlik";
+import { asosiyBirlik, birlikdagiMiqdor, birlikTopish, miqdorYaroqlimi, sotuvBirliklari } from "@/lib/kopBirlik";
 import { useYagonaValyuta } from "@/lib/valyuta";
 import type { Kategoriya } from "@/types/catalog";
 import type { OmborTanlovi, QoldiqTanlovi, SotuvNarxTuri } from "@/types/savdo";
@@ -67,7 +67,10 @@ const qatorUstunlari =
 const mobilYorliqKlassi = "mb-1.5 text-[11px] font-black uppercase tracking-wide text-slate-500 @min-[900px]/cart:hidden";
 const maydonKlassi =
   "h-11 w-full min-w-0 rounded-xl border-2 border-slate-300 bg-white px-3.5 text-sm font-semibold text-slate-900 outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-[#2563EB] focus:ring-4 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400";
-const selectTugmasiKlassi = "h-11 rounded-xl border-2 border-slate-300 px-3.5 text-sm shadow-none hover:shadow-none focus:border-[#2563EB]";
+const formaMaydoni = "h-9 w-full min-w-0 rounded border border-slate-300 bg-white px-3 text-[13px] font-medium text-slate-900 outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-gold-500 focus:ring-2 focus:ring-gold-100 disabled:bg-slate-50";
+const formaTanlovi = "h-9 rounded border-slate-300 px-3 text-[13px] shadow-none hover:border-gold-400 hover:shadow-none focus:border-gold-500 focus:ring-2 focus:ring-gold-100";
+// Yorliq maydon chegarasi ustida "suzib" turadi (maydon ichida joy egallamaydi) — ixcham forma ko'rinishi.
+const formaYorligi = "pointer-events-none absolute -top-[7px] left-2 z-20 block max-w-[calc(100%-1rem)] truncate bg-white px-1 text-[11px] font-medium leading-[14px] text-slate-500";
 
 const xulosaTonlari = {
   kok: { karta: "bg-[#EFF6FF] ring-blue-200", belgi: "bg-white text-[#2563EB] ring-blue-200", qiymat: "text-[#0F172A]" },
@@ -86,20 +89,26 @@ function turKodi(tur: NarxTuri): SotuvNarxTuri {
 
 type Xabar = { matn: string; xato: boolean };
 
-export default function SavatchaJadvali({
-  omborlar,
-  warehouseId,
-  onWarehouseChange,
-  formatSumma,
-  yangilash = 0,
-}: {
+type MahsulotQoshishProps = {
   omborlar: OmborTanlovi[];
   warehouseId: string;
   onWarehouseChange: (id: string) => void;
   formatSumma: (value: number) => string;
   // O'sishi bilan ombor qoldig'i va katalog qayta yuklanadi ("Yangilash" tugmasi).
   yangilash?: number;
-}) {
+  qoldiqYangilash?: number;
+  narxTuriTanlovi?: ReactNode;
+};
+
+export function MahsulotQoshishFormasi({
+  omborlar,
+  warehouseId,
+  onWarehouseChange,
+  formatSumma,
+  yangilash = 0,
+  qoldiqYangilash = 0,
+  narxTuriTanlovi,
+}: MahsulotQoshishProps) {
   const { t } = useTranslation("bosh_sahifa");
   const canSellNegative = useInventorySettingsStore((s) => s.canSellNegative);
   const cart = usePosStore((state) => state.cart);
@@ -107,13 +116,16 @@ export default function SavatchaJadvali({
   const addToCart = usePosStore((state) => state.addToCart);
   // Valyuta rejimi: "Faqat dollar"da narxlar dollarda (o'girilmaydi), qolganlarida so'mda.
   const narxRejimi = usePosNarxRejimi();
-  const { mahsulotlar, yuklanmoqda, xato: yuklashXatosi } = usePosMahsulotlar(warehouseId, yangilash);
+  const { mahsulotlar, yuklanmoqda, xato: yuklashXatosi } = usePosMahsulotlar(warehouseId, yangilash, qoldiqYangilash);
   const skanInputRef = useRef<HTMLInputElement>(null);
+  const miqdorInputRef = useRef<HTMLInputElement>(null);
+  const formaKartaRef = useRef<HTMLElement>(null);
+  const formaId = useId();
   const [skanMatni, setSkanMatni] = useState("");
   const [xabar, setXabar] = useState<Xabar | null>(null);
   // Ikki bosqichli tanlov: ro'yxatdan tanlangan mahsulot "Qo'shish" bosilgandagina savatchaga tushadi.
   const [tanlanganMahsulotId, setTanlanganMahsulotId] = useState("");
-  const qoshishTugmasiRef = useRef<HTMLButtonElement>(null);
+  const [miqdorMatni, setMiqdorMatni] = useState<string | null>(null);
   // Qo'shilgandan keyin mahsulot ro'yxati qayta ochiladi (keyingi mahsulotni darrov tanlash uchun).
   const [ochishSorovi, setOchishSorovi] = useState(0);
 
@@ -165,7 +177,10 @@ export default function SavatchaJadvali({
   // Ro'yxat yangilansa (ombor qoldig'i/katalog qayta yuklandi) eski tanlov tozalanadi: qaytib kelgan mahsulot o'zi tanlanib qolmaydi.
   useEffect(() => {
     setTanlanganMahsulotId("");
-  }, [yangilash]);
+    setMiqdorMatni(null);
+    setXabar(null);
+    setSkanMatni("");
+  }, [yangilash, qoldiqYangilash]);
 
   const mahsulotOptionlari = useMemo<SavdoSelectOption[]>(() => {
     return korinadigan
@@ -193,7 +208,14 @@ export default function SavatchaJadvali({
         }
         return {
           ...asos,
-          label: `${nom} - ${t("jadval.stockShort")}: ${qoldiqMiqdori(item)} - ${t("jadval.priceShort")}: ${formatSumma(narx)}`,
+          label: (
+            <span className="block min-w-0">
+              <span className="line-clamp-2 whitespace-normal [overflow-wrap:anywhere]" title={nom}>{nom}</span>
+              <span className="mt-0.5 block text-xs font-medium opacity-75">
+                {t("jadval.stockShort")}: {qoldiqMiqdori(item)} · {formatSumma(narx)}
+              </span>
+            </span>
+          ),
         };
       })
       .sort((a, b) => String(a.searchLabel).localeCompare(String(b.searchLabel), "uz"));
@@ -204,12 +226,26 @@ export default function SavatchaJadvali({
   const tanlanganMahsulot = mahsulotOptionlari.some((option) => option.value === tanlanganMahsulotId && !option.disabled)
     ? korinadigan.find((item) => item.modificationId === tanlanganMahsulotId)
     : undefined;
-  const tanlanganNarx = tanlanganMahsulot ? qoldiqNarxi(tanlanganMahsulot, umumiyNarxTuri, narxRejimi) : 0;
+  const savatQatori = cart.find((item) => item.id === tanlovKaliti(tanlanganMahsulotId, warehouseId));
+  const savatBirligi = tanlanganMahsulot && birlikTopish(tanlanganMahsulot.birliklar, savatQatori?.birlikId);
+  const birlik = savatBirligi ?? asosiyBirlik(tanlanganMahsulot?.birliklar);
+  const qoldiqBirlikda = tanlanganMahsulot
+    ? birlikdagiMiqdor(savatBirligi, tanlashQoldigi(tanlanganMahsulot, warehouseId, cart))
+    : 0;
+  const qoldiq = savatBirligi && !savatBirligi.asosiy && !savatBirligi.kasr ? Math.floor(qoldiqBirlikda) : qoldiqBirlikda;
+  const tanlanganNarx = savatQatori
+    ? savatchaSotuvNarxi(savatQatori)
+    : tanlanganMahsulot ? qoldiqNarxi(tanlanganMahsulot, umumiyNarxTuri, narxRejimi) : 0;
+  const standartMiqdor = !canSellNegative && qoldiq > 0 ? Math.min(1, qoldiq) : 1;
+  const miqdorQiymati = miqdorMatni ?? String(standartMiqdor);
+  const miqdor = Number(miqdorQiymati.replace(",", "."));
+  const miqdorYaroqli = Number.isFinite(miqdor) && miqdorYaroqlimi(savatBirligi, miqdor);
+  const qoldiqYetadi = canSellNegative || miqdor <= qoldiq;
 
-  // Mahsulotni savatchaga bitta dona qo'shadi; sabab qaytadi ("" — qo'shildi).
+  // Mahsulotni kiritilgan miqdorda qo'shadi; shtrix-kod uchun odatiy miqdor bitta.
   // "somPrice" — "Faqat dollar" rejimida narxi so'mda belgilangan mahsulot (narxni dollarda kiritish kerak).
   // "noPriceUsd" — "Faqat dollar" rejimida narx umuman yo'q: kurs ishlatilmaydi, xabarda kurs tilga olinmaydi.
-  function qoshish(item: QoldiqTanlovi): "" | "noStock" | "noPrice" | "noPriceUsd" | "somPrice" {
+  function qoshish(item: QoldiqTanlovi, miqdor = 1): "" | "noStock" | "noPrice" | "noPriceUsd" | "somPrice" {
     if (!canSellNegative && tanlashQoldigi(item, warehouseId, cart) <= 0) return "noStock";
     const narx = qoldiqNarxi(item, umumiyNarxTuri, narxRejimi);
     if (narx <= 0) {
@@ -232,23 +268,26 @@ export default function SavatchaJadvali({
         warehouseId,
         warehouseName: omborNomi(tanlanganOmbor) || warehouseId,
       },
-      1,
+      miqdor,
     );
     return "";
   }
 
   function tanlanganMahsulotniQoshish() {
-    if (!tanlanganMahsulot) return;
-    const sabab = qoshish(tanlanganMahsulot);
-    setXabar(sabab ? { matn: t(`jadval.errors.${sabab}`), xato: true } : null);
+    if (!tanlanganMahsulot || !warehouseId || yuklanmoqda || kategoriyaYuklanmoqda || !miqdorYaroqli || !qoldiqYetadi) return;
+    const sabab = qoshish(tanlanganMahsulot, miqdor);
+    setXabar(sabab
+      ? { matn: t(`jadval.errors.${sabab}`), xato: true }
+      : { matn: t("jadval.scan.added", { name: savatNomi(tanlanganMahsulot) || t("jadval.unnamed") }), xato: false });
     if (!sabab) {
       setTanlanganMahsulotId("");
+      setMiqdorMatni(null);
       setOchishSorovi((n) => n + 1);
     }
   }
 
   function shtrixKodniQoshish() {
-    if (!skanMatni.trim()) return;
+    if (!warehouseId || yuklanmoqda || !skanMatni.trim()) return;
     const natija = shtrixKodTopish(mahsulotlar, skanMatni);
     if (natija.holat === "topilmadi") {
       setXabar({ matn: t("jadval.scan.notFound"), xato: true });
@@ -263,7 +302,6 @@ export default function SavatchaJadvali({
     setSkanMatni("");
   }
 
-  const xulosa = jadvalXulosasi(cart);
   const xatoMatni = yuklashXatosi ? t(`jadval.loadErrors.${yuklashXatosi}`) : "";
   const omborOptionlari: SavdoSelectOption[] = omborlar.map((ombor) => ({ value: String(ombor.id), label: omborNomi(ombor) }));
   const kategoriyaOptionlari: SavdoSelectOption[] = [
@@ -271,26 +309,103 @@ export default function SavatchaJadvali({
     ...kategoriyalar.map((kategoriya) => ({ value: kategoriya.id, label: kategoriya.name })),
   ];
 
+  function tanlovniTozalash() {
+    setTanlanganMahsulotId("");
+    setMiqdorMatni(null);
+    setXabar(null);
+  }
+
   return (
-    <div className="@container/cart min-w-0">
-      <div className="grid gap-3 @min-[700px]/cart:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)]">
-        <div className="min-w-0 @min-[700px]/cart:col-span-2">
+    <section ref={formaKartaRef} aria-labelledby={`${formaId}-title`} className="flex min-w-0 flex-col rounded-md border border-(--yp-chegara) bg-white shadow-sm">
+      <h2 id={`${formaId}-title`} className="sr-only">{t("jadval.formTitle")}</h2>
+      <form
+        className="flex min-w-0 flex-1 flex-col gap-4 px-3 pb-3 pt-5"
+        onSubmit={(event) => {
+          event.preventDefault();
+          tanlanganMahsulotniQoshish();
+        }}
+      >
+        {(omborlar.length > 0 || kategoriyalar.length > 0) && (
+          <div className={cn("grid min-w-0 gap-x-2 gap-y-4", omborlar.length > 0 && kategoriyalar.length > 0 && "grid-cols-2")}>
+            {omborlar.length > 0 && (
+              <div className="relative min-w-0">
+                <p className={formaYorligi}>{t("cart.warehouse")}</p>
+                {omborlar.length > 1 ? (
+                  <SavdoSelect
+                    value={warehouseId}
+                    onChange={(id) => { onWarehouseChange(id); tanlovniTozalash(); }}
+                    options={omborOptionlari}
+                    buttonClassName={formaTanlovi}
+                    dropdownBoundaryRef={formaKartaRef}
+                    portal
+                  />
+                ) : (
+                  <p className="flex h-9 items-center truncate rounded border border-slate-300 bg-white px-3 text-[13px] font-medium text-slate-700">
+                    {omborNomi(tanlanganOmbor)}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {kategoriyalar.length > 0 && (
+              <div className="relative min-w-0">
+                <p className={formaYorligi}>{t("jadval.category")}</p>
+                <SavdoSelect
+                  value={kategoriyaId}
+                  onChange={(id) => { setKategoriyaId(id); tanlovniTozalash(); }}
+                  options={kategoriyaOptionlari}
+                  placeholder={t("jadval.allCategories")}
+                  qidirish
+                  buttonClassName={formaTanlovi}
+                  dropdownBoundaryRef={formaKartaRef}
+                  portal
+                />
+              </div>
+            )}
+          </div>
+        )}
+
+        <div className="relative min-w-0">
+          <p className={formaYorligi}>{t("jadval.product")}</p>
+          <SavdoSelect
+            value={tanlanganMahsulot?.modificationId ?? ""}
+            onChange={(id) => {
+              setTanlanganMahsulotId(id);
+              setMiqdorMatni(null);
+              setXabar(null);
+              window.requestAnimationFrame(() => miqdorInputRef.current?.focus());
+            }}
+            selectedLabel={tanlanganMahsulot ? savatNomi(tanlanganMahsulot) || t("jadval.unnamed") : undefined}
+            klaviatura
+            ochishSorovi={ochishSorovi}
+            placeholder={yuklanmoqda || kategoriyaYuklanmoqda ? t("jadval.loading") : t("jadval.selectProduct")}
+            qidiruvPlaceholder={t("jadval.productSearch")}
+            disabled={!warehouseId || yuklanmoqda || kategoriyaYuklanmoqda}
+            options={mahsulotOptionlari}
+            buttonClassName={formaTanlovi}
+            dropdownBoundaryRef={formaKartaRef}
+            portal
+          />
+        </div>
+
+        <div className="relative min-w-0">
+          <label htmlFor={`${formaId}-barcode`} className={formaYorligi}>{t("jadval.scanAria")}</label>
           <div className="relative">
-            <ScanLine size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden />
+            <ScanLine size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden />
             <input
+              id={`${formaId}-barcode`}
               ref={skanInputRef}
               value={skanMatni}
-              onChange={(event) => setSkanMatni(event.target.value)}
+              onChange={(event) => { setSkanMatni(event.target.value); setXabar(null); }}
               onKeyDown={(event) => {
-                if (event.key !== "Enter") return;
-                // Skaner kod + Enter yuboradi: mahsulot qo'shiladi.
+                if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
                 event.preventDefault();
-                if (!event.nativeEvent.isComposing) shtrixKodniQoshish();
+                shtrixKodniQoshish();
               }}
               autoComplete="off"
-              placeholder={t("jadval.scanPlaceholder")}
-              aria-label={t("jadval.scanAria")}
-              className={cn(maydonKlassi, "pl-10 pr-10")}
+              disabled={!warehouseId || yuklanmoqda}
+              placeholder={t("jadval.scanEnter")}
+              className={cn(formaMaydoni, "pl-9 pr-9")}
             />
             {skanMatni && (
               <button
@@ -301,92 +416,101 @@ export default function SavatchaJadvali({
                   skanInputRef.current?.focus();
                 }}
                 aria-label={t("jadval.clear")}
-                className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                className="absolute right-1 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
               >
-                <X size={16} />
+                <X size={16} aria-hidden />
               </button>
             )}
           </div>
         </div>
 
-        {kategoriyalar.length > 0 && (
-          <div className="min-w-0">
-            <p className="mb-1.5 text-[11px] font-black uppercase tracking-wide text-slate-500">{t("jadval.category")}</p>
-            <SavdoSelect
-              value={kategoriyaId}
-              onChange={(id) => { setKategoriyaId(id); setTanlanganMahsulotId(""); }}
-              options={kategoriyaOptionlari}
-              placeholder={t("jadval.allCategories")}
-              qidirish
-              buttonClassName={selectTugmasiKlassi}
-              portal
-            />
+        {narxTuriTanlovi}
+        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] gap-2">
+          <div className="relative min-w-0">
+            <label htmlFor={`${formaId}-quantity`} className={formaYorligi}>{t("cart.quantity")}</label>
+            <div className="flex items-center gap-1.5 rounded border border-slate-300 bg-white pr-1 focus-within:border-gold-500 focus-within:ring-2 focus-within:ring-gold-100">
+              <input
+                id={`${formaId}-quantity`}
+                ref={miqdorInputRef}
+                value={tanlanganMahsulot ? miqdorQiymati : ""}
+                inputMode="decimal"
+                autoComplete="off"
+                placeholder="1"
+                disabled={!tanlanganMahsulot}
+                aria-invalid={tanlanganMahsulot && (!miqdorYaroqli || !qoldiqYetadi) ? true : undefined}
+                aria-describedby={tanlanganMahsulot ? `${formaId}-stock` : undefined}
+                onFocus={(event) => event.currentTarget.select()}
+                onChange={(event) => {
+                  if (/^\d*([.,]\d*)?$/.test(event.target.value)) setMiqdorMatni(event.target.value);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+                  event.preventDefault();
+                  if (!event.repeat) tanlanganMahsulotniQoshish();
+                }}
+                className="h-[34px] w-full min-w-0 rounded bg-transparent pl-3 text-[13px] font-semibold tabular-nums text-slate-900 outline-none"
+              />
+              {tanlanganMahsulot && <span className="max-w-[50%] truncate rounded-sm bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-600">{birlik?.qisqa || birlik?.nomi || t("cart.piece")}</span>}
+            </div>
           </div>
-        )}
-
-        {omborlar.length > 1 && (
-          <div className="min-w-0">
-            <p className="mb-1.5 text-[11px] font-black uppercase tracking-wide text-slate-500">{t("cart.warehouse")}</p>
-            <SavdoSelect
-              value={warehouseId}
-              onChange={(id) => { onWarehouseChange(id); setTanlanganMahsulotId(""); }}
-              options={omborOptionlari}
-              buttonClassName={selectTugmasiKlassi}
-              portal
-            />
+          <div className="relative min-w-0">
+            <p className={formaYorligi}>{t("jadval.salePrice")}</p>
+            <p className="flex min-h-9 items-center justify-end rounded border border-slate-300 bg-slate-50 px-3 text-[13px] font-semibold tabular-nums text-slate-700 [overflow-wrap:anywhere]">
+              {tanlanganMahsulot ? formatSumma(tanlanganNarx) : "—"}
+            </p>
           </div>
-        )}
-      </div>
-
-      {xabar && (
-        <p role="status" className={`mt-2 text-xs font-bold ${xabar.xato ? "text-red-600" : "text-emerald-600"}`}>
-          {xabar.matn}
-        </p>
-      )}
-      {xatoMatni && (
-        <p role="alert" className="mt-2 text-xs font-bold text-red-600">
-          {xatoMatni}
-        </p>
-      )}
-      {kategoriyaXatosi && (
-        <p role="alert" className="mt-2 text-xs font-bold text-red-600">
-          {t("jadval.categoryFailed")}
-        </p>
-      )}
-      <p className="mt-3 text-xs font-medium leading-5 text-slate-400">{t("jadval.hint")}</p>
-
-      <div className="mt-3 rounded-2xl border border-slate-200 bg-slate-50 p-3">
-        <div className="flex flex-wrap gap-2">
-          <div className="min-w-0 flex-1">
-            <SavdoSelect
-              value={tanlanganMahsulot?.modificationId ?? ""}
-              onChange={(id) => {
-                setTanlanganMahsulotId(id);
-                setXabar(null);
-                // Tanlangach fokus "Qo'shish" tugmasiga o'tadi: klaviaturada ikkinchi Enter mahsulotni qo'shadi.
-                // rAF: SavdoSelect fokusni o'z tugmasiga qaytargach va "Qo'shish" faollashgach.
-                window.requestAnimationFrame(() => qoshishTugmasiRef.current?.focus());
-              }}
-              klaviatura
-              ochishSorovi={ochishSorovi}
-              placeholder={yuklanmoqda || kategoriyaYuklanmoqda ? t("jadval.loading") : t("jadval.selectProduct")}
-              disabled={!warehouseId || yuklanmoqda || kategoriyaYuklanmoqda}
-              options={mahsulotOptionlari}
-              buttonClassName={selectTugmasiKlassi}
-              portal
-            />
-          </div>
-          <button ref={qoshishTugmasiRef} type="button" onClick={tanlanganMahsulotniQoshish}
-            disabled={!tanlanganMahsulot || !warehouseId || yuklanmoqda || kategoriyaYuklanmoqda}
-            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-gold-500 px-3 text-sm font-bold text-white hover:bg-gold-600 disabled:opacity-50">
-            <Plus size={16} aria-hidden />{t("jadval.addProduct")}
-          </button>
         </div>
-        {tanlanganMahsulot && <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-semibold text-slate-600">
-          <span>{t("jadval.availableStock")}: <strong>{tanlashQoldigi(tanlanganMahsulot, warehouseId, cart)}</strong></span>
-          <span>{t("jadval.salePrice")}: <strong>{formatSumma(tanlanganNarx)}</strong></span>
-        </div>}
-      </div>
+
+        <div className="-mt-2 min-h-4">
+        {tanlanganMahsulot && (
+          <p id={`${formaId}-stock`} className={cn("text-xs font-medium", qoldiqYetadi ? "text-slate-600" : "text-red-700")}>
+            {!miqdorYaroqli && miqdor > 0 ? t("jadval.wholeQuantity") : !qoldiqYetadi
+              ? t("jadval.quantityOverStock", { count: qoldiq.toLocaleString(undefined, { maximumFractionDigits: 6 }) })
+              : `${t("jadval.availableStock")}: ${qoldiq.toLocaleString(undefined, { maximumFractionDigits: 6 })}`}
+          </p>
+        )}
+        {xabar && (
+          <p role="status" className={cn("text-xs font-semibold", xabar.xato ? "text-red-700" : "text-emerald-700")}>
+            {xabar.matn}
+          </p>
+        )}
+        {(xatoMatni || kategoriyaXatosi) && (
+          <p role="alert" className="text-xs font-semibold text-red-700">
+            {xatoMatni || t("jadval.categoryFailed")}
+          </p>
+        )}
+        </div>
+
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pt-1">
+        <button
+          type="submit"
+          disabled={!tanlanganMahsulot || !warehouseId || yuklanmoqda || kategoriyaYuklanmoqda || !miqdorYaroqli || !qoldiqYetadi}
+          className="inline-flex h-8 items-center justify-center gap-1.5 rounded bg-gold-500 px-4 text-xs font-bold text-white shadow-sm transition hover:bg-gold-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <Plus size={14} aria-hidden />{t("jadval.addProduct")}
+        </button>
+        <p className="flex min-w-0 items-baseline gap-1.5 text-xs">
+          <span className="font-medium text-slate-500">{t("cart.lineTotal")}:</span>
+          <span className="text-right text-sm font-bold tabular-nums text-slate-900 [overflow-wrap:anywhere]">
+            {tanlanganMahsulot && miqdorYaroqli ? formatSumma(tanlanganNarx * miqdor) : "—"}
+          </span>
+        </p>
+        </div>
+      </form>
+    </section>
+  );
+}
+
+export default function SavatchaJadvali(props: MahsulotQoshishProps) {
+  const { t } = useTranslation("bosh_sahifa");
+  const cart = usePosStore((state) => state.cart);
+  const umumiyNarxTuri = usePosStore((state) => state.narxTuri);
+  const xulosa = jadvalXulosasi(cart);
+  const { omborlar, formatSumma } = props;
+
+  return (
+    <div className="@container/cart min-w-0">
+      <MahsulotQoshishFormasi {...props} />
 
       {cart.length > 0 && <div className="mt-4">
         <div
