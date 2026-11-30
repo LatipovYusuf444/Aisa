@@ -24,7 +24,7 @@ registerHooks({
   },
 });
 const { useSavdoStore } = await import('../src/store/savdoStore.ts');
-const { mijozlarRoyxatiniOlish } = await import('../src/api/savdoApi.ts');
+const { mijozlarRoyxatiniOlish, mijozlarniQarzBilanOlish, oxirgiKirimNarxlariniOlish } = await import('../src/api/savdoApi.ts');
 const { toliqModifikatsiyalar, toliqMahsulotlar, toliqKatalogniEskirtiradimi, TOLIQ_KATALOG_GURUHI } = await import('../src/api/toliqKatalog.ts');
 const { malumotnomaKeshiniTozalash } = await import('../src/lib/malumotnomaKeshi.ts');
 const initial = useSavdoStore.getState();
@@ -91,6 +91,41 @@ test('mijozlar ro\'yxati: bir vaqtdagi so\'rovlar bitta, tugagach keyingisi yang
   const c = await mijozlarRoyxatiniOlish();
   assert.equal(count('/partners/customers'), 2);
   assert.equal(c[0].balance, 25);
+});
+
+test('sales customer debt loads separately from the shared lightweight list and preserves each currency', async () => {
+  boshlash();
+  const debt = [{ currency: 'UZS', amount: '200000' }, { currency: 'USD', amount: '40.25' }];
+  handlers.set('/partners/customers', config => ({ data: [{ id: 'c1', ...(config?.params?.withDebt ? { debt } : {}) }] }));
+  const [plain, withDebt] = await Promise.all([mijozlarRoyxatiniOlish(), mijozlarniQarzBilanOlish()]);
+  assert.deepEqual(plain, [{ id: 'c1' }]);
+  assert.deepEqual(withDebt, [{ id: 'c1', debt }]);
+  assert.deepEqual(calls.map(call => call.config?.params), [undefined, { withDebt: true }]);
+});
+
+test('last purchase uses a deduplicated CSV and splits only above the 200-variant API limit', async () => {
+  boshlash();
+  const url = '/catalog/modifications/last-purchase';
+  const previous = { modificationId: 'm1', price: '0.0013', currency: 'USD', unit: { id: 'box', price: '0.0156', factor: '12', name: 'Quti' } };
+  handlers.set(url, config => config.params.ids.includes('m1') ? [previous] : []);
+  assert.deepEqual(await oxirgiKirimNarxlariniOlish([]), []);
+  assert.equal(count(url), 0);
+  assert.deepEqual(await oxirgiKirimNarxlariniOlish(['m1', 'm2', 'm1', '']), [previous]);
+  assert.deepEqual(calls.map(call => call.config.params.ids), ['m1,m2']);
+  calls.length = 0;
+  const ids = Array.from({ length: 201 }, (_, i) => `variant-${i}`);
+  await oxirgiKirimNarxlariniOlish(ids);
+  assert.deepEqual(calls.map(call => call.config.params.ids.split(',').length), [200, 1]);
+  assert.deepEqual(calls.flatMap(call => call.config.params.ids.split(',')), ids);
+});
+
+test('the sales modal gates last purchase fetching and display on the catalog admin role', async () => {
+  const { foydalanuvchiAdminmi } = await import('../src/lib/roles.ts');
+  const modal = manba('src/Pages/Savdo/YangiSotuvModal.tsx');
+  assert.match(modal, /const kirimNarxiEgasi = foydalanuvchiAdminmi\(joriyProfil\) \? foydalanuvchiKaliti : ""/);
+  assert.match(modal, /if \(!kirimNarxiEgasi \|\| !kirimVariantlari\) return;/);
+  assert.match(modal, /oxirgiKirimlar\?\.egasi === kirimNarxiEgasi/);
+  assert.deepEqual(['ADMIN', 'DIRECTOR', 'CASHIER', 'STOREKEEPER'].map(role => foydalanuvchiAdminmi({ role })), [true, true, false, false]);
 });
 
 test('to\'liq katalog ro\'yxatlari umumiy keshda: bir vaqtda va 1 daqiqa ichida bitta so\'rov, tozalangach yangisi', async () => {

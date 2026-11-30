@@ -12,6 +12,7 @@ import { apiData, apiList, ruxsatsizBulsaBosh, sahifaJavobi, type ApiEnvelope, t
 import type {
   MijozTanlovi,
   OmborTanlovi,
+  OxirgiKirimNarxi,
   Qaytarish,
   QaytarishOldindanJavobi,
   QaytarishOldindanSorovi,
@@ -402,6 +403,28 @@ export function omborlarRoyxatiniOlish() {
 // Bosh sahifa va savdo store bir vaqtda so'raydi — bitta so'rovga birlashadi (mijozlarRoyxati.ts).
 export function mijozlarRoyxatiniOlish() {
   return mijozlarRoyxati<MijozTanlovi>();
+}
+
+// Qarzli ro'yxat faqat qo'lda sotuv kiritish oynasida kerak.
+export async function mijozlarniQarzBilanOlish(signal?: AbortSignal) {
+  const { data } = await apiClient.get<MijozTanlovi[] | ApiListEnvelope<MijozTanlovi>>("/partners/customers", {
+    params: { withDebt: true }, signal, xatoniYashirish: true,
+  });
+  return apiList(data);
+}
+
+const KIRIM_NARXI_LIMITI = 200;
+
+export async function oxirgiKirimNarxlariniOlish(ids: readonly string[], signal?: AbortSignal) {
+  const variantlar = [...new Set(ids.filter(Boolean))];
+  const sorovlar: Promise<OxirgiKirimNarxi[]>[] = [];
+  for (let bosh = 0; bosh < variantlar.length; bosh += KIRIM_NARXI_LIMITI) {
+    const params = { ids: variantlar.slice(bosh, bosh + KIRIM_NARXI_LIMITI).join(",") };
+    sorovlar.push(apiClient.get<OxirgiKirimNarxi[] | ApiListEnvelope<OxirgiKirimNarxi>>("/catalog/modifications/last-purchase", {
+      params, signal, xatoniYashirish: true,
+    }).then(({ data }) => apiList(data)));
+  }
+  return (await Promise.all(sorovlar)).flat();
 }
 
 // Savdo/index.tsx: sotuvga biriktiriladigan mijoz kompaniyalari uchun.

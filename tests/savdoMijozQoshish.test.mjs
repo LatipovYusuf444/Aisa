@@ -8,6 +8,7 @@ import ts from 'typescript';
 const require = createRequire(import.meta.url);
 const noop = () => {};
 const nodes = value => Array.isArray(value) ? value.flatMap(nodes) : !value || typeof value !== 'object' ? [] : [value, ...nodes(value.props?.children)];
+const text = value => Array.isArray(value) ? value.map(text).join('') : value && typeof value === 'object' ? text(value.props?.children) : String(value ?? '');
 function component(path, overrides = {}) {
   let cursor = 0;
   const states = [];
@@ -18,7 +19,7 @@ function component(path, overrides = {}) {
   };
   const mocks = {
     react: hooks, 'react-dom': { createPortal: node => node },
-    'react-i18next': { useTranslation: () => ({ t: key => key }) },
+    'react-i18next': { useTranslation: () => ({ t: (key, values) => values?.amount ?? key }) },
     '@/lib/utils': { cn: (...args) => args.join(' ') },
     '@/lib/optionlarniCheklash': require('../src/lib/optionlarniCheklash.ts'),
     '@/lib/hujjatSanasi': { bugungiToshkentKuni: () => '2026-10-24' },
@@ -73,13 +74,13 @@ test('other selects retain their normal empty state without a create action', ()
 
 const draftCustomer = { id: 'temporary-ui-id', ism: 'Ali', familiya: 'Valiyev', telefonlar: ['+998901234567', '+998909999999'], ijtimoiy: { telegram: 'ali', whatsapp: 'whatsapp', instagram: '' }, manzil: 'Address', kompaniyaId: 'company', lavozim: 'Manager', customFields: { source: 'sales' } };
 const savedCustomer = { id: 'real-backend-id', firstName: 'Ali', lastName: 'Valiyev', phone: '+998901234567', companyId: 'company', balance: 0, balanceCurrency: 'UZS' };
-function saleEditor(create = async () => savedCustomer) {
+function saleEditor(create = async () => savedCustomer, mijozlar = []) {
   const calls = [], updated = [];
   const render = component('../src/Pages/Savdo/YangiSotuvModal.tsx', {
     '@/api/partnersApi': { mijozlarApi: { yaratish: async payload => { calls.push(payload); return create(payload); } } },
     '@/store/savdoStore': { useSavdoStore: { getState: () => ({ mijozMalumotiniYangilash: item => updated.push(item) }) } },
   });
-  const props = { omborlar: [], mijozlar: [], mijozKompaniyalari: [{ id: 'company', name: 'Existing company' }], xodimlar: [], qoldiqlar: [], amalBajarilmoqda: false, onOmborTanlash: noop, onSaqlash: noop, onYopish: noop };
+  const props = { omborlar: [], mijozlar, mijozKompaniyalari: [{ id: 'company', name: 'Existing company' }], xodimlar: [], qoldiqlar: [], amalBajarilmoqda: false, onOmborTanlash: noop, onSaqlash: noop, onYopish: noop };
   return { calls, updated, render: () => render(props) };
 }
 const customerSelect = tree => nodes(tree).find(node => node.type === './SavdoSelect' && node.props.placeholder === 'placeholders.clientSearch');
@@ -100,13 +101,31 @@ test('sales opens the existing customer modal and selects the saved backend cust
   tree = editor.render();
   assert.equal(customerModal(tree), undefined);
   assert.equal(customerSelect(tree).props.value, 'real-backend-id');
-  assert.match(customerSelect(tree).props.options.find(option => option.value === savedCustomer.id).label, /Ali Valiyev/);
+  const select = customerSelect(tree).props;
+  assert.match(select.selectedLabel, /Ali Valiyev/);
+  assert.match(text(select.options.find(option => option.value === savedCustomer.id).label), /labels.noCustomerDebt/);
   assert.equal(nodes(tree).find(node => node.type === './SavdoSelect' && node.props.placeholder === 'placeholders.companySearch').props.value, 'company');
   assert.equal(nodes(tree).find(node => node.type === 'input' && node.props.placeholder === 'modal.saleNamePlaceholder').props.value, 'Keep sale name');
   assert.equal(editor.calls[0].customFields.position, 'Manager');
   assert.equal(editor.calls[0].customFields.extraPhones[0], '+998909999999');
   assert.equal(editor.calls[0].companyId, 'company');
   assert.equal(editor.updated[0].id, 'real-backend-id');
+});
+
+test('customer options show separate debt currencies and preserve name/phone search and the collapsed label', () => {
+  const debt = [{ currency: 'UZS', amount: '200000' }, { currency: 'USD', amount: '40' }];
+  const customers = [{ ...savedCustomer, debt }, { id: 'none', firstName: 'Anvar', debt: [] }, { id: 'unknown', firstName: 'Aziz' }];
+  const editor = saleEditor(undefined, customers);
+  let select = customerSelect(editor.render()).props;
+  const [withDebt, none, unknown] = select.options;
+  assert.deepEqual(Array.from(withDebt.label.props.children[2], line => text(line).replace(/\s/g, '')), ['200000UZS', '40USD']);
+  assert.match(text(none.label), /labels.noCustomerDebt/);
+  assert.doesNotMatch(text(unknown.label), /labels.noCustomerDebt/);
+  assert.equal(select.qidiruvMosligi(withDebt, 'Valiyev'), true);
+  assert.equal(select.qidiruvMosligi(withDebt, '1234567'), true);
+  select.onChange(savedCustomer.id);
+  select = customerSelect(editor.render()).props;
+  assert.equal(select.selectedLabel, withDebt.searchLabel);
 });
 
 test('failed customer save keeps the customer modal open and leaves the sale customer unchanged', async () => {

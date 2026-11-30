@@ -364,8 +364,21 @@ export type QaytarishVoqeasi = {
 };
 
 export type OmborTanlovi = NomliMalumot;
-export type MijozTanlovi = NomliMalumot;
+export type MijozTanlovi = NomliMalumot & {
+  debt?: { currency: "UZS" | "USD"; amount: string }[];
+};
 export type XodimTanlovi = NomliMalumot & { username?: string };
+
+export type OxirgiKirimNarxi = {
+  modificationId: string;
+  price: string;
+  currency: "UZS" | "USD";
+  unit?: { id: string; name: string; factor: string; price: string };
+  date: string;
+  supplier: { id: string; name: string };
+  purchaseId: string;
+  docNumber: string;
+};
 
 // Valyuta rejimida dollarda saqlangan mahsulot narxi: sotuvga so'mdagi narx (retailPriceUzs) yuboriladi.
 // Har bir narxning valyutasi alohida: `currency` — chakana narx valyutasi, `ulgurjiCurrency` — ulgurji narx valyutasi.

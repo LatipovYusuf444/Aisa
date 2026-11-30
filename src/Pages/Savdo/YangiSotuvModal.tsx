@@ -56,12 +56,14 @@ import { xatoRamkasi, type XatoMaydonQoidasi } from "@/lib/maydonXatolari";
 import { bugungiToshkentKuni, kunMatni, yangiHujjatSanasi } from "@/lib/hujjatSanasi";
 import { crmApi } from "@/api/crmApi";
 import { mijozlarApi } from "@/api/partnersApi";
+import { mijozlarniQarzBilanOlish, oxirgiKirimNarxlariniOlish } from "@/api/savdoApi";
 import { useSavdoStore } from "@/store/savdoStore";
 import XaridorModal from "@/Pages/XaridorUchot/XaridorModal";
 import { kompaniyaniUiGa } from "@/Pages/XaridorUchot/backendAdapters";
 import type { Xaridor } from "@/Pages/XaridorUchot/types";
 import { getApiErrorMessage } from "@/api/sozlamalarApi";
 import { useAuthProfileStore } from "@/store/authProfileStore";
+import { foydalanuvchiAdminmi } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 import NarxTuriTanlovi from "./NarxTuriTanlovi";
 import SotuvKartalari, { SotuvJadvali, SotuvKartasi } from "./SotuvKartalari";
@@ -87,6 +89,7 @@ import { rejimValyutasi } from "@/api/valyutaApi";
 import type {
   MijozTanlovi,
   OmborTanlovi,
+  OxirgiKirimNarxi,
   QoldiqTanlovi,
   Sotuv,
   SotuvNarxTuri,
@@ -159,6 +162,12 @@ type YangiSotuvModalProps = {
 };
 
 type MahsulotQatori = QoralamaQatori;
+
+const ASL_NARX_FORMATI = new Intl.NumberFormat("uz-UZ", { maximumFractionDigits: 20 });
+
+function aslValyutadagiSumma(summa: string, valyuta: "UZS" | "USD") {
+  return `${ASL_NARX_FORMATI.format(Number(summa))} ${valyuta}`;
+}
 
 function bosQator(priceType: SotuvNarxTuri): MahsulotQatori {
   return { modificationId: "", qoldiqKaliti: "", quantity: "1", price: "", discount: "", priceType, discountTuri: "sum", discountFoiz: "", birlikId: "", ustama: "" };
@@ -467,6 +476,9 @@ export default function YangiSotuvModal({
   onYopish,
 }: YangiSotuvModalProps) {
   const { t } = useTranslation("savdo_yangi");
+  const joriyProfil = useAuthProfileStore((state) => state.profil);
+  const profilniYuklash = useAuthProfileStore((state) => state.profilniYuklash);
+  const foydalanuvchiKaliti = joriyProfil ? `${joriyProfil.workspaceId ?? ""}:${joriyProfil.id}` : "";
   const canSellNegative = useInventorySettingsStore((s) => s.canSellNegative);
   // Tahrirlash rejimida saqlangan qiymatlar (nom, bosqich, sanalar va izoh sotuv `note`idan o'qiladi).
   const [asl] = useState(() => (tahrir ? qoralamaFormasi(tahrir.sotuv) : null));
@@ -480,11 +492,27 @@ export default function YangiSotuvModal({
   // "Katalog" oynasi: kategoriya bo'yicha ko'rib, bir nechta tovarni miqdori bilan birdan qo'shish.
   const [katalogOchiq, setKatalogOchiq] = useState(false);
   const [qoshilganMijozlar, setQoshilganMijozlar] = useState<MijozTanlovi[]>([]);
+  const [qarzliRoyxat, setQarzliRoyxat] = useState<{ egasi: string; items: MijozTanlovi[] } | null>(null);
   const mijozSaqlanmoqda = useRef(false);
-  const barchaMijozlar = useMemo(() => [
-    ...mijozlar,
-    ...qoshilganMijozlar.filter((item) => !mijozlar.some((mijoz) => mijoz.id === item.id)),
-  ], [mijozlar, qoshilganMijozlar]);
+
+  useEffect(() => {
+    if (!foydalanuvchiKaliti) return;
+    const controller = new AbortController();
+    mijozlarniQarzBilanOlish(controller.signal).then((items) => {
+      if (!controller.signal.aborted) setQarzliRoyxat({ egasi: foydalanuvchiKaliti, items });
+    }).catch(() => undefined);
+    return () => controller.abort();
+  }, [foydalanuvchiKaliti]);
+
+  const barchaMijozlar = useMemo(() => {
+    const boyicha = new Map(mijozlar.map((mijoz) => [mijoz.id, mijoz]));
+    for (const mijoz of qoshilganMijozlar) boyicha.set(mijoz.id, { ...mijoz, ...boyicha.get(mijoz.id) });
+    for (const mijoz of qarzliRoyxat?.egasi === foydalanuvchiKaliti ? qarzliRoyxat.items : []) {
+      const mavjud = boyicha.get(mijoz.id);
+      boyicha.set(mijoz.id, mavjud ? { ...mavjud, debt: mijoz.debt } : mijoz);
+    }
+    return [...boyicha.values()];
+  }, [mijozlar, qoshilganMijozlar, qarzliRoyxat, foydalanuvchiKaliti]);
   // Kontakt qidiruvi: kirill ↔ lotin bir xil ("жам" → JAMSHID) va telefon raqami qismi bo'yicha ("77777").
   const mijozQidiruvMosligi = useMemo(() => {
     const boyicha = new Map(barchaMijozlar.map((mijoz) => [mijoz.id, mijoz]));
@@ -498,9 +526,6 @@ export default function YangiSotuvModal({
   const [responsibleId, setResponsibleId] = useState("");
   // Sotuv sanasi: bugun yoki o'tgan kun (kelajak yo'q); o'tgan kun tanlansa backend hujjatni shu kunning oxirida yozadi.
   const [hujjatSanasi, setHujjatSanasi] = useState(() => asl?.date || bugungiToshkentKuni());
-  const joriyProfil = useAuthProfileStore((state) => state.profil);
-  const profilniYuklash = useAuthProfileStore((state) => state.profilniYuklash);
-
   useEffect(() => {
     if (!joriyProfil) void profilniYuklash();
   }, [joriyProfil, profilniYuklash]);
@@ -568,6 +593,27 @@ export default function YangiSotuvModal({
     const saqlangan = saqlanganQatorlar();
     return saqlangan.length ? saqlangan : [bosQator("RETAIL")];
   });
+  const kirimNarxiEgasi = foydalanuvchiAdminmi(joriyProfil) ? foydalanuvchiKaliti : "";
+  const kirimVariantlari = kirimNarxiEgasi
+    ? [...new Set(mahsulotlar.map((qator) => qator.modificationId).filter(Boolean))].sort().join(",")
+    : "";
+  const [oxirgiKirimlar, setOxirgiKirimlar] = useState<{
+    egasi: string;
+    variantlar: string;
+    narxlar: Map<string, OxirgiKirimNarxi>;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!kirimNarxiEgasi || !kirimVariantlari) return;
+    const controller = new AbortController();
+    oxirgiKirimNarxlariniOlish(kirimVariantlari.split(","), controller.signal).then((items) => {
+      if (controller.signal.aborted) return;
+      setOxirgiKirimlar({ egasi: kirimNarxiEgasi, variantlar: kirimVariantlari, narxlar: new Map(items.map((item) => [item.modificationId, item])) });
+    }).catch(() => undefined);
+    return () => controller.abort();
+  }, [kirimNarxiEgasi, kirimVariantlari]);
+  const joriyKirimNarxlari = oxirgiKirimlar?.egasi === kirimNarxiEgasi && oxirgiKirimlar.variantlar === kirimVariantlari
+    ? oxirgiKirimlar.narxlar : null;
   // Maydon xatolari: kalit — backend maydon yo'li; qatorlar ko'rinadigan tartibda ("items.<ko'rinish>.quantity").
   const fx = useMaydonXatolari({
     ...SOTUV_XATO_QOIDALARI,
@@ -740,6 +786,24 @@ export default function YangiSotuvModal({
     [t, usdMumkin]
   );
   const tanlanganMijoz = barchaMijozlar.find((item) => item.id === customerId);
+  const mijozVariantlari = useMemo(() => barchaMijozlar.map((mijoz) => {
+    const nom = `${mijozKorinishi(mijoz, t)}${mijoz.phone ? ` - ${mijoz.phone}` : ""}`;
+    return {
+      value: mijoz.id,
+      searchLabel: nom,
+      label: (
+        <span className="block min-w-0">
+          <span className="block truncate">{nom}</span>
+          {mijoz.debt?.length === 0 && <span className="block text-xs opacity-80">{t("labels.noCustomerDebt")}</span>}
+          {mijoz.debt?.map(({ currency, amount }) => (
+            <span key={currency} className="block text-xs opacity-90">
+              {t("labels.customerDebt", { amount: aslValyutadagiSumma(amount, currency) })}
+            </span>
+          ))}
+        </span>
+      ),
+    };
+  }), [barchaMijozlar, t]);
   const tanlanganKompaniya = mijozKompaniyalari.find((item) => item.id === clientCompanyId);
   const tanlanganXodim = xodimlar.find((item) => item.id === responsibleId);
   const draftMode = variant === "draft";
@@ -1122,7 +1186,7 @@ export default function YangiSotuvModal({
         phone: saved.phone, address: saved.address ?? undefined,
         companyId: saved.companyId, balance: saved.balance, balanceCurrency: saved.balanceCurrency,
       };
-      setQoshilganMijozlar((current) => [...current.filter((item) => item.id !== mijoz.id), mijoz]);
+      setQoshilganMijozlar((current) => [...current.filter((item) => item.id !== mijoz.id), { ...mijoz, debt: [] }]);
       useSavdoStore.getState().mijozMalumotiniYangilash(mijoz);
       fx.tozala("customerId", "clientCompanyId");
       setCustomerId(mijoz.id);
@@ -2226,10 +2290,8 @@ export default function YangiSotuvModal({
                           placeholder={t("placeholders.clientSearch")}
                           className="w-full"
                           buttonClassName={`${selectTugmasiKlassi} pl-10 ${tugmaXatosi("customerId")}`}
-                          options={barchaMijozlar.map((mijoz) => ({
-                            value: mijoz.id,
-                            label: `${mijozKorinishi(mijoz, t)}${mijoz.phone ? ` - ${mijoz.phone}` : ""}`,
-                          }))}
+                          options={mijozVariantlari}
+                          selectedLabel={mijozVariantlari.find((option) => option.value === customerId)?.searchLabel}
                           qidiruvMosligi={mijozQidiruvMosligi}
                           boshlangichQidiruv={mijozQidiruvMatni}
                           ochishSorovi={kontaktOchishSorovi}
@@ -2713,6 +2775,7 @@ export default function YangiSotuvModal({
                         const narxKoeff = tanlanganBirlik && !tanlanganBirlik.asosiy ? tanlanganBirlik.koeff : 1;
                         const donaNarxi = (qiymat: number) => Number((qiymat / narxKoeff).toFixed(6));
                         const narxBirligi = asosiyBirlikNomi || t("common.unit");
+                        const oxirgiKirim = joriyKirimNarxlari?.get(mahsulot.modificationId);
                         // Bir dona narxi = katalog narxi + ustama.
                         const narx = qatorBirNarxi(mahsulot);
                         const chegirma = qatorChegirmasi(mahsulot);
@@ -2887,6 +2950,22 @@ export default function YangiSotuvModal({
                                       {qoldiq ? (qoldiq.birliklar && qoldiq.birliklar.length > 1 ? qoldiqMatni(qoldiqMiqdori(qoldiq), qoldiq.birliklar) : `${qoldiqMiqdori(qoldiq)} ${qoldiqBirligi(qoldiq, t)}`) : "—"}
                                     </span>
                                   </p>
+                                  )}
+                                  {joriyKirimNarxlari && mahsulot.modificationId && (
+                                    <div className="mt-1 break-words text-xs font-semibold text-slate-500">
+                                      <p>
+                                        {t("labels.lastPurchasePrice")}{": "}
+                                        <span className="font-bold text-slate-700">
+                                          {oxirgiKirim ? `${aslValyutadagiSumma(oxirgiKirim.price, oxirgiKirim.currency)} / ${narxBirligi}` : "—"}
+                                        </span>
+                                      </p>
+                                      {oxirgiKirim?.unit && (
+                                        <p>
+                                          {aslValyutadagiSumma(oxirgiKirim.unit.price, oxirgiKirim.currency)} / {oxirgiKirim.unit.name}
+                                          {` (${ASL_NARX_FORMATI.format(Number(oxirgiKirim.unit.factor))} ${narxBirligi})`}
+                                        </p>
+                                      )}
+                                    </div>
                                   )}
                                 </div>
                               </div>
