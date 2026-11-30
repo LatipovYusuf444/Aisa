@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { FileText, RefreshCw, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Download, FileText, RefreshCw, X } from "lucide-react";
 import AppModal from "@/Components/common/AppModal";
 import { counterpartyBalanceReportApi } from "@/api/reportsApi";
 import { getApiErrorMessage } from "@/api/sozlamalarApi";
@@ -9,6 +9,7 @@ import YuklanmoqdaHolati from "./YuklanmoqdaHolati";
 import { hisobotPulMatni, type HisobotValyutasi } from "./hisobotValyutasi";
 import { hisobKitobHujjatlariniMoslash, type HisobKitobHujjatQatori } from "./hisobKitobHujjatlari";
 import { boshlangichQoldiqTuri } from "@/lib/mijozAvansi";
+import type { CounterpartyType } from "@/types/reports";
 
 // Boshlang'ich qoldiq (OPENING_DEBT) ikki yo'nalishda: AVB- — mijoz avansi, YAB- — yetkazib beruvchining bizga qarzi.
 const BOSHLANGICH_TURLARI = { qarz: "Boshlang'ich qarz", avans: "Boshlang'ich avans", bizgaQarz: "Boshlang'ich qarz (bizga)" } as const;
@@ -22,29 +23,59 @@ const HUJJAT_TURLARI: Record<string, string> = {
   ACCOUNT: "Hisob harakati", CHANGE: "Qaytim", RETURN: "Qaytarish", CUSTOMER_REFUND: "Mijozga qaytarish",
 };
 
-export default function HisobKitobHujjatlariModal({ counterpartyId, counterpartyType, nomi, currency, onClose }: {
+export default function HisobKitobHujjatlariModal({ counterpartyId, counterpartyType, nomi, currency, aktSverka = false, onClose }: {
   counterpartyId: string;
-  counterpartyType: "CUSTOMER" | "SUPPLIER";
+  counterpartyType: CounterpartyType;
   nomi: string;
   currency: HisobotValyutasi;
+  aktSverka?: boolean;
   onClose: () => void;
 }) {
   const [qatorlar, setQatorlar] = useState<HisobKitobHujjatQatori[]>([]);
   const [yuklanmoqda, setYuklanmoqda] = useState(true);
   const [xato, setXato] = useState("");
   const [yangilanish, setYangilanish] = useState(0);
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [pdfYuklanmoqda, setPdfYuklanmoqda] = useState(false);
+  const [pdfXato, setPdfXato] = useState("");
+  const pdfSorov = useRef<AbortController | null>(null);
+  const aktMavjud = aktSverka && counterpartyType !== "SUPPLIER";
+  const davrXatosi = Boolean(dateFrom && dateTo && dateFrom > dateTo);
+
+  useEffect(() => () => pdfSorov.current?.abort(), []);
 
   useEffect(() => {
     let active = true;
     setYuklanmoqda(true);
     setQatorlar([]);
     setXato("");
-    counterpartyBalanceReportApi.hujjatlar(counterpartyType, counterpartyId, { currency })
+    if (davrXatosi) {
+      setYuklanmoqda(false);
+      return;
+    }
+    counterpartyBalanceReportApi.hujjatlar(counterpartyType, counterpartyId, { currency, dateFrom, dateTo })
       .then((raw) => { if (active) setQatorlar(hisobKitobHujjatlariniMoslash(raw, currency)); })
       .catch((error) => { if (active) setXato(getApiErrorMessage(error)); })
       .finally(() => { if (active) setYuklanmoqda(false); });
     return () => { active = false; };
-  }, [counterpartyId, counterpartyType, currency, yangilanish]);
+  }, [counterpartyId, counterpartyType, currency, dateFrom, dateTo, davrXatosi, yangilanish]);
+
+  async function aktniYuklash() {
+    if (!aktSverka || counterpartyType === "SUPPLIER" || davrXatosi || pdfSorov.current) return;
+    const controller = new AbortController();
+    pdfSorov.current = controller;
+    setPdfXato("");
+    setPdfYuklanmoqda(true);
+    try {
+      await counterpartyBalanceReportApi.aktPdf(counterpartyType, counterpartyId, { dateFrom, dateTo }, controller.signal);
+    } catch (error) {
+      if (!controller.signal.aborted) setPdfXato(getApiErrorMessage(error));
+    } finally {
+      pdfSorov.current = null;
+      if (!controller.signal.aborted) setPdfYuklanmoqda(false);
+    }
+  }
 
   const pul = (summa: number | null) => summa === null ? "—" : hisobotPulMatni(summa, currency);
   const ustunlar: Ustun<HisobKitobHujjatQatori>[] = [
@@ -66,10 +97,25 @@ export default function HisobKitobHujjatlariModal({ counterpartyId, counterparty
       </header>
       <div className="space-y-4 p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3"><span className="rounded-full bg-orange-50 px-3 py-1.5 text-xs font-bold text-orange-700">{currency === "USD" ? "Dollar · USD" : "So'm · UZS"}</span>{!yuklanmoqda && <span className="text-sm text-slate-500">{qatorlar.length} ta hujjat</span>}</div>
+          <div className="flex items-center gap-3"><span className="rounded-full bg-orange-50 px-3 py-1.5 text-xs font-bold text-orange-700">{currency === "USD" ? "Dollar · USD" : "So'm · UZS"}</span>{!yuklanmoqda && !davrXatosi && <span className="text-sm text-slate-500">{qatorlar.length} ta hujjat</span>}</div>
+          {aktMavjud && <button type="button" onClick={() => void aktniYuklash()} disabled={pdfYuklanmoqda || davrXatosi} aria-busy={pdfYuklanmoqda} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-orange-200 bg-orange-50 px-3 text-sm font-bold text-orange-700 hover:bg-orange-100 disabled:opacity-50">
+            <Download size={16} aria-hidden />{pdfYuklanmoqda ? "PDF yuklanmoqda…" : "Akt sverka (PDF)"}
+          </button>}
         </div>
+        {aktMavjud && <fieldset disabled={pdfYuklanmoqda} className="grid gap-3 sm:grid-cols-2">
+          <label className="grid gap-1 text-sm font-semibold text-slate-700">
+            Boshlanish sanasi
+            <input type="date" value={dateFrom} max={dateTo || undefined} onChange={(event) => { setDateFrom(event.target.value); setPdfXato(""); }} className="min-h-10 min-w-0 rounded-xl border border-slate-200 px-3" />
+          </label>
+          <label className="grid gap-1 text-sm font-semibold text-slate-700">
+            Tugash sanasi
+            <input type="date" value={dateTo} min={dateFrom || undefined} onChange={(event) => { setDateTo(event.target.value); setPdfXato(""); }} className="min-h-10 min-w-0 rounded-xl border border-slate-200 px-3" />
+          </label>
+        </fieldset>}
+        {davrXatosi && <p role="alert" className="rounded-2xl bg-red-50 p-4 text-sm text-red-700">Boshlanish sanasi tugash sanasidan oldin yoki unga teng bo‘lishi kerak.</p>}
+        {pdfXato && <p role="alert" className="rounded-2xl bg-red-50 p-4 text-sm text-red-700">{pdfXato}</p>}
         {xato && <div role="alert" className="rounded-2xl bg-red-50 p-4 text-sm text-red-700"><p>{xato}</p><button type="button" disabled={yuklanmoqda} onClick={() => setYangilanish((value) => value + 1)} className="mt-2 inline-flex items-center gap-2 font-semibold"><RefreshCw size={14} />Qayta yuklash</button></div>}
-        {yuklanmoqda ? <YuklanmoqdaHolati /> : qatorlar.length ? <KengaytiriladiganJadval tableId="HisobotUchot/HisobKitobHujjatlariModal/kengaytiriladiganjadval-1" ustunlar={ustunlar} qatorlar={qatorlar} /> : !xato && <div className="rounded-2xl border border-dashed border-slate-200 px-5 py-12 text-center text-sm text-slate-500">Bu valyutada hujjatlar topilmadi.</div>}
+        {!davrXatosi && (yuklanmoqda ? <YuklanmoqdaHolati /> : qatorlar.length ? <KengaytiriladiganJadval tableId="HisobotUchot/HisobKitobHujjatlariModal/kengaytiriladiganjadval-1" ustunlar={ustunlar} qatorlar={qatorlar} /> : !xato && <div className="rounded-2xl border border-dashed border-slate-200 px-5 py-12 text-center text-sm text-slate-500">Bu valyutada hujjatlar topilmadi.</div>)}
       </div>
     </section>
   </AppModal>;

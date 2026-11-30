@@ -11,6 +11,7 @@ import type {
   AuditLog,
   AuditLogsJavobi,
   CounterpartyBalanceFilter,
+  CounterpartyType,
   DiscountReportFilter,
   ExportTuri,
   HisobotJavobi,
@@ -165,13 +166,29 @@ export const counterpartyBalanceReportApi = {
     });
   },
   hujjatlar: (
-    type: "CUSTOMER" | "SUPPLIER",
+    type: CounterpartyType,
     id: string,
     params: Pick<CounterpartyBalanceFilter, "currency" | "dateFrom" | "dateTo"> = {}
   ) => getReport(`/reports/counterparty-balance/${type}/${id}/documents`, {
     ...params,
     currency: params.currency ?? asosiyValyuta(),
   }),
+  aktPdf: async (
+    type: Exclude<CounterpartyType, "SUPPLIER">,
+    id: string,
+    { dateFrom, dateTo }: Pick<CounterpartyBalanceFilter, "dateFrom" | "dateTo"> = {},
+    signal?: AbortSignal
+  ) => {
+    const response = await apiClient.get<Blob>(
+      `/reports/counterparty-balance/${type}/${encodeURIComponent(id)}/act`,
+      { params: tozaParams({ dateFrom, dateTo }), adapter: "fetch", responseType: "blob", xatoniYashirish: true, signal }
+    );
+    if (signal?.aborted) return;
+    if (!response.data.size || response.data.type.split(";")[0] !== "application/pdf") {
+      throw new Error("Serverdan Akt sverka PDF fayli kelmadi.");
+    }
+    faylniSaqlash(response.data, String(response.headers["content-disposition"] ?? ""), "Akt_sverka.pdf");
+  },
   export: (params: CounterpartyBalanceFilter, exportTuri: ExportTuri = "excel") => {
     return exportReport(
       "/reports/counterparty-balance",
@@ -365,7 +382,7 @@ export async function hisobotTanlovlariniOlish(turi: HisobotTanlovTuri = "all") 
   const olish = (path: string, enabled: boolean) => enabled
     ? apiClient.get<RoyxatJavobi<Tanlov>>(path).then((response) => royxatniAjratish(response.data))
     : Promise.resolve([] as Tanlov[]);
-  const [products, modifications, warehouses, branches, categories, customers, suppliers] = await Promise.all([
+  const [products, modifications, warehouses, branches, categories, customers, suppliers, companies] = await Promise.all([
     // To'liq katalog umumiy keshdan (Mahsulotlar/Ombor qoldig'i bilan bir xil), mijozlar — bir vaqtdagi so'rovlar birlashadi.
     kerak.products ? toliqMahsulotlar<Tanlov>() : Promise.resolve([] as Tanlov[]),
     kerak.modifications
@@ -377,8 +394,9 @@ export async function hisobotTanlovlariniOlish(turi: HisobotTanlovTuri = "all") 
     olish("/catalog/categories", kerak.categories),
     kerak.customers ? mijozlarRoyxati<Tanlov>() : Promise.resolve([] as Tanlov[]),
     olish("/partners/suppliers", kerak.suppliers),
+    olish("/partners/client-companies", turi === "counterparty").catch(() => [] as Tanlov[]),
   ]);
-  return { products, modifications, warehouses, branches, categories, customers, suppliers, companies: [] as Tanlov[] };
+  return { products, modifications, warehouses, branches, categories, customers, suppliers, companies };
 }
 
 export type StockBalanceParams={asOf?:string;warehouseIds?:string;branchIds?:string;categoryIds?:string;productIds?:string;modificationIds?:string;balanceStatus?:"ALL"|"POSITIVE"|"ZERO"|"NEGATIVE";priceType?:"COST"|"RETAIL"|"WHOLESALE";groupByWarehouse?:boolean;includeReserved?:boolean;search?:string;page?:number;pageSize?:number};

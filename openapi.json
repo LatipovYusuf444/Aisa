@@ -15706,6 +15706,7 @@
               "type": "string",
               "enum": [
                 "CUSTOMER",
+                "CLIENT_COMPANY",
                 "SUPPLIER"
               ]
             }
@@ -15738,6 +15739,15 @@
               "items": {
                 "type": "string"
               }
+            }
+          },
+          {
+            "name": "clientCompanyIds",
+            "required": false,
+            "in": "query",
+            "description": "Vergul bilan ajratilgan kompaniya IDlari (CLIENT_COMPANY uchun)",
+            "schema": {
+              "type": "string"
             }
           },
           {
@@ -15886,7 +15896,12 @@
             "required": true,
             "in": "path",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "CUSTOMER",
+                "CLIENT_COMPANY",
+                "SUPPLIER"
+              ]
             }
           },
           {

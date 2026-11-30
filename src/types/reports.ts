@@ -22,9 +22,11 @@ export type StockMovementFilter = SanaFilter & {
   warehouseId?: string;
 };
 
+export type CounterpartyType = "CUSTOMER" | "CLIENT_COMPANY" | "SUPPLIER";
+
 export type CounterpartyBalanceFilter = {
   currency?: "UZS" | "USD";
-  counterpartyType?: "CUSTOMER" | "SUPPLIER";
+  counterpartyType?: CounterpartyType;
   debtStatus?: "ALL" | "DEBTOR" | "CREDITOR" | "ZERO";
   dateFrom?: string;
   dateTo?: string;
@@ -32,6 +34,7 @@ export type CounterpartyBalanceFilter = {
   page?: number;
   pageSize?: number;
   customerIds?: string;
+  clientCompanyIds?: string;
   supplierIds?: string;
   productIds?: string;
   customerId?: string;

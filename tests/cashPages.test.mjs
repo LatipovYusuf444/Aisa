@@ -86,6 +86,57 @@ test('customer balances load both report currencies, and partial failures show u
   assert.equal(Object.keys(result.hisoblar).length, 0);
 });
 
+test('counterparty report keeps company filters, totals, documents and Excel on the company tab', async () => {
+  const balanceCalls = [];
+  const exportCalls = [];
+  const companies = [{ id: 'company-a', nomi: 'ISKOWORLD' }, { id: 'company-b', nomi: 'Other' }];
+  const screen = page('../src/Pages/HisobotUchot/OzaroHisobKitob.tsx', {
+    '@/lib/valyuta': { useKursniTayyorlash() {}, useValyuta: () => ({ rejimYoniq: true }), useYagonaValyuta: () => null },
+    './HisobotRealData': { useHisobotRealData: () => ({ mijozlar: [], yetkazibBeruvchilar: [], kompaniyalar: companies }) },
+    '@/api/reportsApi': { counterpartyBalanceReportApi: {
+      barchasi: async params => {
+        balanceCalls.push(params);
+        return { items: params.counterpartyType === 'CLIENT_COMPANY' ? [
+          { counterpartyId: 'company-a', counterpartyName: 'ISKOWORLD', debit: '200', credit: '50', closingBalance: '150' },
+        ] : [] };
+      },
+      export: async (params, format) => { exportCalls.push({ params, format }); },
+    } },
+  });
+  let tree = await screen.settle();
+  const radios = () => nodes(tree).filter(node => node.props.role === 'radio');
+  assert.deepEqual(radios().map(node => node.props['data-tur']), ['CUSTOMER', 'CLIENT_COMPANY', 'SUPPLIER']);
+  radios()[1].props.onClick();
+  tree = await screen.settle();
+  const selector = nodes(tree).find(node => node.type === 'KopTanlovli');
+  assert.equal(selector.props.label, 'Kompaniya');
+  assert.equal(selector.props.options, companies);
+  selector.props.onChange(['company-a', 'company-b']);
+  nodes(tree).find(node => node.type === 'input').props.onChange({ target: { value: 'ISKOWORLD' } });
+  nodes(tree).find(node => node.type === 'button' && text(node) === 'Dollar').props.onClick();
+  tree = await screen.settle();
+  const filter = { counterpartyType: 'CLIENT_COMPANY', clientCompanyIds: 'company-a,company-b', currency: 'USD', search: 'ISKOWORLD' };
+  assert.deepEqual({ ...balanceCalls.at(-1) }, { ...filter, debtStatus: 'ALL' });
+  const table = nodes(tree).find(node => node.type === 'KengaytiriladiganJadval');
+  const [company] = table.props.qatorlar;
+  assert.equal(company.debt, 150);
+  assert.equal(table.props.ustunlar[3].jami(), hisobotValyutasi.hisobotPulMatni(150, 'USD'));
+  table.props.ustunlar[0].katak(company).props.onClick();
+  tree = screen.render();
+  const modal = nodes(tree).find(node => node.type === 'HisobKitobHujjatlariModal');
+  assert.equal(modal.props.counterpartyType, 'CLIENT_COMPANY');
+  assert.equal(modal.props.counterpartyId, 'company-a');
+  assert.equal(modal.props.currency, 'USD');
+  nodes(tree).find(node => node.type === 'button' && text(node) === 'Excel yuklash').props.onClick();
+  assert.deepEqual({ ...exportCalls[0].params }, filter);
+  assert.equal(exportCalls[0].format, 'excel');
+  radios()[2].props.onClick();
+  tree = await screen.settle();
+  assert.equal(nodes(tree).some(node => node.type === 'HisobKitobHujjatlariModal'), false);
+  assert.equal(balanceCalls.at(-1).counterpartyType, 'SUPPLIER');
+  assert.equal(balanceCalls.at(-1).clientCompanyIds, undefined);
+});
+
 test('customer cards open the report, filter/sort debt per currency and keep payment links tied to the customer', async () => {
   const customers = ['a', 'b', 'c'].map(id => ({ id, ism: id, familiya: '', telefonlar: [], ijtimoiy: {}, kompaniyaId: '', yaratganMasul: 'System' }));
   const screen = page('../src/Pages/XaridorUchot/Xaridorlar.tsx', {

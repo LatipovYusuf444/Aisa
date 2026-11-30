@@ -4,6 +4,10 @@ export const responses = [];
 export default {
   async get(url, config) {
     calls.push({ url, config });
-    return { data: responses.shift() ?? {}, headers: {} };
+    const response = responses.shift();
+    if (response instanceof Response) {
+      return { data: await response.blob(), headers: Object.fromEntries(response.headers) };
+    }
+    return { data: response ?? {}, headers: {} };
   },
 };

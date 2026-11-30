@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ChevronRight, Download, Search, Truck, Users } from "lucide-react";
+import { Building2, ChevronRight, Download, Search, Truck, Users } from "lucide-react";
 import KengaytiriladiganJadval, { type Ustun } from "./KengaytiriladiganJadval";
 import KopTanlovli from "./KopTanlovli";
 import { useHisobotRealData } from "./HisobotRealData";
@@ -8,12 +8,13 @@ import { getApiErrorMessage } from "@/api/sozlamalarApi";
 import { useKursniTayyorlash, useValyuta, useYagonaValyuta, type Valyuta } from "@/lib/valyuta";
 import { hisobotPulMatni } from "./hisobotValyutasi";
 import HisobKitobHujjatlariModal from "./HisobKitobHujjatlariModal";
+import type { CounterpartyType as KontragentTuri } from "@/types/reports";
 
 import YuklanmoqdaHolati from "./YuklanmoqdaHolati";
 type Qator = {
   id: string;
   nomi: string;
-  turi: "Xaridor" | "Yetkazib beruvchi";
+  turi: KontragentTuri;
   total: number;
   paid: number;
   debt: number;
@@ -26,13 +27,18 @@ type BalanceItem = {
   closingBalance: number | string;
 };
 type BalancePage = { items?: BalanceItem[] };
-type KontragentTuri = "CUSTOMER" | "SUPPLIER";
 
 // Bir vaqtda faqat bitta tur ko'rinadi: xaridorlar qarzi va yetkazib beruvchilar oldidagi qarz aralashmaydi (jami ham shu tur bo'yicha).
 const TURLAR: Array<{ kod: KontragentTuri; nom: string; Ikonka: typeof Users }> = [
   { kod: "CUSTOMER", nom: "Xaridorlar", Ikonka: Users },
+  { kod: "CLIENT_COMPANY", nom: "Kompaniyalar", Ikonka: Building2 },
   { kod: "SUPPLIER", nom: "Yetkazib beruvchilar", Ikonka: Truck },
 ];
+const BOSH_HOLAT: Record<KontragentTuri, string> = {
+  CUSTOMER: "Xaridor topilmadi.",
+  CLIENT_COMPANY: "Kompaniya topilmadi.",
+  SUPPLIER: "Yetkazib beruvchi topilmadi.",
+};
 
 export default function OzaroHisobKitob() {
   useKursniTayyorlash();
@@ -42,8 +48,9 @@ export default function OzaroHisobKitob() {
   const [tanlanganValyuta, setTanlanganValyuta] = useState<Valyuta>("UZS");
   const valyuta = yagona ?? tanlanganValyuta;
   const pul = (summa: number) => hisobotPulMatni(summa, valyuta);
-  const { mijozlar, yetkazibBeruvchilar } = useHisobotRealData();
+  const { mijozlar, kompaniyalar, yetkazibBeruvchilar } = useHisobotRealData();
   const [customerIds, setCustomerIds] = useState<string[]>([]);
+  const [companyIds, setCompanyIds] = useState<string[]>([]);
   const [supplierIds, setSupplierIds] = useState<string[]>([]);
   const [tur, setTur] = useState<KontragentTuri>("CUSTOMER");
   const [qatorlar, setQatorlar] = useState<Qator[]>([]);
@@ -68,12 +75,13 @@ export default function OzaroHisobKitob() {
     setYuklanmoqda(true);
     setXato("");
     // Faqat tanlangan tur so'raladi (avval ikkalasi so'ralib, bitta ro'yxatga aralashtirilardi).
-    const tanlanganIds = tur === "CUSTOMER" ? customerIds : supplierIds;
+    const tanlanganIds = tur === "CUSTOMER" ? customerIds : tur === "SUPPLIER" ? supplierIds : [];
     counterpartyBalanceReportApi.barchasi({
       currency: valyuta,
       counterpartyType: tur,
       debtStatus: "ALL",
       search: qidiruv || undefined,
+      clientCompanyIds: tur === "CLIENT_COMPANY" && companyIds.length ? companyIds.join(",") : undefined,
     }).then((sahifa) => {
       if (!active) return;
       setNatijaValyutasi(valyuta);
@@ -84,7 +92,7 @@ export default function OzaroHisobKitob() {
         .map((item) => ({
           id: item.counterpartyId,
           nomi: item.counterpartyName,
-          turi: tur === "CUSTOMER" ? "Xaridor" as const : "Yetkazib beruvchi" as const,
+          turi: tur,
           total: Number(item.debit ?? 0),
           paid: Number(item.credit ?? 0),
           debt: Number(item.closingBalance ?? 0),
@@ -98,7 +106,7 @@ export default function OzaroHisobKitob() {
       })
       .finally(() => { if (active) setYuklanmoqda(false); });
     return () => { active = false; };
-  }, [customerIds, supplierIds, qidiruv, yangilanish, valyuta, tur]);
+  }, [customerIds, companyIds, supplierIds, qidiruv, yangilanish, valyuta, tur]);
 
   const korinadigan = useMemo(() => {
     // Oldingi valyutadagi javob yangi belgi bilan ko'rsatilmasin.
@@ -113,7 +121,7 @@ export default function OzaroHisobKitob() {
     { id: "paid", nom: "Kredit", kenglik: 190, hizalash: "right", katak: (row) => <span className="text-emerald-600">{pul(row.paid)}</span>, jami: () => pul(jami.paid) },
     { id: "debt", nom: "Yakuniy balans", kenglik: 190, hizalash: "right", katak: (row) =>
         // Zavod bonusi qarzdan oshsa, yetkazib beruvchi balansi musbat bo'ladi: bu zavod oldidagi avansimiz (qarz emas).
-        row.turi === "Yetkazib beruvchi" && row.debt > 0 ? (
+        row.turi === "SUPPLIER" && row.debt > 0 ? (
           <span className="font-black text-emerald-600">{pul(row.debt)} <span className="text-xs font-bold">(avans)</span></span>
         ) : (
           <span className={row.debt ? "font-black text-red-500" : "text-gray-500"}>{pul(row.debt)}</span>
@@ -132,6 +140,13 @@ export default function OzaroHisobKitob() {
           counterpartyType: "CUSTOMER",
           customerIds: customerIds.length ? customerIds.join(",") : undefined,
         }, "excel");
+      } else if (tur === "CLIENT_COMPANY") {
+        await counterpartyBalanceReportApi.export({
+          currency: valyuta,
+          counterpartyType: tur,
+          clientCompanyIds: companyIds.length ? companyIds.join(",") : undefined,
+          search: qidiruv || undefined,
+        }, "excel");
       } else {
         await counterpartyBalanceReportApi.export({
           currency: valyuta,
@@ -149,7 +164,7 @@ export default function OzaroHisobKitob() {
   return <div className="space-y-5">
     <section className="rounded-3xl border border-orange-100 bg-white p-5 shadow-sm">
       <div className="mb-5 flex flex-wrap items-center gap-3">
-      <div role="radiogroup" aria-label="Kontragent turi" data-kontragent-turi className="inline-flex gap-1 rounded-2xl bg-slate-100 p-1">
+      <div role="radiogroup" aria-label="Kontragent turi" data-kontragent-turi className="inline-flex flex-wrap gap-1 rounded-2xl bg-slate-100 p-1">
         {TURLAR.map(({ kod, nom, Ikonka }) => (
           <button
             key={kod}
@@ -181,7 +196,9 @@ export default function OzaroHisobKitob() {
       <div className="grid gap-5 sm:grid-cols-2">
         {tur === "CUSTOMER"
           ? <KopTanlovli label="Xaridor" options={mijozlar} selected={customerIds} onChange={setCustomerIds} />
-          : <KopTanlovli label="Yetkazib beruvchi" options={yetkazibBeruvchilar} selected={supplierIds} onChange={setSupplierIds} />}
+          : tur === "CLIENT_COMPANY"
+            ? <KopTanlovli label="Kompaniya" options={kompaniyalar} selected={companyIds} onChange={setCompanyIds} />
+            : <KopTanlovli label="Yetkazib beruvchi" options={yetkazibBeruvchilar} selected={supplierIds} onChange={setSupplierIds} />}
       </div>
       <p className="mt-4 text-xs font-semibold text-gray-400">Hujjatlarni ko'rish uchun kontragent nomiga bosing.</p>
     </section>
@@ -191,14 +208,15 @@ export default function OzaroHisobKitob() {
     </div>
     {xato && <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-bold text-red-600">{xato}</p>}
     <section className="rounded-[28px] border border-orange-100 bg-white p-5 shadow-sm">
-      {yuklanmoqda ? <YuklanmoqdaHolati /> : korinadigan.length ? <KengaytiriladiganJadval tableId="HisobotUchot/OzaroHisobKitob/kengaytiriladiganjadval-1" ustunlar={ustunlar} qatorlar={korinadigan} jamiBor kengaytir /> : <div className="p-10 text-center font-bold text-gray-400">{tur === "CUSTOMER" ? "Xaridor topilmadi." : "Yetkazib beruvchi topilmadi."}</div>}
+      {yuklanmoqda ? <YuklanmoqdaHolati /> : korinadigan.length ? <KengaytiriladiganJadval tableId="HisobotUchot/OzaroHisobKitob/kengaytiriladiganjadval-1" ustunlar={ustunlar} qatorlar={korinadigan} jamiBor kengaytir /> : <div className="p-10 text-center font-bold text-gray-400">{BOSH_HOLAT[tur]}</div>}
     </section>
     {ochilganKontragent && <HisobKitobHujjatlariModal
       key={`${ochilganKontragent.turi}:${ochilganKontragent.id}:${valyuta}`}
       counterpartyId={ochilganKontragent.id}
-      counterpartyType={ochilganKontragent.turi === "Xaridor" ? "CUSTOMER" : "SUPPLIER"}
+      counterpartyType={ochilganKontragent.turi}
       nomi={ochilganKontragent.nomi}
       currency={valyuta}
+      aktSverka
       onClose={() => setOchilganKontragent(null)}
     />}
   </div>;
