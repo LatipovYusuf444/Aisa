@@ -4,9 +4,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ClipboardList,
   Image as ImageIcon,
-  LoaderCircle,
   Package,
   Percent,
+  Plus,
   ScanLine,
   Trash2,
   Wallet,
@@ -111,6 +111,10 @@ export default function SavatchaJadvali({
   const skanInputRef = useRef<HTMLInputElement>(null);
   const [skanMatni, setSkanMatni] = useState("");
   const [xabar, setXabar] = useState<Xabar | null>(null);
+  // Ikki bosqichli tanlov: ro'yxatdan tanlangan mahsulot "Qo'shish" bosilgandagina savatchaga tushadi.
+  const [tanlanganMahsulotId, setTanlanganMahsulotId] = useState("");
+  const qoshishTugmasiRef = useRef<HTMLButtonElement>(null);
+  // Qo'shilgandan keyin mahsulot ro'yxati qayta ochiladi (keyingi mahsulotni darrov tanlash uchun).
   const [ochishSorovi, setOchishSorovi] = useState(0);
 
   // Kategoriya: tanlansa mahsulot ro'yxatida faqat shu kategoriya mahsulotlari qoladi.
@@ -158,6 +162,11 @@ export default function SavatchaJadvali({
 
   const tanlanganOmbor = omborlar.find((ombor) => String(ombor.id) === warehouseId);
 
+  // Ro'yxat yangilansa (ombor qoldig'i/katalog qayta yuklandi) eski tanlov tozalanadi: qaytib kelgan mahsulot o'zi tanlanib qolmaydi.
+  useEffect(() => {
+    setTanlanganMahsulotId("");
+  }, [yangilash]);
+
   const mahsulotOptionlari = useMemo<SavdoSelectOption[]>(() => {
     return korinadigan
       .filter((item) => canSellNegative || qoldiqMiqdori(item) > 0)
@@ -190,6 +199,13 @@ export default function SavatchaJadvali({
       .sort((a, b) => String(a.searchLabel).localeCompare(String(b.searchLabel), "uz"));
   }, [korinadigan, umumiyNarxTuri, narxRejimi, formatSumma, t, canSellNegative]);
 
+  // Tanlov faqat ro'yxatda ko'rinib turgan (tanlash mumkin bo'lgan) mahsulot bo'lsa amal qiladi: qoldig'i tugab ro'yxatdan chiqqan
+  // mahsulot uchun "Qo'shish" faol qolib ketmaydi.
+  const tanlanganMahsulot = mahsulotOptionlari.some((option) => option.value === tanlanganMahsulotId && !option.disabled)
+    ? korinadigan.find((item) => item.modificationId === tanlanganMahsulotId)
+    : undefined;
+  const tanlanganNarx = tanlanganMahsulot ? qoldiqNarxi(tanlanganMahsulot, umumiyNarxTuri, narxRejimi) : 0;
+
   // Mahsulotni savatchaga bitta dona qo'shadi; sabab qaytadi ("" — qo'shildi).
   // "somPrice" — "Faqat dollar" rejimida narxi so'mda belgilangan mahsulot (narxni dollarda kiritish kerak).
   // "noPriceUsd" — "Faqat dollar" rejimida narx umuman yo'q: kurs ishlatilmaydi, xabarda kurs tilga olinmaydi.
@@ -221,12 +237,14 @@ export default function SavatchaJadvali({
     return "";
   }
 
-  function mahsulotniTanlash(modificationId: string, qaytaOchish = false) {
-    const item = mahsulotlar.find((element) => element.modificationId === modificationId);
-    if (!item) return;
-    const sabab = qoshish(item);
+  function tanlanganMahsulotniQoshish() {
+    if (!tanlanganMahsulot) return;
+    const sabab = qoshish(tanlanganMahsulot);
     setXabar(sabab ? { matn: t(`jadval.errors.${sabab}`), xato: true } : null);
-    if (!sabab && qaytaOchish) setOchishSorovi((n) => n + 1);
+    if (!sabab) {
+      setTanlanganMahsulotId("");
+      setOchishSorovi((n) => n + 1);
+    }
   }
 
   function shtrixKodniQoshish() {
@@ -296,7 +314,7 @@ export default function SavatchaJadvali({
             <p className="mb-1.5 text-[11px] font-black uppercase tracking-wide text-slate-500">{t("jadval.category")}</p>
             <SavdoSelect
               value={kategoriyaId}
-              onChange={setKategoriyaId}
+              onChange={(id) => { setKategoriyaId(id); setTanlanganMahsulotId(""); }}
               options={kategoriyaOptionlari}
               placeholder={t("jadval.allCategories")}
               qidirish
@@ -311,7 +329,7 @@ export default function SavatchaJadvali({
             <p className="mb-1.5 text-[11px] font-black uppercase tracking-wide text-slate-500">{t("cart.warehouse")}</p>
             <SavdoSelect
               value={warehouseId}
-              onChange={onWarehouseChange}
+              onChange={(id) => { onWarehouseChange(id); setTanlanganMahsulotId(""); }}
               options={omborOptionlari}
               buttonClassName={selectTugmasiKlassi}
               portal
@@ -337,7 +355,40 @@ export default function SavatchaJadvali({
       )}
       <p className="mt-3 text-xs font-medium leading-5 text-slate-400">{t("jadval.hint")}</p>
 
-      <div className="mt-4">
+      <div className="mt-3 rounded-2xl border border-slate-200 bg-slate-50 p-3">
+        <div className="flex flex-wrap gap-2">
+          <div className="min-w-0 flex-1">
+            <SavdoSelect
+              value={tanlanganMahsulot?.modificationId ?? ""}
+              onChange={(id) => {
+                setTanlanganMahsulotId(id);
+                setXabar(null);
+                // Tanlangach fokus "Qo'shish" tugmasiga o'tadi: klaviaturada ikkinchi Enter mahsulotni qo'shadi.
+                // rAF: SavdoSelect fokusni o'z tugmasiga qaytargach va "Qo'shish" faollashgach.
+                window.requestAnimationFrame(() => qoshishTugmasiRef.current?.focus());
+              }}
+              klaviatura
+              ochishSorovi={ochishSorovi}
+              placeholder={yuklanmoqda || kategoriyaYuklanmoqda ? t("jadval.loading") : t("jadval.selectProduct")}
+              disabled={!warehouseId || yuklanmoqda || kategoriyaYuklanmoqda}
+              options={mahsulotOptionlari}
+              buttonClassName={selectTugmasiKlassi}
+              portal
+            />
+          </div>
+          <button ref={qoshishTugmasiRef} type="button" onClick={tanlanganMahsulotniQoshish}
+            disabled={!tanlanganMahsulot || !warehouseId || yuklanmoqda || kategoriyaYuklanmoqda}
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-gold-500 px-3 text-sm font-bold text-white hover:bg-gold-600 disabled:opacity-50">
+            <Plus size={16} aria-hidden />{t("jadval.addProduct")}
+          </button>
+        </div>
+        {tanlanganMahsulot && <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-semibold text-slate-600">
+          <span>{t("jadval.availableStock")}: <strong>{tanlashQoldigi(tanlanganMahsulot, warehouseId, cart)}</strong></span>
+          <span>{t("jadval.salePrice")}: <strong>{formatSumma(tanlanganNarx)}</strong></span>
+        </div>}
+      </div>
+
+      {cart.length > 0 && <div className="mt-4">
         <div
           className={`hidden rounded-t-2xl border-2 border-slate-300 bg-slate-50 px-4 py-2.5 text-[11px] font-black uppercase tracking-wide text-slate-500 @min-[900px]/cart:grid ${qatorUstunlari} @min-[900px]/cart:gap-3`}
         >
@@ -364,74 +415,8 @@ export default function SavatchaJadvali({
             />
           ))}
 
-          <div
-            className={`grid grid-cols-1 gap-3 rounded-2xl border-2 border-slate-300 bg-white p-3.5 transition @min-[560px]/cart:grid-cols-2 @min-[900px]/cart:items-start @min-[900px]/cart:rounded-none @min-[900px]/cart:border-0 @min-[900px]/cart:px-4 @min-[900px]/cart:py-3 ${qatorUstunlari}`}
-          >
-            <div className="flex items-center @min-[560px]/cart:col-span-2 @min-[900px]/cart:col-span-1 @min-[900px]/cart:block @min-[900px]/cart:pt-3">
-              <span className="text-sm font-black text-slate-400">
-                <span className="@min-[900px]/cart:hidden">#</span>
-                {cart.length + 1}
-              </span>
-            </div>
-
-            <div className="min-w-0 @min-[560px]/cart:col-span-2 @min-[900px]/cart:col-span-1">
-              <p className={mobilYorliqKlassi}>{t("jadval.product")}</p>
-              <div className="flex items-start gap-2">
-                <span
-                  aria-hidden
-                  className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 text-slate-400 @min-[560px]/cart:flex"
-                >
-                  <ImageIcon size={18} />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <SavdoSelect
-                    value=""
-                    onChange={(value) => mahsulotniTanlash(value)}
-                    tezTanlash={(value) => mahsulotniTanlash(value, true)}
-                    klaviatura
-                    ochishSorovi={ochishSorovi}
-                    placeholder={yuklanmoqda || kategoriyaYuklanmoqda ? t("jadval.loading") : t("jadval.selectProduct")}
-                    disabled={!warehouseId || yuklanmoqda || kategoriyaYuklanmoqda}
-                    options={mahsulotOptionlari}
-                    buttonClassName={selectTugmasiKlassi}
-                    dropdownClassName="[&>div>div]:text-center min-w-[600px] max-w-[min(720px,calc(100vw-32px))]"
-                    portal
-                  />
-                  <p className="mt-1 flex items-center gap-1.5 truncate text-xs font-semibold text-slate-500">
-                    {yuklanmoqda || kategoriyaYuklanmoqda ? (
-                      <LoaderCircle size={12} className="animate-spin text-[#2563EB]" aria-hidden />
-                    ) : null}
-                    {t("jadval.availableStock")}: <span className="font-bold text-[#2563EB]">—</span>
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="min-w-0">
-              <p className={mobilYorliqKlassi}>{t("jadval.catalogPrice")}</p>
-              <input disabled placeholder={t("jadval.pricePlaceholder")} className={maydonKlassi} />
-            </div>
-            <div className="min-w-0">
-              <p className={mobilYorliqKlassi}>{t("jadval.salePrice")}</p>
-              <input disabled placeholder={t("jadval.pricePlaceholder")} className={maydonKlassi} />
-            </div>
-            <div className="min-w-0">
-              <p className={mobilYorliqKlassi}>{t("cart.quantity")}</p>
-              <input disabled placeholder="1" className={maydonKlassi} />
-            </div>
-            <div className="min-w-0">
-              <p className={mobilYorliqKlassi}>{t("jadval.discount")}</p>
-              <input disabled placeholder="0" className={maydonKlassi} />
-            </div>
-            <div className="min-w-0 @min-[900px]/cart:pt-3 @min-[900px]/cart:text-right">
-              <p className={mobilYorliqKlassi}>{t("cart.lineTotal")}</p>
-              <p className="flex h-11 items-center rounded-xl bg-emerald-50 px-3.5 text-sm font-black text-emerald-600 ring-2 ring-emerald-200 @min-[900px]/cart:h-auto @min-[900px]/cart:justify-end @min-[900px]/cart:bg-transparent @min-[900px]/cart:p-0 @min-[900px]/cart:ring-0">
-                {formatSumma(0)}
-              </p>
-            </div>
-          </div>
         </div>
-      </div>
+      </div>}
 
       <div className="mt-4 grid grid-cols-2 gap-3 @min-[900px]/cart:grid-cols-4">
         <XulosaKarta ikonka={Package} nom={t("jadval.summary.products")} qiymat={String(xulosa.mahsulotlar)} ton="kok" />

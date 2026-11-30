@@ -6,7 +6,7 @@
     "chooseSection": "Выберите нужный раздел",
     "overview": "Обзор",
     "navigation": "Основная навигация",
-    "home": "Главная",
+    "home": "Новая продажа",
     "menu": "Меню",
     "description": "Все разделы в одном месте",
     "close": "Закрыть меню",
@@ -14,7 +14,7 @@
     "empty": "Раздел не найден"
   },
   "menu": {
-    "boshSahifa": "Главная",
+    "boshSahifa": "Новая продажа",
     "monitoring": "Мониторинг",
     "savdo": "Продажи",
     "savdoBarchaSotuvlar": "Все продажи",

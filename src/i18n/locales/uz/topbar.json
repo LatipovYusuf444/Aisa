@@ -116,6 +116,7 @@
     "clearCategory": "Kategoriya filtrini olib tashlash",
     "categoryEmpty": "Bu kategoriyada qoldig'i bor mahsulot yo'q",
     "categoryFailed": "Kategoriya mahsulotlari olinmadi.",
-    "hint": "↑↓ tanlash · Enter qo'shish · Esc yopish"
+    "hint": "Mahsulotni tanlab, «Qo‘shish»ni bosing.",
+    "addProduct": "Qo‘shish"
   }
 }

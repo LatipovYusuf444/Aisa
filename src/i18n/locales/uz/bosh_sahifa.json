@@ -28,7 +28,9 @@
     "cartUpdated": "Savatchadagi narx va nom yangilandi",
     "cartNotUpdated": "Mahsulot saqlandi, lekin savatchadagi narxni yangilab bo'lmadi — mahsulotni qayta qo'shing"
   },
+  "pageTitle": "Yangi sotuv",
   "jadval": {
+    "addProduct": "Qo‘shish",
     "unnamed": "Nomsiz mahsulot",
     "noPriceBadge": "Narx yo'q",
     "somPriceBadge": "Narx so'mda",
@@ -55,7 +57,7 @@
     "category": "Kategoriya",
     "allCategories": "Barcha kategoriyalar",
     "categoryFailed": "Kategoriya mahsulotlari yuklanmadi — kategoriyani qayta tanlang",
-    "hint": "Shtrix kodni skanerlang yoki mahsulotni ro'yxatdan tanlang. Kategoriya tanlansa, ro'yxatda faqat shu kategoriya mahsulotlari ko'rinadi.",
+    "hint": "Mahsulotni tanlab, «Qo‘shish»ni bosing yoki shtrix-kodni skanerlang.",
     "product": "Mahsulot",
     "catalogPrice": "Katalog narxi",
     "salePrice": "Sotuv narxi",
@@ -133,9 +135,11 @@
     "phonePlaceholder": "Telefon (ixtiyoriy)"
   },
   "doimiySotuv": {
+    "acceptPayment": "To‘lov qabul qilish",
+    "releaseStock": "Ombordan chiqarish",
     "creating": "Sotuv yaratilmoqda",
     "creatingHint": "Sotuv oynasi hozir ochiladi. Tasdiqlash modal ichida bajariladi.",
-    "extraDrafts": "Boshqa omborlardagi mahsulotlar uchun yana {{count}} ta alohida qoralama yaratildi (Savdo → Qoralamalar).",
+    "extraDrafts": "Boshqa omborlardagi mahsulotlar uchun yana {{count}} ta alohida qoralama yaratildi: joriy oyna yopilgach ular navbat bilan shu amal bilan ochiladi (Savdo → Qoralamalar).",
     "partialDrafts": "{{total}} ta ombordan {{done}} tasi uchun qoralama yaratildi, qolgan mahsulotlar savatchada qoldi: {{error}}",
     "confirmed": "Sotuv tasdiqlandi.",
     "confirmCancel": "Sotuvni bekor qilmoqchimisiz?",
@@ -165,7 +169,7 @@
     "changePlain": "Qaytim"
   },
   "errors": {
-    "loadFailed": "Bosh sahifa ma'lumotlari olinmadi",
+    "loadFailed": "Yangi sotuv sahifasi ma'lumotlari olinmadi",
     "warehouseNotFound": "Sotuv uchun ombor topilmadi",
     "cartEmpty": "Savatcha bo'sh",
     "cartWarehouseMismatch": "Savatchadagi mahsulotlar boshqa omborga tegishli. Omborni tekshiring.",

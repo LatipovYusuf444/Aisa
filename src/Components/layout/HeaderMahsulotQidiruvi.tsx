@@ -1,7 +1,7 @@
 import { useInventorySettingsStore } from "@/store/inventorySettingsStore";
 import { POS_SAVATCHAGA_OTISH } from "@/lib/skanerFokusi";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type UIEvent } from "react";
-import { AlertTriangle, Check, LayoutGrid, LoaderCircle, RefreshCw, Search, X } from "lucide-react";
+import { AlertTriangle, Check, LayoutGrid, LoaderCircle, Plus, RefreshCw, Search, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { sichqonchaliQurilma } from "@/lib/sichqonchaliQurilma";
 import { pulMatni } from "@/lib/valyuta";
@@ -18,7 +18,7 @@ import KategoriyaMenyusi from "./KategoriyaMenyusi";
 import { qatorlarniUlash, serverQatorlari, SERVER_SAHIFA_HAJMI, type Qator } from "./headerQidiruv";
 
 // Bosh sahifa (POS) headeridagi tezkor qidiruv: mahsulot nomi, shtrix-kod yoki artikul bo'yicha qidiriladi,
-// ↑/↓ bilan tanlanadi, Enter (yoki skaner: kod + Enter) mahsulotni savatchaga qo'shadi.
+// Mahsulot tanlanib, alohida tasdiqlanganda savatchaga qo'shiladi. Skanerning aniq kodi + Enter bevosita qo'shadi.
 // So'z serverga yuboriladi (GET /catalog/modifications/search, 300 ms kechikish bilan): narx va qoldiq shu javobda, butun katalog yuklanmaydi.
 // Skaner kodi Enter bosilgach kutmasdan so'raladi va maydon darrov bo'shaydi — ketma-ket skanlar bir-biriga qo'shilib ketmaydi.
 // Kategoriya filtri: qidiruv maydoni yonidagi tugma bilan kategoriya tanlanadi — natijalar faqat shu kategoriya mahsulotlari
@@ -109,6 +109,7 @@ export default function HeaderMahsulotQidiruvi({ className, oramClassName = "fle
   const [soz, setSoz] = useState("");
   const [ochiq, setOchiq] = useState(false);
   const [faol, setFaol] = useState(-1);
+  const [tanlanganKalit, setTanlanganKalit] = useState("");
   const [xabar, setXabar] = useState<{ xato: boolean; matn: string } | null>(null);
   // Server qidiruvi: `server.soz`/`server.kategoriya` — javob qaysi so'rov uchun. Yangi so'z javobi kelguncha eski ro'yxat ko'rinib turadi
   // (miltillamasligi uchun); boshqa kategoriyaning ro'yxati esa ko'rsatilmaydi.
@@ -116,6 +117,8 @@ export default function HeaderMahsulotQidiruvi({ className, oramClassName = "fle
   const [qidirilmoqda, setQidirilmoqda] = useState(false);
   const [serverXato, setServerXato] = useState(false);
   const qidiruvRaqami = useRef(0);
+  // Tanlov tozalanganda oshadi: kechikib kelgan kod tekshiruvi (kodYokiTanlangan) eskirgan qatorni tanlab qo'ymaydi.
+  const tanlovRaqami = useRef(0);
   const qidiruvBekor = useRef<AbortController | null>(null);
   const kechikishTaymeri = useRef<number | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -133,6 +136,7 @@ export default function HeaderMahsulotQidiruvi({ className, oramClassName = "fle
   const sorovBor = Boolean(matn) || Boolean(kategoriyaId);
   const natijaTayyor = sorovBor && server?.soz === matn && server?.kategoriya === kategoriyaId;
   const natijalar = useMemo(() => (sorovBor && server?.kategoriya === kategoriyaId ? server.qatorlar : []), [server, sorovBor, kategoriyaId]);
+  const tanlanganQator = natijaTayyor ? natijalar.find((qator) => qator.kalit === tanlanganKalit) : undefined;
   const omborlarSoni = server?.omborlarSoni ?? 0;
   const panelKorinadi = ochiq && (Boolean(soz.trim()) || Boolean(xabar) || Boolean(kategoriyaId));
 
@@ -249,6 +253,7 @@ export default function HeaderMahsulotQidiruvi({ className, oramClassName = "fle
   function kategoriyaniTanlash(id: string) {
     setKategoriyaId(id);
     setFaol(-1);
+    tanlovniTozalash();
     // Kategoriya tanlansa natijalar darrov ochiladi (yozuvsiz ham ro'yxat ko'rinadi).
     setOchiq(Boolean(id) || Boolean(soz.trim()));
     // Planshetda kategoriya tanlangach klaviatura ochilib natijalarni yopmasin.
@@ -264,6 +269,19 @@ export default function HeaderMahsulotQidiruvi({ className, oramClassName = "fle
   }
 
   // `tozalash` — maydon bo'shatiladi. Skaner kodi javobini kutganda u allaqachon bo'sh, keyingi skanni o'chirib yubormaslik uchun tegilmaydi.
+  function tanlovniTozalash() {
+    tanlovRaqami.current += 1;
+    setTanlanganKalit("");
+  }
+
+  // Ikki bosqichli tanlov: qator faqat belgilanadi, "Qo'shish" (yoki yana Enter) savatchaga qo'shadi. Maydondagi matn belgilanadi —
+  // keyingi skan yoki yangi so'z eski matnga ulanib ketmasdan uni almashtiradi.
+  function qatorniTanlash(qator: Qator, index?: number) {
+    if (index !== undefined) setFaol(index);
+    setTanlanganKalit(qator.kalit);
+    if (sichqonchaliQurilma()) window.requestAnimationFrame(() => inputRef.current?.select());
+  }
+
   function qoshish(qator: Qator, tozalash = true) {
     const nom = savatNomi(qator.item) || t("posModal.unnamed");
     if (!canSellNegative && qator.qoldiq <= 0) {
@@ -312,6 +330,7 @@ export default function HeaderMahsulotQidiruvi({ className, oramClassName = "fle
     // Keyingi mahsulot (yoki keyingi skan) uchun maydon tozalanadi va fokus qoladi.
     setSoz("");
     setFaol(-1);
+    tanlovniTozalash();
     if (sichqonchaliQurilma()) inputRef.current?.focus();
   }
 
@@ -335,18 +354,22 @@ export default function HeaderMahsulotQidiruvi({ className, oramClassName = "fle
     window.requestAnimationFrame(() => inputRef.current?.select());
   }
 
-  // Kod (shtrix-kod/artikul) kategoriyadan qat'i nazar aniq mos kelsa o'sha mahsulot, aks holda ro'yxatda tanlangan qator qo'shiladi.
+  // Aniq kod kategoriyadan qat'i nazar qo'shiladi. Nom bilan topilgan mahsulot tasdiqlash uchun tanlanadi.
   async function kodYokiTanlangan(kod: string, tanlangan: Qator) {
+    const raqam = ++tanlovRaqami.current;
     try {
       const aniq = (await koddanOlish(kod)).qatorlar[0];
+      if (raqam !== tanlovRaqami.current) return;
       if (aniq?.daraja === 0) {
         qoshish(aniq);
         return;
       }
     } catch {
-      // Tekshirib bo'lmasa ro'yxatdagi tanlov qo'shiladi.
+      // Kod tekshiruvi ishlamasa qidiruv natijasidagi tanlov qoladi.
     }
-    qoshish(tanlangan);
+    // Javob kelguncha kassir matnni o'zgartirgan yoki tanlovni tozalagan bo'lsa (kategoriya almashishi ham tozalaydi) eski qator tanlanmaydi.
+    if (raqam !== tanlovRaqami.current || inputRef.current?.value.trim() !== kod) return;
+    qatorniTanlash(tanlangan);
   }
 
   function royxatSuriladi(event: UIEvent<HTMLDivElement>) {
@@ -379,12 +402,18 @@ export default function HeaderMahsulotQidiruvi({ className, oramClassName = "fle
             ? natijalar.length - 1
             : faol - 1;
       setFaol(keyingi);
+      tanlovniTozalash();
       window.requestAnimationFrame(() => {
         panelRef.current?.querySelector(`[data-qator="${keyingi}"]`)?.scrollIntoView({ block: "nearest" });
       });
     } else if (event.key === "Enter") {
       event.preventDefault();
-      // Yozuvsiz Enter faqat kategoriya ro'yxatida ↑/↓ bilan tanlangan mahsulotni qo'shadi.
+      if (event.repeat) return;
+      if (tanlanganQator) {
+        qoshish(tanlanganQator);
+        return;
+      }
+      // Yozuvsiz Enter kategoriya ro'yxatida ajratilgan mahsulotni tanlaydi.
       if (!matn && !(kategoriyaId && faol >= 0)) return;
       if (matn && !natijaTayyor) {
         if (kechikishTaymeri.current) window.clearTimeout(kechikishTaymeri.current);
@@ -398,7 +427,8 @@ export default function HeaderMahsulotQidiruvi({ className, oramClassName = "fle
       const tanlangan = natijalar[faol];
       // Kategoriya ichidagi qator kodga aniq mos emas: yozilgan kod boshqa kategoriyadagi mahsulotniki bo'lishi mumkin — avval kategoriyasiz tekshiriladi.
       if (tanlangan && kategoriyaId && matn && tanlangan.daraja !== 0) void kodYokiTanlangan(matn, tanlangan);
-      else if (tanlangan) qoshish(tanlangan);
+      else if (tanlangan?.daraja === 0) qoshish(tanlangan);
+      else if (tanlangan) qatorniTanlash(tanlangan);
       // Kategoriya ichida topilmagan kod (masalan, boshqa kategoriyadagi mahsulot skanerlandi) kategoriyadan qat'i nazar tekshiriladi.
       else if (natijalar.length === 0 && matn && kategoriyaId) {
         setSoz("");
@@ -410,6 +440,7 @@ export default function HeaderMahsulotQidiruvi({ className, oramClassName = "fle
         event.preventDefault();
         setSoz("");
         setFaol(-1);
+        tanlovniTozalash();
         setOchiq(false);
       }
     } else if (event.key === "Tab") {
@@ -427,7 +458,10 @@ export default function HeaderMahsulotQidiruvi({ className, oramClassName = "fle
     <Popover
       open={panelKorinadi}
       onOpenChange={(ochildi) => {
-        if (!ochildi) setOchiq(false);
+        if (!ochildi) {
+          setOchiq(false);
+          tanlovniTozalash();
+        }
       }}
     >
       <PopoverAnchor asChild>
@@ -466,6 +500,7 @@ export default function HeaderMahsulotQidiruvi({ className, oramClassName = "fle
               onChange={(event) => {
                 setSoz(event.target.value);
                 setFaol(event.target.value.trim() ? 0 : -1);
+                tanlovniTozalash();
                 setOchiq(true);
               }}
               // Maydon allaqachon fokusda bo'lsa (masalan, Escape'dan keyin) onFocus qayta ishlamaydi: bosish panelni qayta ochadi.
@@ -492,6 +527,7 @@ export default function HeaderMahsulotQidiruvi({ className, oramClassName = "fle
                 onClick={() => {
                   setSoz("");
                   setFaol(-1);
+                  tanlovniTozalash();
                   inputRef.current?.focus();
                 }}
                 aria-label={t("posModal.clearSearchAria")}
@@ -582,7 +618,9 @@ export default function HeaderMahsulotQidiruvi({ className, oramClassName = "fle
                     data-qator={index}
                     type="button"
                     role="option"
-                    aria-selected={index === faol}
+                    aria-selected={qator.kalit === tanlanganKalit}
+                    // Yangi natija kutilayotganda qator o'chirilmaydi (o'chirilgan tugma fokusni maydondan olib qo'yardi), bosish e'tiborsiz qoladi.
+                    aria-disabled={!natijaTayyor || undefined}
                     tabIndex={-1}
                     // Sichqoncha bosilganda qidiruv maydoni fokusi yo'qolmasin (keyingi mahsulotni darrov yozish uchun).
                     onMouseDown={(event) => event.preventDefault()}
@@ -591,10 +629,12 @@ export default function HeaderMahsulotQidiruvi({ className, oramClassName = "fle
                       if (event.pointerType !== "mouse") return;
                       if (index !== faol) setFaol(index);
                     }}
-                    onClick={() => qoshish(qator)}
+                    onClick={() => {
+                      if (natijaTayyor) qatorniTanlash(qator, index);
+                    }}
                     className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition ${
-                      index === faol ? "bg-gold-50" : "hover:bg-slate-50"
-                    } ${mavjud ? "" : "opacity-60"}`}
+                      qator.kalit === tanlanganKalit ? "bg-gold-100 ring-1 ring-inset ring-gold-300" : index === faol ? "bg-gold-50" : "hover:bg-slate-50"
+                    } ${mavjud ? "" : "opacity-60"} ${natijaTayyor ? "" : "cursor-wait opacity-70"}`}
                   >
                     <span
                       aria-hidden
@@ -633,8 +673,8 @@ export default function HeaderMahsulotQidiruvi({ className, oramClassName = "fle
         )}
 
         {royxatKorinadi && (
-          <div className="flex shrink-0 items-center justify-between gap-3 border-t border-slate-100 bg-slate-50 px-4 py-2 text-[11px] font-bold text-slate-400">
-            <span className="hidden sm:inline">{t("search.hint")}</span>
+          <div className="flex flex-wrap shrink-0 items-center justify-between gap-2 border-t border-slate-100 bg-slate-50 px-4 py-2 text-[11px] font-bold text-slate-500">
+            <span className="min-w-0 flex-1 truncate" role="status">{tanlanganQator ? savatNomi(tanlanganQator.item) : t("search.hint")}</span>
             <button
               type="button"
               onMouseDown={(event) => event.preventDefault()}
@@ -643,7 +683,10 @@ export default function HeaderMahsulotQidiruvi({ className, oramClassName = "fle
               className="ml-auto inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-slate-500 transition hover:bg-white hover:text-slate-700"
             >
               <RefreshCw size={12} className={qidirilmoqda ? "animate-spin" : ""} />
-              {t("posModal.refreshAria")}
+            </button>
+            <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => { if (tanlanganQator) qoshish(tanlanganQator); }} disabled={!tanlanganQator}
+              className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg bg-gold-500 px-3 text-xs text-white hover:bg-gold-600 disabled:opacity-50">
+              <Plus size={15} aria-hidden />{t("search.addProduct")}
             </button>
           </div>
         )}

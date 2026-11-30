@@ -6,7 +6,7 @@
     "chooseSection": "Kerakli bo‘limni tanlang",
     "overview": "Umumiy ko‘rinish",
     "navigation": "Asosiy navigatsiya",
-    "home": "Asosiy",
+    "home": "Yangi sotuv",
     "menu": "Menyu",
     "description": "Barcha bo‘limlar bir joyda",
     "close": "Menyuni yopish",
@@ -14,7 +14,7 @@
     "empty": "Bo‘lim topilmadi"
   },
   "menu": {
-    "boshSahifa": "Bosh sahifa",
+    "boshSahifa": "Yangi sotuv",
     "monitoring": "Monitoring",
     "savdo": "Savdo",
     "savdoBarchaSotuvlar": "Barcha sotuvlar",

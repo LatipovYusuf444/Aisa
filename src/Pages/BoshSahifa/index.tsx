@@ -157,7 +157,11 @@ export default function BoshSahifa() {
   const narxRuxsati = useKassaNarxTurlari();
   // Doimiy mijoz uchun yaratilgan qoralama sotuvning oynasi ochiqmi.
   const [doimiySotuvOchiq, setDoimiySotuvOchiq] = useState(false);
+  const [doimiySotuvAmali, setDoimiySotuvAmali] = useState<"tolov" | "ombordanChiqarish">("tolov");
   const doimiySotuvYaratilmoqda = useRef(false);
+  // Savatcha bir nechta ombordan bo'lsa har ombor uchun alohida qoralama yaratiladi: birinchisi darrov ochiladi, qolganlari shu navbatda
+  // turadi va oldingi oyna yopilgach xuddi shu amal (to'lov / ombordan chiqarish) bilan ketma-ket ochiladi.
+  const doimiySotuvNavbati = useRef<{ sotuvlar: Sotuv[]; cart: typeof cart }>({ sotuvlar: [], cart: [] });
   const [noteOpen, setNoteOpen] = useState(false);
   // Savatchada nomi bosilgan mahsulot: Mahsulotlar bo'limidagi tahrirlash oynasi ochiladi (huquq bo'lmasa — faqat ko'rish).
   const [tahrirQatori, setTahrirQatori] = useState<CartItem | null>(null);
@@ -532,10 +536,11 @@ export default function BoshSahifa() {
         }
         return;
       }
-      if (document.querySelector(".app-modal-compact, [aria-modal='true']")) return;
+      if (doimiySotuvOchiq || document.querySelector(".app-modal-compact, [aria-modal='true']")) return;
       if (hodisa.key === "F2") {
         hodisa.preventDefault();
-        handlePay();
+        if (mijozTuri === "doimiy") void handleNextCustomer("tolov");
+        else handlePay();
       } else if (hodisa.key === "F3") {
         hodisa.preventDefault();
         mijozMaydonigaOtish();
@@ -748,7 +753,7 @@ export default function BoshSahifa() {
 
   // Doimiy mijoz: savatcha mijozga biriktirilgan haqiqiy qoralama sotuvga aylanadi va Savdo bo'limidagi sotuv oynasi ochiladi
   // (to'lovni qabul qilish, qarzga qoldirish, tasdiqlash va hujjatlar shu oynada).
-  async function handleNextCustomer() {
+  async function handleNextCustomer(amal: "tolov" | "ombordanChiqarish") {
     if (doimiySotuvYaratilmoqda.current) return;
     setMessage(null);
     if (!selectedCustomerId) {
@@ -775,7 +780,10 @@ export default function BoshSahifa() {
     const guruhlar = Array.from(omborGuruhlari.entries());
 
     doimiySotuvYaratilmoqda.current = true;
+    doimiySotuvNavbati.current = { sotuvlar: [], cart: [] };
+    const savatNusxasi = cart;
     tanlanganSotuvniTozalash();
+    setDoimiySotuvAmali(amal);
     setDoimiySotuvOchiq(true);
     setSaving(true);
     const yaratilganlar: Sotuv[] = [];
@@ -814,7 +822,8 @@ export default function BoshSahifa() {
           username: joriyProfil.username,
         }] : [];
         // Modal POST javobi kelishi bilan ochiladi: barcha sotuvlar/katalog va takroriy detail GET kutilmaydi.
-        const birinchi = doimiySotuvniModalgaTayyorlash(yaratilganlar[0], { mijozlar, omborlar, xodimlar, cart });
+        const birinchi = doimiySotuvniModalgaTayyorlash(yaratilganlar[0], { mijozlar, omborlar, xodimlar, cart: savatNusxasi });
+        doimiySotuvNavbati.current = { sotuvlar: yaratilganlar.slice(1), cart: savatNusxasi };
         useSavdoStore.setState({
           tanlanganSotuv: birinchi,
           mijozlar: savdo.mijozlar.length ? savdo.mijozlar : mijozlar,
@@ -852,6 +861,17 @@ export default function BoshSahifa() {
   }
 
   function doimiySotuvniYopish() {
+    // Navbatda boshqa ombor qoralamasi bo'lsa oyna yopilmaydi: keyingi qoralama xuddi shu amal bilan ochiladi.
+    const keyingi = doimiySotuvNavbati.current.sotuvlar.shift();
+    if (keyingi) {
+      const savdo = useSavdoStore.getState();
+      useSavdoStore.setState({
+        tanlanganSotuv: doimiySotuvniModalgaTayyorlash(keyingi, { mijozlar, omborlar, xodimlar: savdo.xodimlar, cart: doimiySotuvNavbati.current.cart }),
+      });
+      void savdo.qoldiqlarniYuklash(keyingi.warehouseId, { kesh: true });
+      xatolikniTozalash();
+      return;
+    }
     setDoimiySotuvOchiq(false);
     tanlanganSotuvniTozalash();
     xatolikniTozalash();
@@ -872,7 +892,7 @@ export default function BoshSahifa() {
           <div>
             <div className="flex items-center gap-2.5">
               <h1 className="text-2xl font-bold leading-tight text-[#0F172A] sm:text-3xl">
-                {t("cart.title")}
+                {t("pageTitle")}
               </h1>
               <span className="flex h-7 min-w-7 items-center justify-center rounded-lg bg-gold-50 px-2 text-xs font-bold tabular-nums text-gold-600 ring-1 ring-inset ring-gold-200">
                 {cart.length}
@@ -1479,14 +1499,16 @@ export default function BoshSahifa() {
               </button>
             </div>
 
-            <button
-              onClick={() => void handleNextCustomer()}
-              disabled={saving || loading || cart.length === 0 || !selectedCustomerId}
-              className="mt-auto flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-gold-500 text-sm font-bold text-white transition hover:bg-gold-600 disabled:cursor-not-allowed disabled:bg-gray-300"
-            >
-              {saving && <LoaderCircle size={15} className="animate-spin" />}
-              {t("customer.next")}
-            </button>
+            <div className="mt-auto grid gap-2">
+              <button type="button" onClick={() => void handleNextCustomer("tolov")} disabled={saving || loading || cart.length === 0 || !selectedCustomerId}
+                className="flex min-h-11 items-center justify-center gap-2 rounded-lg bg-gold-500 px-3 text-sm font-bold text-white transition hover:bg-gold-600 disabled:cursor-not-allowed disabled:bg-gray-300">
+                <WalletCards size={16} aria-hidden />{t("doimiySotuv.acceptPayment")}
+              </button>
+              <button type="button" onClick={() => void handleNextCustomer("ombordanChiqarish")} disabled={saving || loading || cart.length === 0 || !selectedCustomerId}
+                className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-gold-200 bg-white px-3 text-sm font-bold text-gold-700 transition hover:bg-gold-50 disabled:cursor-not-allowed disabled:opacity-50">
+                <Warehouse size={16} aria-hidden />{t("doimiySotuv.releaseStock")}
+              </button>
+            </div>
           </>
         )}
       </aside>
@@ -1513,7 +1535,11 @@ export default function BoshSahifa() {
       )}
       {doimiySotuvOchiq && !saving && tanlanganSotuv && (
         <SotuvTafsilotlariModal
+          // Navbatdagi keyingi qoralama ochilganda oyna qaytadan yaratiladi: tanlangan amal (to'lov/chiqarish) yana avtomatik ochiladi.
+          key={tanlanganSotuv.id}
           sotuv={tanlanganSotuv}
+          boshlangichAmal={doimiySotuvAmali}
+          posAmallari
           qoldiqlar={savdoQoldiqlar}
           xodimlar={savdoXodimlar}
           amalBajarilmoqda={amalBajarilmoqda}

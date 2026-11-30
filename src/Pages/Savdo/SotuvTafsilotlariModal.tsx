@@ -165,6 +165,7 @@ type SotuvTafsilotlariModalProps = {
   boshlangichTab?: "Umumiy" | "Tovarlar" | "Tarix";
   // Kanban sudrashi: ochilganda ombordan chiqarish yoki to'lov oynasi o'zi ochiladi; u yopilsa butun oyna yopiladi.
   boshlangichAmal?: "ombordanChiqarish" | "tolov";
+  posAmallari?: boolean;
 };
 
 type SotuvItem = NonNullable<Sotuv["items"]>[number];
@@ -501,6 +502,7 @@ function OddiySotuvTafsilotlariModal({
   onBekorQilish,
   boshlangichTab,
   boshlangichAmal,
+  posAmallari = false,
   ajratilganQator,
   hisobotManbasi,
   qoldiqYuklanmoqda = false,
@@ -529,7 +531,10 @@ function OddiySotuvTafsilotlariModal({
   const [avtoAmal] = useState<"ombordanChiqarish" | "tolov" | null>(() => {
     const boshHolat = sotuvHolati(sotuv);
     if (boshlangichAmal === "ombordanChiqarish" && boshHolat === "DRAFT") return "ombordanChiqarish";
-    if (boshlangichAmal === "tolov" && boshHolat === "CONFIRMED" && sotuvQarzdorlikSummasi(sotuv) > 0) return "tolov";
+    if (boshlangichAmal === "tolov" && (
+      (posAmallari && boshHolat === "DRAFT") ||
+      (boshHolat === "CONFIRMED" && sotuvQarzdorlikSummasi(sotuv) > 0)
+    )) return "tolov";
     return null;
   });
   const [ombordanChiqarishOchiq, setOmbordanChiqarishOchiq] = useState(avtoAmal === "ombordanChiqarish");
@@ -613,6 +618,16 @@ function OddiySotuvTafsilotlariModal({
             <div className="flex flex-col items-stretch justify-between gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
               <div className="min-w-0 flex-1"><h1 className="break-words text-xl font-bold text-slate-900 sm:text-2xl">{qoralamaFormasi(sotuv).nom || `№${sotuvJadvalId(sotuv)}`}</h1>{(!qisqa || qisqaSozlama?.korinish.matnlar.sarlavhaIzohi) && <p className="mt-1 text-xs font-medium text-slate-500">{t("fullEdit.details")}</p>}{holat === "CANCELLED" && sotuv.cancelReason?.trim() && <p className="mt-2 break-words rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-600"><span className="font-black">{t("fullEdit.cancelReason")}:</span> {sotuv.cancelReason}</p>}</div>
               <div className="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
+                {posAmallari && (draft || (holat === "CONFIRMED" && sotuvQarzdorlikSummasi(sotuv) > 0)) && (
+                  <button type="button" disabled={amalJarayoni} onClick={tolovniOchish} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-gold-600 px-3 text-sm font-semibold text-white disabled:opacity-50">
+                    <Wallet size={16} aria-hidden />{t("bosh_sahifa:doimiySotuv.acceptPayment")}
+                  </button>
+                )}
+                {posAmallari && draft && (
+                  <button type="button" disabled={amalJarayoni} onClick={() => setOmbordanChiqarishOchiq(true)} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-gold-200 bg-white px-3 text-sm font-semibold text-gold-700 disabled:opacity-50">
+                    <Warehouse size={16} aria-hidden />{t("bosh_sahifa:doimiySotuv.releaseStock")}
+                  </button>
+                )}
                 {qisqaSozlama && <KorinishAlmashtirgich korinish={korinish} onChange={setKorinish} />}
                 {qisqa && qisqaSozlama && <KorinishSozlash korinish={qisqaSozlama.korinish} onSaqlash={qisqaSozlama.saqlash} joriyOyna="tafsilot" />}
                 {draft && <button type="button" disabled={amalBajarilmoqda || qoldiqYuklanmoqda} onClick={() => setTahrirRejimi(true)} className="inline-flex h-10 items-center gap-2 rounded-xl bg-gold-600 px-4 text-sm font-semibold text-white disabled:opacity-50"><PenLine size={16} />{t("fullEdit.edit")}</button>}
@@ -753,7 +768,7 @@ function OddiySotuvTafsilotlariModal({
           </QisqaKorinishBeruvchi>
         </div>
         {yetkazishOchiq && <YetkazishPanel sotuv={sotuv} jami={jami} onClose={() => setYetkazishOchiq(false)} />}
-        {ombordanChiqarishOchiq && <OmbordanChiqarishPanel sotuv={sotuv} jami={jami} onClose={() => (avtoAmal === "ombordanChiqarish" ? onYopish() : setOmbordanChiqarishOchiq(false))} onOzgarish={setTovarOzgarishlari} />}
+        {ombordanChiqarishOchiq && <OmbordanChiqarishPanel sotuv={sotuv} jami={jami} onClose={() => (!posAmallari && avtoAmal === "ombordanChiqarish" ? onYopish() : setOmbordanChiqarishOchiq(false))} onOzgarish={setTovarOzgarishlari} />}
         {chiqarilganlarOchiq && <OmbordanChiqqanlarOynasi sotuv={sotuv} onYopish={() => setChiqarilganlarOchiq(false)} />}
         {tolovModalOchiq && (
           <TolovQabulQilishModal
@@ -763,7 +778,7 @@ function OddiySotuvTafsilotlariModal({
             amalBajarilmoqda={amalBajarilmoqda}
             onYangilash={onYangilash}
             onTolovQoshish={onTolovQoshish}
-            onYopish={() => (avtoAmal === "tolov" ? onYopish() : setTolovModalOchiq(false))}
+            onYopish={() => (!posAmallari && avtoAmal === "tolov" ? onYopish() : setTolovModalOchiq(false))}
           />
         )}
         {hujjatGeneratorOchiq && (
