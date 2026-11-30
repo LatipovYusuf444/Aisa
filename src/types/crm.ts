@@ -174,6 +174,8 @@ export type Attachment = {
   mimeType?: string;
   size?: number;
   url?: string;
+  chatMessageId?: string;
+  uploadedById?: string | null;
   createdAt?: string;
 };
 

@@ -9,7 +9,6 @@ import {
   History,
   LoaderCircle,
   MessagesSquare,
-  Paperclip,
   RefreshCw,
   Search,
   ShieldCheck,
@@ -29,6 +28,7 @@ import { kunMatni, vaqtMatni } from "@/lib/hujjatSanasi";
 import { muvaffaqiyatXabari, xatolikXabari } from "@/lib/toast";
 import { useJonliYangilash } from "@/hooks/useJonliYangilash";
 import { useAuthProfileStore } from "@/store/authProfileStore";
+import CrmXabarIlovalari from "@/Components/common/CrmXabarIlovalari";
 import {
   agentJimTurishi,
   kanalTuri,
@@ -40,7 +40,7 @@ import {
   xabarMuallifi,
   xabarlarniBirlashtirish,
 } from "@/lib/savdoAgenti";
-import type { Attachment, ChatMessage, ChatThread, CursorJavobi, Lid } from "@/types/crm";
+import type { ChatMessage, ChatThread, CursorJavobi, Lid } from "@/types/crm";
 import KanalBelgisi from "./KanalBelgisi";
 import MijozBiriktirish from "./MijozBiriktirish";
 import LidKartasi, { type LidXodimi } from "./LidKartasi";
@@ -100,6 +100,7 @@ export default function Suhbatlar() {
   const [amallarOchiq, setAmallarOchiq] = useState(false);
 
   const joriyId = useRef<string | null>(null);
+  const ilkXabarSorovi = useRef<Promise<void> | null>(null);
   const oynaRef = useRef<HTMLDivElement>(null);
   const scrollAmali = useRef<{ tur: "past" } | { tur: "saqla"; qoldiq: number } | null>(null);
 
@@ -136,10 +137,11 @@ export default function Suhbatlar() {
       return;
     }
     setXabarHolati("yuklanmoqda");
-    crmApi
+    let faol = true;
+    ilkXabarSorovi.current = crmApi
       .chatThreadXabarlari(tanlanganId, { limit: XABAR_LIMIT })
       .then((javob) => {
-        if (joriyId.current !== tanlanganId) return;
+        if (!faol) return;
         const sahifa = sahifaniOqish(javob);
         scrollAmali.current = { tur: "past" };
         setXabarlar(xabarlarniBirlashtirish(sahifa.items));
@@ -147,10 +149,14 @@ export default function Suhbatlar() {
         setXabarHolati("tayyor");
       })
       .catch((error) => {
-        if (joriyId.current !== tanlanganId) return;
+        if (!faol) return;
         setXabarXatosi(getApiErrorMessage(error));
         setXabarHolati("xato");
       });
+    return () => {
+      faol = false;
+      ilkXabarSorovi.current = null;
+    };
   }, [tanlanganId]);
 
   // Suhbatning eng so'nggi lidi: suhbat almashganda, davriy yangilashda (yangi lid ochilishi, cron CALL_BACK/LOST) va karta xatosidan keyin.
@@ -207,11 +213,14 @@ export default function Suhbatlar() {
     if (!suhbatId) return royxat;
     const lid = lidniYuklash(suhbatId, true);
     buyurtmalarniYuklash(suhbatId);
-    const boshlanganda = yozuvRaqami.current;
-    const xabarlar = crmApi
-      .chatThreadXabarlari(suhbatId, { limit: XABAR_LIMIT }, true)
-      .then((javob) => {
-        if (joriyId.current !== suhbatId) return;
+    const ilkSorov = ilkXabarSorovi.current;
+    // Rasm tayyor bo'lgandagi hodisa ilk yuklash bilan bir vaqtda kelsa, yangi javobni eski javob bosib ketmasin.
+    const xabarlar = Promise.resolve(ilkSorov)
+      .then(async () => {
+        if (ilkXabarSorovi.current !== ilkSorov) return;
+        const boshlanganda = yozuvRaqami.current;
+        const javob = await crmApi.chatThreadXabarlari(suhbatId, { limit: XABAR_LIMIT }, true);
+        if (ilkXabarSorovi.current !== ilkSorov) return;
         // So'rov ketgandan keyin xabar yuborilgan/qo'shilgan bo'lsa — javob uni ko'rmagan: faqat qo'shiladi, hech narsa o'chirilmaydi.
         const eskirgan = yozuvRaqami.current !== boshlanganda;
         const oyna = oynaRef.current;
@@ -225,6 +234,7 @@ export default function Suhbatlar() {
           if (oxirgiEski !== oxirgiYangi && pastda) scrollAmali.current = { tur: "past" };
           return yangi;
         });
+        setXabarHolati("tayyor");
         if (!sahifa.nextCursor && !eskirgan) setNextCursor(null);
       })
       .catch(() => {});
@@ -822,7 +832,6 @@ function XabarPufagi({ xabar }: { xabar: ChatMessage }) {
   const { t } = useTranslation("savdo_agenti");
   const muallif = xabarMuallifi(xabar);
   const chiquvchi = muallif !== "mijoz";
-  const ilovalar = (xabar.attachments ?? []).filter((ilova): ilova is Attachment => Boolean(ilova?.id));
   const xodimNomi = xabar.sender?.fullName || xabar.sender?.name || xabar.sender?.username;
   return (
     <div className={`flex ${chiquvchi ? "justify-end" : "justify-start"}`}>
@@ -861,43 +870,11 @@ function XabarPufagi({ xabar }: { xabar: ChatMessage }) {
           </p>
         )}
         {xabar.text && <p className="whitespace-pre-wrap break-words text-sm leading-5">{xabar.text}</p>}
-        {ilovalar.length > 0 && (
-          <div className="mt-1.5 flex flex-wrap gap-1.5">
-            {ilovalar.map((ilova) => (
-              <button
-                key={ilova.id}
-                type="button"
-                onClick={() => void ilovaniYuklash(ilova, t("suhbat.downloadFailed"))}
-                className={`inline-flex max-w-full items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold transition ${
-                  chiquvchi ? "bg-white/15 text-white hover:bg-white/25" : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-                }`}
-              >
-                <Paperclip size={12} className="shrink-0" />
-                <span className="max-w-[180px] truncate">{ilova.originalName || ilova.fileName || t("suhbat.attachment")}</span>
-              </button>
-            ))}
-          </div>
-        )}
+        <CrmXabarIlovalari attachments={xabar.attachments} chiquvchi={chiquvchi} />
         <p className={`mt-1 text-right text-[10px] font-semibold ${chiquvchi ? "text-white/70" : "text-slate-400"}`}>{soatMatni(xabar.createdAt)}</p>
       </div>
     </div>
   );
-}
-
-async function ilovaniYuklash(ilova: Attachment, xatoMatni: string) {
-  try {
-    const blob = await crmApi.faylYuklabOlish(ilova.id);
-    const url = URL.createObjectURL(blob);
-    const havola = document.createElement("a");
-    havola.href = url;
-    havola.download = ilova.originalName || ilova.fileName || "fayl";
-    document.body.appendChild(havola);
-    havola.click();
-    havola.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-  } catch {
-    xatolikXabari(xatoMatni);
-  }
 }
 
 function kunlargaAjratish(xabarlar: ChatMessage[]) {

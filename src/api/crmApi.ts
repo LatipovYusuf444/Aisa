@@ -185,16 +185,20 @@ export const crmApi = {
       ).data
     );
   },
-  faylYuklabOlish: async (id: string) =>
-    (await apiClient.get<Blob>(`/crm/attachments/${id}/download`, { responseType: "blob" }))
+  faylYuklabOlish: async (id: string, signal?: AbortSignal) =>
+    (await apiClient.get<Blob>(`/crm/attachments/${id}/download`, {
+      responseType: "blob",
+      signal,
+      xatoniYashirish: true,
+    }))
       .data,
 
-  partnerChatTarixi: async (partnerId: string, params?: { cursor?: string; limit?: number }) =>
+  partnerChatTarixi: async (partnerId: string, params?: { cursor?: string; limit?: number }, fon = false) =>
     apiData(
       (
         await apiClient.get<CursorJavobi<ChatMessage> | ApiEnvelope<CursorJavobi<ChatMessage>>>(
           `/crm/partners/${partnerId}/chat/messages`,
-          { params: tozaParams(params) }
+          { params: tozaParams(params), xatoniYashirish: fon }
         )
       ).data
     ),

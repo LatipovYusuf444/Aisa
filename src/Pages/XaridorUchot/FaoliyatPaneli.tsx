@@ -19,6 +19,7 @@ import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import { xodimNomi as umumiyXodimNomi } from "@/lib/mijozMasuli";
 import AppSelect from "@/Components/ui/AppSelect";
+import CrmXabarIlovalari from "@/Components/common/CrmXabarIlovalari";
 import { xabarMuallifi } from "@/lib/savdoAgenti";
 import { crmApi, royxatniAjratish } from "@/api/crmApi";
 import { xodimlarRoyxatiniOlish } from "@/api/savdoApi";
@@ -27,7 +28,8 @@ import { kunniSurish, vaqtMatni } from "@/lib/hujjatSanasi";
 import { isoniAjratish, toshkentHozir, toshkentIso } from "@/lib/crmNatija";
 import { foydalanuvchiAdminmi } from "@/lib/roles";
 import { useAuthProfileStore } from "@/store/authProfileStore";
-import type { Activity, ChatMessage, Comment, Contact, ContactTuri, CrmUser } from "@/types/crm";
+import { useJonliYangilash } from "@/hooks/useJonliYangilash";
+import type { Activity, Attachment, ChatMessage, Comment, Contact, ContactTuri, CrmUser } from "@/types/crm";
 import { CONTACT_TURI_IKONKALARI, CRM_MATN_MAYDONI, CRM_YORLIQ, natijaBelgisi, vazifaIkonkasi } from "./crm/crmBelgilar";
 import KeyingiQadamFormasi from "./crm/KeyingiQadamFormasi";
 import NatijaFormasi from "./crm/NatijaFormasi";
@@ -46,6 +48,7 @@ export type FaoliyatYozuvi = {
   turi: FaoliyatTuri;
   sarlavha: string;
   matn: string;
+  attachments?: Attachment[];
   sana: string; // ISO — rejalashtirilgan muddat yoki qo'shilgan vaqt
 };
 
@@ -109,7 +112,7 @@ export default function FaoliyatPaneli({ boshlangichYozuvlar = BOSH_YOZUVLAR, pa
             : muallif === "shablon"
               ? t("faoliyatPaneli.chatTemplate")
               : t("faoliyatPaneli.chatSent");
-    return { id: item.id || `chat-${item.createdAt || index}`, turi: "xabar", sarlavha, matn: item.text || "", sana: item.createdAt || new Date().toISOString() };
+    return { id: item.id || `chat-${item.createdAt || index}`, turi: "xabar", sarlavha, matn: item.text || "", sana: item.createdAt || new Date().toISOString(), attachments: item.attachments };
   }, [t]);
 
   // "Bugun, 10:00" / "Ertaga, 10:00" / "Kecha, 10:00" / "21.11.2026 10:00" (Toshkent).
@@ -130,6 +133,7 @@ export default function FaoliyatPaneli({ boshlangichYozuvlar = BOSH_YOZUVLAR, pa
   const [contactlar, setContactlar] = useState<Contact[]>([]);
   const [contactKursori, setContactKursori] = useState<string | null>(null);
   const [boshqaYozuvlar, setBoshqaYozuvlar] = useState<FaoliyatYozuvi[]>(boshlangichYozuvlar);
+  const [chat, setChat] = useState<{ partnerId: string; items: ChatMessage[] } | null>(null);
   const [xodimlar, setXodimlar] = useState<NatijaXodimi[]>([]);
   const [yuklanmoqda, setYuklanmoqda] = useState(false);
   const [yanaYuklanmoqda, setYanaYuklanmoqda] = useState(false);
@@ -138,6 +142,7 @@ export default function FaoliyatPaneli({ boshlangichYozuvlar = BOSH_YOZUVLAR, pa
   const [yakunlanadigan, setYakunlanadigan] = useState<Activity | null>(null);
   const [bekorQilinadigan, setBekorQilinadigan] = useState<Activity | null>(null);
   const sorovRaqami = useRef(0);
+  const chatSorovi = useRef({ raqam: 0, qabulQilingan: 0 });
 
   // Qo'ng'iroq/uchrashuv/xabar natijasi; vazifa formasi — "keyingi qadam" bilan bir xil (yashirin LATER — faqat tekshiruv uchun, yuborilmaydi).
   const natija = useNatijaFormasi();
@@ -156,6 +161,22 @@ export default function FaoliyatPaneli({ boshlangichYozuvlar = BOSH_YOZUVLAR, pa
     return () => { faol = false; };
   }, [partnerId]);
 
+  const chatniYuklash = useCallback(async (fon = false) => {
+    if (!partnerId) return;
+    const raqam = ++chatSorovi.current.raqam;
+    const javob = await crmApi.partnerChatTarixi(partnerId, { limit: 100 }, fon);
+    if (raqam < chatSorovi.current.qabulQilingan) return;
+    chatSorovi.current.qabulQilingan = raqam;
+    setChat({ partnerId, items: royxatniAjratish(javob) });
+  }, [partnerId]);
+
+  useJonliYangilash({
+    hodisalar: (nom, data) => nom === "chat.message" && (typeof data.partnerId !== "string" || data.partnerId === partnerId),
+    yangilash: () => chatniYuklash(true),
+    zaxiraMs: 15000,
+    faol: Boolean(partnerId),
+  });
+
   const yuklash = useCallback(async () => {
     const raqam = ++sorovRaqami.current;
     if (!partnerId) {
@@ -164,12 +185,12 @@ export default function FaoliyatPaneli({ boshlangichYozuvlar = BOSH_YOZUVLAR, pa
     }
     setYuklanmoqda(true); setXatolik("");
     try {
-      const [activities, comments, chat, contactSahifa] = await Promise.all([
+      const [activities, comments, contactSahifa] = await Promise.all([
         crmApi.activities({ partnerId }),
         crmApi.partnerComments(partnerId, { limit: 100 }),
-        crmApi.partnerChatTarixi(partnerId, { limit: 100 }),
         // Yangi endpoint: xato bo'lsa oqim faoliyatlarsiz ishlayveradi.
         crmApi.contactlar(partnerId, { limit: CONTACT_SAHIFASI }).catch(() => ({ items: [] as Contact[], nextCursor: null })),
+        chatniYuklash(),
       ]);
       if (raqam !== sorovRaqami.current) return;
       setVazifalar(activities);
@@ -177,7 +198,6 @@ export default function FaoliyatPaneli({ boshlangichYozuvlar = BOSH_YOZUVLAR, pa
       setContactKursori(contactSahifa.nextCursor);
       setBoshqaYozuvlar([
         ...royxatniAjratish(comments).map(commentYozuvi),
-        ...royxatniAjratish(chat).map(chatYozuvi),
         ...boshlangichYozuvlar,
       ]);
     } catch (error) {
@@ -185,7 +205,7 @@ export default function FaoliyatPaneli({ boshlangichYozuvlar = BOSH_YOZUVLAR, pa
     } finally {
       if (raqam === sorovRaqami.current) setYuklanmoqda(false);
     }
-  }, [boshlangichYozuvlar, chatYozuvi, commentYozuvi, partnerId]);
+  }, [boshlangichYozuvlar, chatniYuklash, commentYozuvi, partnerId]);
 
   useEffect(() => { void yuklash(); }, [yuklash]);
 
@@ -215,13 +235,14 @@ export default function FaoliyatPaneli({ boshlangichYozuvlar = BOSH_YOZUVLAR, pa
     [vazifalar]
   );
   const oqim = useMemo<OqimElementi[]>(() => {
+    const chatYozuvlari = chat && chat.partnerId === partnerId ? chat.items.map(chatYozuvi) : [];
     const elementlar: OqimElementi[] = [
       ...vazifalar.filter((v) => v.status !== "PENDING").map((v): OqimElementi => ({ tur: "vazifa", id: `a-${v.id}`, sana: v.dueAt || v.createdAt || "", vazifa: v })),
       ...contactlar.map((c): OqimElementi => ({ tur: "contact", id: `c-${c.id}`, sana: c.createdAt || "", contact: c })),
-      ...boshqaYozuvlar.map((y): OqimElementi => ({ tur: "oddiy", id: `o-${y.turi}-${y.id}`, sana: y.sana, yozuv: y })),
+      ...[...boshqaYozuvlar, ...chatYozuvlari].map((y): OqimElementi => ({ tur: "oddiy", id: `o-${y.turi}-${y.id}`, sana: y.sana, yozuv: y })),
     ];
     return elementlar.sort((a, b) => vaqtMs(b.sana) - vaqtMs(a.sana));
-  }, [boshqaYozuvlar, contactlar, vazifalar]);
+  }, [boshqaYozuvlar, chat, chatYozuvi, contactlar, partnerId, vazifalar]);
 
   const sotuvRaqamlari = useMemo(() => new Map(sotuvlar.map((s) => [s.id, s.docNumber || ""])), [sotuvlar]);
   const masulTanlashMumkin = xodimlar.length > 0;
@@ -475,6 +496,7 @@ export default function FaoliyatPaneli({ boshlangichYozuvlar = BOSH_YOZUVLAR, pa
           return (
             <OqimKartasi key={element.id} ikonka={<FaoliyatIkonka turi={yozuv.turi} />} sarlavha={yozuv.sarlavha} vaqt={vaqtYorligi(yozuv.sana)}>
               {yozuv.matn && <p className="mt-2 whitespace-pre-line break-words text-sm leading-6 text-slate-600">{yozuv.matn}</p>}
+              <CrmXabarIlovalari attachments={yozuv.attachments} faqatRasmlar />
             </OqimKartasi>
           );
         })}

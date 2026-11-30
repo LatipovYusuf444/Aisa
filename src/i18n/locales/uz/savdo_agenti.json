@@ -42,6 +42,8 @@
     "sendBusinessHint": "Javob do'konning Telegram akkauntidan boradi",
     "sendBotHint": "Javob bot orqali boradi",
     "attachment": "Fayl",
+    "imageLoading": "Rasm yuklanmoqda…",
+    "imageDownload": "Rasmni yuklab olish: {{nom}}",
     "downloadFailed": "Faylni yuklab bo'lmadi",
     "closeError": "Xatoni yopish",
     "noDate": "Sana yo'q",

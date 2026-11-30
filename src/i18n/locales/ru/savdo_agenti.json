@@ -42,6 +42,8 @@
     "sendBusinessHint": "Ответ уйдёт из Telegram-аккаунта магазина",
     "sendBotHint": "Ответ уйдёт через бота",
     "attachment": "Файл",
+    "imageLoading": "Загрузка изображения…",
+    "imageDownload": "Скачать изображение: {{nom}}",
     "downloadFailed": "Не удалось скачать файл",
     "closeError": "Закрыть ошибку",
     "noDate": "Без даты",
