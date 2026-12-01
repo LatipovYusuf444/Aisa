@@ -97,3 +97,12 @@ test('POS product entry validates stock and adds the entered quantity on submit'
     dom.window.close();
   }
 });
+
+test('Yangi sotuv: mahsulot ro\'yxati qayta ochilganda oxirgi qidiruv matni saqlanadi va belgilanadi', () => {
+  const select = readFileSync(new URL('../src/Pages/Savdo/SavdoSelect.tsx', import.meta.url), 'utf8');
+  assert.match(select, /qidiruvniEslash\?: boolean;/);
+  assert.match(select, /const matn = qidiruvniEslash && qidiruvMatni \? qidiruvMatni : boshlangichQidiruv \?\? "";/);
+  assert.match(select, /if \(qidiruvniEslash\) qidiruvInputRef\.current\?\.select\(\);/);
+  const forma = readFileSync(new URL('../src/Pages/BoshSahifa/SavatchaJadvali.tsx', import.meta.url), 'utf8');
+  assert.match(forma, /klaviatura\s+qidiruvniEslash\s+ochishSorovi=\{ochishSorovi\}/);
+});

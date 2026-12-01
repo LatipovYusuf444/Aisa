@@ -377,6 +377,7 @@ export function MahsulotQoshishFormasi({
             }}
             selectedLabel={tanlanganMahsulot ? savatNomi(tanlanganMahsulot) || t("jadval.unnamed") : undefined}
             klaviatura
+            qidiruvniEslash
             ochishSorovi={ochishSorovi}
             placeholder={yuklanmoqda || kategoriyaYuklanmoqda ? t("jadval.loading") : t("jadval.selectProduct")}
             qidiruvPlaceholder={t("jadval.productSearch")}

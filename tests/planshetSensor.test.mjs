@@ -40,7 +40,7 @@ test('iPad: maydonga bosilganda kattalashmaydi, oynalar dvh, avtomatik fokus faq
   assert.match(manba('index.html'), /maximum-scale=1/);
   assert.match(manba('index.html'), /navigator\.maxTouchPoints > 1/);
   for (const f of src) assert.doesNotMatch(readFileSync(f, 'utf8'), /(?:h|max-h|min-h)-\[(?:calc\()?\d+vh/, f);
-  assert.match(manba('src/Pages/Savdo/SavdoSelect.tsx'), /if \(sichqonchaliQurilma\(\)\) window\.requestAnimationFrame\(\(\) => qidiruvInputRef\.current\?\.focus\(\)\);/);
+  assert.match(manba('src/Pages/Savdo/SavdoSelect.tsx'), /if \(sichqonchaliQurilma\(\)\) window\.requestAnimationFrame\(\(\) => \{\s*qidiruvInputRef\.current\?\.focus\(\);/);
   const css = manba('src/index.css');
   assert.match(css, /touch-action: manipulation;/);
   assert.match(css, /@media \(hover: none\) \{\s*\.hover-amal \{ opacity: 1 !important; \}/);

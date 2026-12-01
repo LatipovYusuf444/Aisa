@@ -67,6 +67,9 @@ type SavdoSelectProps = {
   qidiruvMosligi?: (option: SavdoSelectOption, qidiruvMatni: string) => boolean;
   // Ro'yxat ochilganda qidiruv maydonidagi boshlang'ich matn (masalan, bekor qilingan yaratish oynasidan qaytilganda).
   boshlangichQidiruv?: string;
+  // Qayta ochilganda oxirgi yozilgan qidiruv matni saqlanadi (to'liq belgilangan — yangi matn yozilsa almashadi):
+  // "4,5" deb topib qo'shilgach, ro'yxat yana ochilsa o'sha natijalar darhol ko'rinadi.
+  qidiruvniEslash?: boolean;
 };
 
 function labelToText(label: ReactNode) {
@@ -108,6 +111,7 @@ export default function SavdoSelect({
   boshNatijaAmali,
   qidiruvMosligi,
   boshlangichQidiruv,
+  qidiruvniEslash = false,
 }: SavdoSelectProps) {
   const { t } = useTranslation("savdo_kichik");
   const effectivePlaceholder = placeholder ?? t("savdoSelect.tanlang");
@@ -222,10 +226,14 @@ export default function SavdoSelect({
 
   useEffect(() => {
     if (open && qidirishFaol) {
-      setQidiruvMatni(boshlangichQidiruv ?? "");
-      setFaolIndeks(boshlangichQidiruv?.trim() ? 0 : -1);
+      const matn = qidiruvniEslash && qidiruvMatni ? qidiruvMatni : boshlangichQidiruv ?? "";
+      setQidiruvMatni(matn);
+      setFaolIndeks(matn.trim() ? 0 : -1);
       // Planshetda ro'yxat ochilishi bilan klaviatura chiqib, variantlarni yopmasin — qidiruvga foydalanuvchi o'zi tegadi.
-      if (sichqonchaliQurilma()) window.requestAnimationFrame(() => qidiruvInputRef.current?.focus());
+      if (sichqonchaliQurilma()) window.requestAnimationFrame(() => {
+        qidiruvInputRef.current?.focus();
+        if (qidiruvniEslash) qidiruvInputRef.current?.select();
+      });
     }
     // Boshlang'ich matn faqat ochilish paytida olinadi.
     // eslint-disable-next-line react-hooks/exhaustive-deps
