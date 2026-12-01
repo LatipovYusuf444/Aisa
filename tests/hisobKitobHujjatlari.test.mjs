@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import * as model from '../src/Pages/HisobotUchot/hisobKitobHujjatlari.ts';
 
@@ -37,4 +38,19 @@ test('document lists accept direct arrays and documents containers and never fab
   assert.throws(() => model.hisobKitobHujjatlariniMoslash({}, 'USD'), /hujjat/i);
   assert.throws(() => model.hisobKitobHujjatlariniMoslash({ currency: 'UZS', items: [] }, 'USD'), /valyuta/i);
   assert.throws(() => model.hisobKitobHujjatlariniMoslash([{ currency: 'UZS' }], 'USD'), /valyuta/i);
+});
+
+test('hujjatlar oynasi: Xarid va Sotuv qatori refId bilan ochiladi, to\'lov/boshlang\'ich qarz va refIdsiz qator ochilmaydi', () => {
+  const rows = model.hisobKitobHujjatlariniMoslash({ documents: [
+    { refId: 'p-1', docType: 'PURCHASE', docNumber: 'KIR-000001', date: '2026-11-09', debit: 0, credit: 500, balance: 500 },
+    { refId: 's-1', docType: 'SALE', docNumber: 'SOT-000007', date: '2026-11-10', debit: 120, credit: 0, balance: 380 },
+    { refId: 'k-32', docType: 'SUPPLIER_PAYMENT', docNumber: 'KAS-000032', date: '2026-11-11', debit: 100, credit: 0, balance: 280 },
+    { refId: 'q-1', docType: 'OPENING_DEBT', docNumber: 'YQB-000001', date: '2026-11-09', debit: 0, credit: 0, balance: 280 },
+    { docType: 'PURCHASE', docNumber: 'KIR-000009', date: '2026-11-12', debit: 0, credit: 1, balance: 281 },
+  ] }, 'UZS');
+  assert.equal(rows[0].refId, 'p-1');
+  assert.deepEqual(rows.map((row) => model.hujjatOchishTuri(row)), ['PURCHASE', 'SALE', null, null, null]);
+  const modal = readFileSync(new URL('../src/Pages/HisobotUchot/HisobKitobHujjatlariModal.tsx', import.meta.url), 'utf8');
+  assert.match(modal, /onQatorBosildi=\{hujjatniOchish\}/);
+  assert.match(modal, /<HujjatKorish harakat=\{ochiqHujjat\} onYopish=\{\(\) => setOchiqHujjat\(null\)\} \/>/);
 });

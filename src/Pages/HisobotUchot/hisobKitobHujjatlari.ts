@@ -2,6 +2,8 @@ import type { HisobotValyutasi } from "./hisobotValyutasi";
 
 export type HisobKitobHujjatQatori = {
   id: string;
+  // Asl hujjat IDsi (sotuv / kirim): qator bosilganda shu hujjat ochiladi. Kelmagan bo'lsa — "".
+  refId: string;
   hujjat: string;
   turi: string;
   sana: string;
@@ -16,6 +18,14 @@ function summa(value: unknown): number | null {
   return Number.isFinite(son) ? son : null;
 }
 
+// Hujjatlar oynasidan ochiladigan turlar → Tovar harakati hisobotidagi HujjatKorish turi.
+// Faqat backend refId'ni aniq shu hujjatga bergan turlar: PURCHASE — /inventory/purchases/{refId}, SALE — sotuv IDsi.
+const OCHILADIGAN_TURLAR: Record<string, string> = { PURCHASE: "PURCHASE", SALE: "SALE" };
+
+export function hujjatOchishTuri(row: Pick<HisobKitobHujjatQatori, "turi" | "refId">) {
+  return row.refId ? OCHILADIGAN_TURLAR[row.turi] ?? null : null;
+}
+
 /** Backendning hujjatlari va yurma qoldig'i; frontend kurs qo'llamaydi va qoldiqni qayta hisoblamaydi. */
 export function hisobKitobHujjatlariniMoslash(raw: unknown, currency: HisobotValyutasi): HisobKitobHujjatQatori[] {
   const data = raw && typeof raw === "object" ? raw as Record<string, unknown> : {};
@@ -28,6 +38,7 @@ export function hisobKitobHujjatlariniMoslash(raw: unknown, currency: HisobotVal
     if (row.currency && row.currency !== currency) throw new Error("Hujjat valyutasi tanlangan valyutaga mos kelmadi.");
     return {
       id: `${row.documentId ?? row.refId ?? row.id ?? "hujjat"}:${index}`,
+      refId: typeof row.refId === "string" || typeof row.refId === "number" ? String(row.refId) : "",
       hujjat: String(row.docNumber ?? row.documentNumber ?? row.number ?? "—"),
       turi: String(row.docType ?? row.type ?? row.documentType ?? ""),
       sana: String(row.date ?? row.createdAt ?? ""),

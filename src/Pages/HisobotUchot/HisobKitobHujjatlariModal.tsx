@@ -7,7 +7,9 @@ import { kunMatni } from "@/lib/hujjatSanasi";
 import KengaytiriladiganJadval, { type Ustun } from "./KengaytiriladiganJadval";
 import YuklanmoqdaHolati from "./YuklanmoqdaHolati";
 import { hisobotPulMatni, type HisobotValyutasi } from "./hisobotValyutasi";
-import { hisobKitobHujjatlariniMoslash, type HisobKitobHujjatQatori } from "./hisobKitobHujjatlari";
+import { hisobKitobHujjatlariniMoslash, hujjatOchishTuri, type HisobKitobHujjatQatori } from "./hisobKitobHujjatlari";
+import HujjatKorish from "./HujjatKorish";
+import type { TovarHarakati } from "./types";
 import { boshlangichQoldiqTuri } from "@/lib/mijozAvansi";
 import type { CounterpartyType } from "@/types/reports";
 
@@ -40,6 +42,18 @@ export default function HisobKitobHujjatlariModal({ counterpartyId, counterparty
   const [pdfYuklanmoqda, setPdfYuklanmoqda] = useState(false);
   const [pdfXato, setPdfXato] = useState("");
   const pdfSorov = useRef<AbortController | null>(null);
+  // Bosilgan qator hujjati (Xarid — kirim hujjati mahsulotlari bilan, Sotuv — sotuv oynasi): Tovar harakati hisobotidagi HujjatKorish.
+  const [ochiqHujjat, setOchiqHujjat] = useState<TovarHarakati | null>(null);
+
+  function hujjatniOchish(row: HisobKitobHujjatQatori) {
+    const type = hujjatOchishTuri(row);
+    if (!type) return;
+    setOchiqHujjat({
+      id: row.id, refId: row.refId, type, sana: row.sana, hujjatRaqam: row.hujjat,
+      hujjatTuri: type === "SALE" ? "realizatsiya" : "kirim",
+      productId: "", xarakteristikaId: "", categoryId: "", warehouseId: "", filialId: "", miqdor: 0, customerId: "", supplierId: "",
+    });
+  }
   const aktMavjud = aktSverka && counterpartyType !== "SUPPLIER";
   const davrXatosi = Boolean(dateFrom && dateTo && dateFrom > dateTo);
 
@@ -79,7 +93,13 @@ export default function HisobKitobHujjatlariModal({ counterpartyId, counterparty
 
   const pul = (summa: number | null) => summa === null ? "—" : hisobotPulMatni(summa, currency);
   const ustunlar: Ustun<HisobKitobHujjatQatori>[] = [
-    { id: "hujjat", nom: "Hujjat", kenglik: 230, katak: (row) => <div><p className="font-bold text-slate-900">{row.hujjat}</p><p className="mt-1 text-xs text-slate-500">{hujjatTuriNomi(row)}</p></div> },
+    { id: "hujjat", nom: "Hujjat", kenglik: 230, katak: (row) => <div>
+      {hujjatOchishTuri(row)
+        // Tugma bosilishi qatorga ko'tariladi (onQatorBosildi) — klaviatura bilan ham ochiladi.
+        ? <button type="button" data-hujjat-ochish title="Hujjatni ochish" className="font-bold text-blue-600 hover:underline focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300">{row.hujjat}</button>
+        : <p className="font-bold text-slate-900">{row.hujjat}</p>}
+      <p className="mt-1 text-xs text-slate-500">{hujjatTuriNomi(row)}</p>
+    </div> },
     { id: "sana", nom: "Sana", kenglik: 140, katak: (row) => kunMatni(row.sana) || "—" },
     { id: "debet", nom: "Debet", kenglik: 170, hizalash: "right", katak: (row) => pul(row.debet) },
     { id: "kredit", nom: "Kredit", kenglik: 170, hizalash: "right", katak: (row) => <span className="text-emerald-600">{pul(row.kredit)}</span> },
@@ -115,8 +135,10 @@ export default function HisobKitobHujjatlariModal({ counterpartyId, counterparty
         {davrXatosi && <p role="alert" className="rounded-2xl bg-red-50 p-4 text-sm text-red-700">Boshlanish sanasi tugash sanasidan oldin yoki unga teng bo‘lishi kerak.</p>}
         {pdfXato && <p role="alert" className="rounded-2xl bg-red-50 p-4 text-sm text-red-700">{pdfXato}</p>}
         {xato && <div role="alert" className="rounded-2xl bg-red-50 p-4 text-sm text-red-700"><p>{xato}</p><button type="button" disabled={yuklanmoqda} onClick={() => setYangilanish((value) => value + 1)} className="mt-2 inline-flex items-center gap-2 font-semibold"><RefreshCw size={14} />Qayta yuklash</button></div>}
-        {!davrXatosi && (yuklanmoqda ? <YuklanmoqdaHolati /> : qatorlar.length ? <KengaytiriladiganJadval tableId="HisobotUchot/HisobKitobHujjatlariModal/kengaytiriladiganjadval-1" ustunlar={ustunlar} qatorlar={qatorlar} /> : !xato && <div className="rounded-2xl border border-dashed border-slate-200 px-5 py-12 text-center text-sm text-slate-500">Bu valyutada hujjatlar topilmadi.</div>)}
+        {!davrXatosi && (yuklanmoqda ? <YuklanmoqdaHolati /> : qatorlar.length ? <KengaytiriladiganJadval tableId="HisobotUchot/HisobKitobHujjatlariModal/kengaytiriladiganjadval-1" ustunlar={ustunlar} qatorlar={qatorlar}
+          onQatorBosildi={hujjatniOchish} qatorKlass={(row) => (hujjatOchishTuri(row) ? "" : "!cursor-default")} /> : !xato && <div className="rounded-2xl border border-dashed border-slate-200 px-5 py-12 text-center text-sm text-slate-500">Bu valyutada hujjatlar topilmadi.</div>)}
       </div>
     </section>
+    {ochiqHujjat && <HujjatKorish harakat={ochiqHujjat} onYopish={() => setOchiqHujjat(null)} />}
   </AppModal>;
 }
