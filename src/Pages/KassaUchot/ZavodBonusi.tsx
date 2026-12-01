@@ -10,7 +10,7 @@ import { zavodBonusiApi } from "@/api/zavodBonusiApi";
 import type { ZavodBonusi as ZavodBonusiHujjati, ZavodBonusiHolati } from "@/types/zavodBonusi";
 import KengaytiriladiganJadval, { type Ustun } from "../HisobotUchot/KengaytiriladiganJadval";
 import ZavodBonusiModal from "./ZavodBonusiModal";
-import { maydonKlass, sanaFormat, summaFormat } from "./yordamchilar";
+import { bonusValyutasi, kassaSummasi, maydonKlass, sanaFormat, valyutalarJamiMatni } from "./yordamchilar";
 import { zavodBonusiXatosi } from "./zavodBonusiXato";
 
 type Amal = "tasdiqlash" | "bekorQilish" | "tiklash" | "ochirish";
@@ -101,11 +101,16 @@ export default function ZavodBonusi({ ochirishMumkin }: Props) {
     }
   }
 
-  // Tasdiqlangan bonuslar yig'indisi (bekor qilingan va qoralamalar hisobga kirmaydi).
-  const tasdiqlanganJami = useMemo(
-    () => royxat.reduce((yigindi, bonus) => yigindi + (bonus.status === "CONFIRMED" ? Number(bonus.amount ?? 0) : 0), 0),
-    [royxat],
-  );
+  // Tasdiqlangan bonuslar yig'indisi valyutalar bo'yicha alohida (bekor qilingan va qoralamalar hisobga kirmaydi).
+  const tasdiqlanganJami = useMemo(() => {
+    const jami: Partial<Record<"UZS" | "USD", number>> = {};
+    for (const bonus of royxat) {
+      if (bonus.status !== "CONFIRMED") continue;
+      const kod = bonusValyutasi(bonus);
+      jami[kod] = (jami[kod] ?? 0) + Number(bonus.amount ?? 0);
+    }
+    return valyutalarJamiMatni(jami);
+  }, [royxat]);
 
   // Eng kerakli ustunlar (raqam, holat, zavod, sana, summa, amallar) birinchi ekranga sig'adi; qolganlari o'ngda.
   const ustunlar: Ustun<ZavodBonusiHujjati>[] = [
@@ -128,8 +133,8 @@ export default function ZavodBonusi({ ochirishMumkin }: Props) {
       nom: t("zavodBonusi.columns.amount"),
       kenglik: 150,
       hizalash: "right",
-      katak: (b) => <span className={`font-black ${b.status === "CANCELLED" ? "text-slate-400 line-through" : "text-emerald-600"}`}>+ {summaFormat(Number(b.amount ?? 0))}</span>,
-      jami: () => <span className="text-emerald-600">{summaFormat(tasdiqlanganJami)}</span>,
+      katak: (b) => <span className={`font-black ${b.status === "CANCELLED" ? "text-slate-400 line-through" : "text-emerald-600"}`}>+ {kassaSummasi(Number(b.amount ?? 0), bonusValyutasi(b))}</span>,
+      jami: () => <span className="text-emerald-600">{tasdiqlanganJami}</span>,
     },
     {
       id: "amallar",
@@ -212,7 +217,7 @@ export default function ZavodBonusi({ ochirishMumkin }: Props) {
           />
           {!dastlabkiYuklanish && !xatolik && (
             <div className="inline-flex h-11 shrink-0 items-center gap-2 rounded-2xl bg-emerald-50 px-4 text-sm font-black text-emerald-700">
-              <Gift size={16} aria-hidden /> {t("zavodBonusi.confirmedTotal", { value: summaFormat(tasdiqlanganJami) })}
+              <Gift size={16} aria-hidden /> {t("zavodBonusi.confirmedTotal", { value: tasdiqlanganJami })}
             </div>
           )}
         </div>
@@ -250,7 +255,7 @@ export default function ZavodBonusi({ ochirishMumkin }: Props) {
           ikonka={<TasdiqIkonasi size={24} />}
           ohang={tasdiqSozlamasi.ohang}
           sarlavha={t(`zavodBonusi.dialog.${tasdiq.amal}.title`)}
-          nom={`${tasdiq.bonus.docNumber ?? ""} · ${tasdiq.bonus.supplier?.name ?? ""} · ${summaFormat(Number(tasdiq.bonus.amount ?? 0))}`}
+          nom={`${tasdiq.bonus.docNumber ?? ""} · ${tasdiq.bonus.supplier?.name ?? ""} · ${kassaSummasi(Number(tasdiq.bonus.amount ?? 0), bonusValyutasi(tasdiq.bonus))}`}
           tavsif={t(`zavodBonusi.dialog.${tasdiq.amal}.description`)}
           ortgaMatni={t("zavodBonusi.dialog.no")}
           tasdiqMatni={t(`zavodBonusi.dialog.${tasdiq.amal}.yes`)}

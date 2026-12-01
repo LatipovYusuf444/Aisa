@@ -10,6 +10,8 @@ export type ZavodBonusi = {
   supplierId: string;
   supplier?: NomliYozuv | null;
   amount: number | string;
+  // Bonus valyutasi (backend 01.12): `amount` shu valyutada. Eski bonuslar — UZS; maydon kelmasa ham UZS.
+  currency?: "UZS" | "USD" | null;
   note?: string | null;
   status: ZavodBonusiHolati;
   branchId?: string | null;
@@ -34,6 +36,8 @@ export type ZavodBonusiFiltri = {
 export type ZavodBonusiPayload = {
   supplierId: string;
   amount: number;
+  // Ixtiyoriy (yuborilmasa UZS); PATCH da faqat qoralamada o'zgaradi, null yuborilmaydi (backend 400 qaytaradi).
+  currency?: "UZS" | "USD";
   date?: string;
   branchId?: string;
   note?: string;

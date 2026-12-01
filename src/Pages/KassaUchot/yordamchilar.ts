@@ -30,6 +30,17 @@ export function summaFormat(summa: number) {
   return cashAmount(summa, "UZS");
 }
 
+// Zavod bonusi valyutasi: maydon bo'lmagan (eski) bonuslar — so'm.
+export function bonusValyutasi(bonus: { currency?: string | null }): "UZS" | "USD" {
+  return bonus.currency === "USD" ? "USD" : "UZS";
+}
+
+// Valyutalar bo'yicha jami (so'm va dollar qo'shilmaydi): "1 500 000 so'm · $1 500"; bo'sh bo'lsa "0 so'm".
+export function valyutalarJamiMatni(jami: Partial<Record<"UZS" | "USD", number>>) {
+  const qismlar = (["UZS", "USD"] as const).filter((kod) => jami[kod]).map((kod) => kassaSummasi(jami[kod]!, kod));
+  return qismlar.length ? qismlar.join(" · ") : summaFormat(0);
+}
+
 // Har ikkala valyuta ham o'z valyutasida qoladi.
 export function kassaSummasi(summa: number, valyuta?: "UZS" | "USD") {
   return cashAmount(summa, valyutaYokiAsosiy(valyuta));

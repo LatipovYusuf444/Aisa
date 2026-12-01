@@ -7,22 +7,24 @@ import HujjatSanasiMaydoni from "@/Components/common/HujjatSanasi";
 import { bugungiToshkentKuni, toshkentKuni } from "@/lib/hujjatSanasi";
 import AppSelect from "@/Components/ui/AppSelect";
 import XatoliMaydon from "@/Components/common/XatoliMaydon";
+import SummaMaydoni from "@/Components/common/SummaMaydoni";
+import { standartValyuta, useYagonaValyuta, type Valyuta } from "@/lib/valyuta";
 import { useMaydonXatolari } from "@/hooks/useMaydonXatolari";
 import { serverXatoMaydonlari, type XatoMaydonQoidasi } from "@/lib/maydonXatolari";
 import { yetkazibBeruvchilar, filiallarApi } from "@/api/omborApi";
 import { zavodBonusiApi } from "@/api/zavodBonusiApi";
 import type { ZavodBonusi, ZavodBonusiPayload } from "@/types/zavodBonusi";
-import { maydonKlass } from "./yordamchilar";
+import { bonusValyutasi, maydonKlass } from "./yordamchilar";
 import { zavodBonusiXatosi } from "./zavodBonusiXato";
 
 type Tanlov = { id: string; nomi: string };
-
-const raqamlar = (matn: string) => matn.replace(/\D/g, "");
 
 // Server xatosi qaysi maydonga tegishli (kalit — so'rov tanasidagi backend nomi).
 const XATO_QOIDALARI: Record<string, XatoMaydonQoidasi> = {
   supplierId: { maydonlar: ["supplierId"], kodlar: ["supplier"], sozlar: ["zavod", "yetkazib beruvchi", "поставщик", "завод"] },
   amount: { maydonlar: ["amount"], kodlar: ["amount"], sozlar: ["summa", "сумм"] },
+  // errors.currency.rate_missing / not_allowed va currency validatsiyasi — valyuta tanlovi ostida.
+  currency: { maydonlar: ["currency"], kodlar: ["currency"], sozlar: ["valyuta", "kurs", "валют", "курс"] },
   date: { maydonlar: ["date"], kodlar: ["date_in_future", "period_closed", "date"], sozlar: ["sana", "дат"] },
   branchId: { maydonlar: ["branchId"], kodlar: ["branch"], sozlar: ["filial", "филиал"] },
   note: { maydonlar: ["note"], kodlar: ["note"], sozlar: ["izoh", "примечан", "комментар"] },
@@ -43,7 +45,16 @@ export default function ZavodBonusiModal({ bonus, onYopish, onYangilash }: Props
   const [zavodlar, setZavodlar] = useState<Tanlov[]>([]);
   const [filiallar, setFiliallar] = useState<Tanlov[]>([]);
   const [zavodId, setZavodId] = useState(bonus?.supplierId ?? "");
-  const [summa, setSumma] = useState(bonus ? raqamlar(String(Math.round(Number(bonus.amount ?? 0)))) : "");
+  // Valyuta: ikki valyuta rejimida tanlanadi (so'm / dollar); bir valyutali rejimda tanlov yashirin va doim rejim valyutasi yuboriladi
+  // ("Faqat so'm" do'konda USD ni backend not_allowed bilan rad etadi). Eski bonus — o'z valyutasida.
+  const yagonaValyuta = useYagonaValyuta();
+  const [valyuta, setValyuta] = useState<Valyuta>(() => (bonus ? bonusValyutasi(bonus) : standartValyuta()));
+  const tanlanganValyuta: Valyuta = yagonaValyuta ?? valyuta;
+  // Qoralama boshqa rejim davrida yozilgan bo'lsa (masalan $ bonus, endi "Faqat so'm") — saqlanganda valyutasi rejimnikiga o'tadi.
+  const eskiValyuta = !faqatKorish && bonus && yagonaValyuta && bonusValyutasi(bonus) !== yagonaValyuta ? bonusValyutasi(bonus) : null;
+  // Ko'rish rejimida bonus doim o'z valyutasida ko'rsatiladi.
+  const korinadiganValyuta: Valyuta = faqatKorish && bonus ? bonusValyutasi(bonus) : tanlanganValyuta;
+  const [summa, setSumma] = useState(bonus ? String(Number(bonus.amount ?? 0) || "") : "");
   // Hujjat sanasi (kun, Toshkent): bugun yoki o'tgan kun; kelajak sana backendda rad etiladi.
   const [sana, setSana] = useState(() => toshkentKuni(bonus?.date) || bugungiToshkentKuni());
   const [filialId, setFilialId] = useState(bonus?.branchId ?? "");
@@ -100,6 +111,8 @@ export default function ZavodBonusiModal({ bonus, onYopish, onYangilash }: Props
     const payload: ZavodBonusiPayload = {
       supplierId: zavodId,
       amount: miqdor,
+      // Doim aniq valyuta: "Faqat dollar" do'konda yuborilmasa backend UZS qo'yib, rad etardi.
+      currency: tanlanganValyuta,
       // Faqat kun yuboriladi (YYYY-MM-DD): bugun — hozirgi vaqt, o'tgan kun — shu kunning 23:59:59 (Toshkent).
       date: sana || bugungiToshkentKuni(),
       branchId: filialId || undefined,
@@ -173,17 +186,59 @@ export default function ZavodBonusiModal({ bonus, onYopish, onYangilash }: Props
             </Maydon>
           </XatoliMaydon>
 
+          {!yagonaValyuta && (
+            <XatoliMaydon xato={fx.xato("currency")}>
+              <div className="grid gap-1.5">
+                <span id="zavod-bonusi-valyuta" className="text-sm font-bold text-slate-600">{t("zavodBonusi.form.currency")}</span>
+                <div role="radiogroup" aria-labelledby="zavod-bonusi-valyuta" className="inline-flex w-fit rounded-xl bg-slate-100 p-1">
+                  {(["UZS", "USD"] as const).map((kod) => (
+                    <button
+                      key={kod}
+                      type="button"
+                      role="radio"
+                      aria-checked={korinadiganValyuta === kod}
+                      disabled={faqatKorish || ishlayapti}
+                      onClick={() => {
+                        if (kod === valyuta) return;
+                        fx.tozala("amount", "currency");
+                        setValyuta(kod);
+                        // Summa boshqa valyutada bo'lgani uchun qayta kiritiladi.
+                        setSumma("");
+                      }}
+                      className={`rounded-lg px-4 py-2 text-xs font-bold transition disabled:cursor-not-allowed ${
+                        korinadiganValyuta === kod ? "bg-white text-[#2563EB] shadow-sm" : "text-slate-500 hover:text-slate-700 disabled:hover:text-slate-500"
+                      }`}
+                    >
+                      {kod === "USD" ? t("zavodBonusi.form.currencyUsd") : t("zavodBonusi.form.currencyUzs")}
+                    </button>
+                  ))}
+                </div>
+                {!faqatKorish && tanlanganValyuta === "USD" && (
+                  <span className="text-xs font-semibold text-slate-500">{t("zavodBonusi.form.usdRateHint")}</span>
+                )}
+              </div>
+            </XatoliMaydon>
+          )}
+
           <div className="grid gap-4 sm:grid-cols-2">
             <XatoliMaydon xato={fx.xato("amount")}>
-              <Maydon nom={t("zavodBonusi.form.amount")} majburiy>
-                <input
-                  inputMode="numeric"
-                  value={summa ? Number(summa).toLocaleString("uz-UZ") : ""}
-                  onChange={(event) => { fx.tozala("amount"); setSumma(raqamlar(event.target.value)); }}
+              <Maydon nom={t("zavodBonusi.form.amountIn", { valyuta: korinadiganValyuta === "USD" ? "$" : t("zavodBonusi.form.currencyUzs").toLowerCase() })} majburiy>
+                <SummaMaydoni
+                  kasr={korinadiganValyuta === "USD" ? 2 : 0}
+                  value={summa}
+                  onChange={(qiymat) => { fx.tozala("amount"); setSumma(qiymat); }}
                   disabled={faqatKorish || ishlayapti}
-                  placeholder="0"
+                  placeholder={korinadiganValyuta === "USD" ? "100" : "0"}
                   className={maydonKlass}
                 />
+                {eskiValyuta && (
+                  <span className="block text-xs font-semibold text-amber-600">
+                    {t("zavodBonusi.form.modeCurrencyChanged", {
+                      eski: eskiValyuta === "USD" ? "$" : t("zavodBonusi.form.currencyUzs"),
+                      yangi: tanlanganValyuta === "USD" ? "$" : t("zavodBonusi.form.currencyUzs"),
+                    })}
+                  </span>
+                )}
               </Maydon>
             </XatoliMaydon>
             <XatoliMaydon xato={fx.xato("date")}>
