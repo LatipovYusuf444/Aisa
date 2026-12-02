@@ -668,5 +668,12 @@
     "none": "Biriktirilmagan",
     "hint": "Yangi vazifalar shu xodimga tushadi.",
     "search": "Xodimni qidirish"
+  },
+  "excelEksport": {
+    "tugma": "Excel",
+    "yuklanmoqda": "Tayyorlanmoqda…",
+    "title": "Ro'yxatni Excel faylga yuklab olish",
+    "xato": "Excel faylni yuklab bo'lmadi.",
+    "qidiruvBilanToraytiring": "Qidiruv bilan ro'yxatni toraytirib, qayta urinib ko'ring."
   }
 }

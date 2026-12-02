@@ -7,6 +7,7 @@ import { mijozQarzdormi } from "@/lib/mijozHisobQoldigi";
 import HisobKitobHujjatlariModal from "../HisobotUchot/HisobKitobHujjatlariModal";
 import MijozHisobSummalari from "./MijozHisobSummalari";
 import BoshlangichQarzImportModal from "./BoshlangichQarzImportModal";
+import ExcelEksportTugmasi from "./ExcelEksportTugmasi";
 import { useTranslation } from "react-i18next";
 import KengaytiriladiganJadval, { type Ustun } from "../HisobotUchot/KengaytiriladiganJadval";
 import { integratsiyalarApi } from "@/api/integrationsApi";
@@ -228,6 +229,18 @@ export default function Xaridorlar({ xaridorlar, kompaniyalar, savdolar, onSaqla
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+        {/* Excel: fayl ekrandagi ro'yxat bilan bir xil — qidiruv, "Faqat qarzdorlar" (ekranda qo'llangan bo'lsa) va Telegram filtri
+            serverga ham beriladi; qarz filtri yoki qarz bo'yicha saralash yoqilgan bo'lsa — qarz ustunlari bilan. */}
+        <ExcelEksportTugmasi
+          faylPrefiksi="mijozlar"
+          qidiruvMaslahati
+          yuklash={() => mijozlarApi.eksport({
+            qidiruv,
+            faqatQarzdorlar: faqatQarzdorlar && hisobHolati === "tayyor",
+            telegram: faolFiltr,
+            qarzUstunlari: faqatQarzdorlar || qarzTartibi !== "NONE",
+          })}
+        />
         <button type="button" onClick={() => setImportOchiq(true)} className="inline-flex h-11 shrink-0 items-center gap-2 rounded-2xl border border-blue-200 bg-white px-4 text-sm font-semibold text-blue-700 hover:bg-blue-50"><FileSpreadsheet size={17} aria-hidden />{t("openingDebt.import.button")}</button>
         <button
           onClick={() => modalniOchish()}

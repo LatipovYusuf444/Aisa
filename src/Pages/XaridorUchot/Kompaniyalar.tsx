@@ -7,6 +7,8 @@ import IjtimoiyIkonlar from "./IjtimoiyIkonlar";
 import KartaSozlama, { type Maydon } from "./KartaSozlama";
 import KompaniyaModal from "./KompaniyaModal";
 import KompaniyaTafsilotlariModal from "./KompaniyaTafsilotlariModal";
+import ExcelEksportTugmasi from "./ExcelEksportTugmasi";
+import { mijozKompaniyalariApi } from "@/api/partnersApi";
 import KorinishTanlov, { type Korinish } from "./KorinishTanlov";
 import type { Xaridor, XaridorKompaniyasi } from "./types";
 import { sanaFormat } from "./yordamchilar";
@@ -115,6 +117,8 @@ export default function Kompaniyalar({ kompaniyalar, xaridorlar, savdolar, onSaq
           <KorinishTanlov qiymat={korinish} onChange={setKorinish} />
         </div>
 
+        <div className="flex flex-wrap items-center gap-2">
+        <ExcelEksportTugmasi faylPrefiksi="kompaniyalar" qidiruvMaslahati yuklash={() => mijozKompaniyalariApi.eksport(qidiruv)} />
         <button
           onClick={() => modalniOchish()}
           className="inline-flex h-11 shrink-0 items-center gap-2 rounded-2xl bg-orange-500 px-4 text-sm font-black text-white"
@@ -122,6 +126,7 @@ export default function Kompaniyalar({ kompaniyalar, xaridorlar, savdolar, onSaq
           <Plus size={17} />
           {t("kompaniyalar.addButton")}
         </button>
+        </div>
       </div>
 
       {korinish === "jadval" && (

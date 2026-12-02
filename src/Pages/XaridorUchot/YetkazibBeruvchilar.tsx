@@ -8,6 +8,8 @@ import KartaSozlama, { type Maydon } from "./KartaSozlama";
 import KorinishTanlov, { type Korinish } from "./KorinishTanlov";
 import YetkazibBeruvchiModal from "./YetkazibBeruvchiModal";
 import YetkazibTafsilotlariModal from "./YetkazibTafsilotlariModal";
+import ExcelEksportTugmasi from "./ExcelEksportTugmasi";
+import { yetkazibBeruvchilarApi } from "@/api/partnersApi";
 import type { YetkazibBeruvchi } from "./types";
 import { sanaFormat } from "./yordamchilar";
 
@@ -117,6 +119,8 @@ export default function YetkazibBeruvchilar({
           <KorinishTanlov qiymat={korinish} onChange={setKorinish} />
         </div>
 
+        <div className="flex flex-wrap items-center gap-2">
+        <ExcelEksportTugmasi faylPrefiksi="yetkazib-beruvchilar" qidiruvMaslahati yuklash={() => yetkazibBeruvchilarApi.eksport(qidiruv)} />
         <button
           onClick={() => modalniOchish()}
           className="inline-flex h-11 shrink-0 items-center gap-2 rounded-2xl bg-orange-500 px-4 text-sm font-black text-white"
@@ -124,6 +128,7 @@ export default function YetkazibBeruvchilar({
           <Plus size={17} />
           {t("yetkazibBeruvchilar.addButton")}
         </button>
+        </div>
       </div>
 
       {korinish === "jadval" && (
