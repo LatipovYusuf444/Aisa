@@ -154,6 +154,11 @@ export type MahsulotImportNatijasi = {
     value: string | null;
   }>;
   errorsTruncated: boolean;
+  // Bloklamaydigan ogohlantirishlar (qator baribir yoziladi va created/updated ga kiradi): tanilmagan ustun (row 1,
+  // errors.catalog.import_unknown_column), harakati bor birlik koeffitsienti o'zgardi (errors.catalog.import_unit_factor_changed).
+  // Shakli errors bilan bir xil; 500 tagacha, ko'p bo'lsa warningsTruncated. Eski backend javobida bo'lmasligi mumkin.
+  warnings?: MahsulotImportNatijasi["errors"];
+  warningsTruncated?: boolean;
 };
 
 export type MahsulotExportFiltrlari = {

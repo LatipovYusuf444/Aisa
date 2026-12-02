@@ -1,4 +1,5 @@
 import SmartTable from "@/Components/common/smart-table/SmartTable";
+import { ImportOgohlantirishlari, ImportUstunlari } from "./MahsulotImportQoshimcha";
 import { KopTanlovPaneli, TanlashKatagi } from "@/Components/common/KopTanlov";
 import { useKopOchirish } from "@/hooks/useKopOchirish";
 import ProductStockSummary from "./ProductStockSummary";
@@ -775,6 +776,7 @@ function MahsulotImportModal({onClose,onImported}:{onClose:()=>void;onImported:(
       </button>
       </XatoliMaydon>
       <p className="text-center text-xs font-bold text-slate-400">{t("excelImport.maxSizeHint")}</p>
+      <ImportUstunlari/>
 
       {(fx.tepadagi||(!fx.bor&&xatolik))&&<div className="rounded-2xl bg-red-50 p-4 font-bold text-red-600">{fx.tepadagi||t(xatolik)}</div>}
 
@@ -782,14 +784,16 @@ function MahsulotImportModal({onClose,onImported}:{onClose:()=>void;onImported:(
         <div className={`rounded-2xl border p-4 ${preview?"border-blue-100 bg-blue-50/50":"border-emerald-100 bg-emerald-50/60"}`}>
           <p className={`font-black ${preview?"text-blue-700":"text-emerald-700"}`}>{preview?t("excelImport.dryRunDone"):t("excelImport.importDone")}</p>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <div className={`grid gap-3 ${natija.warnings?.length?"grid-cols-2 sm:grid-cols-3":"sm:grid-cols-2 lg:grid-cols-5"}`}>
           {[
             [t("excelImport.stats.total"),natija.totalRows,"bg-slate-50 text-slate-700"],
             [preview?t("excelImport.stats.willCreate"):t("excelImport.stats.created"),natija.created,"bg-emerald-50 text-emerald-700"],
             [preview?t("excelImport.stats.willUpdate"):t("excelImport.stats.updated"),natija.updated,"bg-blue-50 text-blue-700"],
             [preview?t("excelImport.stats.willSkip"):t("excelImport.stats.skipped"),natija.skipped,"bg-amber-50 text-amber-700"],
             [t("excelImport.stats.errors"),natija.errors.length,"bg-red-50 text-red-700"],
-          ].map(([label,value,color])=><div key={String(label)} className={`rounded-2xl p-4 ${color}`}><p className="text-xs font-black uppercase tracking-[0.12em] opacity-70">{label}</p><p className="mt-1 text-2xl font-black">{value}</p></div>)}
+            // Ogohlantirishli qatorlar ham yoziladi (created/updated ichida) — alohida sanaladi.
+            ...(natija.warnings?.length?[[t("excelImport.stats.warnings"),natija.warnings.length,"bg-yellow-50 text-yellow-800"]]:[]),
+          ].map(([label,value,color])=><div key={String(label)} className={`min-w-0 rounded-2xl p-4 ${color}`}><p className="text-xs font-black uppercase tracking-[0.08em] opacity-70 [overflow-wrap:anywhere]">{label}</p><p className="mt-1 text-2xl font-black">{value}</p></div>)}
         </div>
 
         {(natija.createdCategories.length>0||natija.createdUnits.length>0)&&<div className="grid gap-4 md:grid-cols-2">
@@ -802,6 +806,7 @@ function MahsulotImportModal({onClose,onImported}:{onClose:()=>void;onImported:(
           <div className="border-b border-red-100 bg-red-50 px-4 py-3"><h3 className="font-black text-red-700">{t("excelImport.rowErrorsTitle")}</h3></div>
           <div className="max-h-80 overflow-auto"><SmartTable tableId="Mahsulotlar/index/table-3" replaceColumnControls><table className="min-w-full text-left text-sm"><thead className="sticky top-0 bg-slate-50 text-xs font-black uppercase tracking-[0.1em] text-slate-500"><tr><th data-column-id="h1" className="px-4 py-3">{t("excelImport.table.row")}</th><th data-column-id="h2" className="px-4 py-3">{t("excelImport.table.column")}</th><th data-column-id="h3" className="px-4 py-3">{t("excelImport.table.message")}</th><th data-column-id="h4" className="px-4 py-3">{t("excelImport.table.value")}</th></tr></thead><tbody className="divide-y divide-slate-100">{natija.errors.map((error,index)=><tr key={`${error.row}-${error.column??""}-${index}`}><td className="px-4 py-3 font-black text-slate-800">{error.row}</td><td className="px-4 py-3 font-bold text-slate-600">{error.column??"—"}</td><td className="min-w-72 px-4 py-3 text-slate-700">{error.message}</td><td className="max-w-64 break-all px-4 py-3 text-slate-500">{error.value??"—"}</td></tr>)}</tbody></table></SmartTable></div>
         </div>}
+        <ImportOgohlantirishlari qatorlar={natija.warnings??[]} qisqartirilgan={natija.warningsTruncated===true}/>
       </>}
     </div>
     <div className="flex flex-col-reverse gap-3 border-t border-slate-100 px-6 py-4 sm:flex-row sm:justify-end">

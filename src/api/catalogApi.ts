@@ -155,6 +155,8 @@ export const mahsulotlarApi = {
       // Buni shu so'rovda bekor qilmasak, axios FormData'ni multipart o'rniga
       // JSON'ga aylantirib yuboradi (backend "Bad request" bilan javob beradi).
       headers: { "Content-Type": null },
+      // Dry-run hech narsa saqlamaydi — umumiy "Muvaffaqiyatli saqlandi" toasti chiqmasin (natija oynaning o'zida).
+      muvaffaqiyatniYashirish: dryRun,
     });
     return apiData(response.data);
   },

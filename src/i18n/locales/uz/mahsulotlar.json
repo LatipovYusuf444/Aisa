@@ -124,11 +124,31 @@
       "updated": "Yangilandi",
       "willSkip": "O'tkaziladi",
       "skipped": "O'tkazildi",
-      "errors": "Xatolar"
+      "errors": "Xatolar",
+      "warnings": "Ogohlantirishlar"
     },
     "newCategories": "Yangi kategoriyalar",
-    "newUnits": "Yangi o'lchov birliklari",
+    "newUnits": "Yangi o'lchov birliklari (qo'shimcha birliklar ham)",
     "errorsTruncated": "Xatolar soni ko'p. Faqat dastlabki 500 ta xato ko'rsatildi.",
+    "warningsTruncated": "Ogohlantirishlar soni ko'p. Faqat dastlabki 500 tasi ko'rsatildi.",
+    "rowWarningsTitle": "Ogohlantirishlar",
+    "rowWarningsHint": "Bu qatorlar baribir yoziladi — import to'xtamaydi. Tekshirib chiqing.",
+    "columns": {
+      "title": "Ustunlar yo'riqnomasi",
+      "intro": "Ustunlar sarlavha matni bo'yicha topiladi: tartibi muhim emas, katta-kichik harf farqsiz. Tanilmagan ustun ma'lumoti olinmaydi, lekin u «Ogohlantirishlar» da ko'rsatiladi. Eski shablondagi fayl (yangi ustunlarsiz) ham avvalgidek import bo'ladi.",
+      "groups": {
+        "required": "Majburiy",
+        "identity": "Mahsulotni topish va qo'shimcha",
+        "prices": "Narxlar va valyuta",
+        "extraUnits": "Qo'shimcha birliklar (1, 2, 3)"
+      },
+      "notes": {
+        "required": "Birlik* — mahsulotning asosiy birligi; u mahsulotning qo'shimcha birligi bo'la olmaydi.",
+        "identity": "Mavjud mahsulot Tizim ID yoki shtrix-kod bo'yicha yangilanadi. Mahsulot shtrix-kodi boshqa mahsulotning qo'shimcha birligida band bo'lsa — xato.",
+        "prices": "Har bir narxning o'z valyutasi bo'lishi mumkin: UZS yoki USD ($, so'm, сум ham bo'ladi). Bo'sh bo'lsa umumiy «Valyuta», u ham bo'sh bo'lsa do'konning asosiy valyutasi. Yangi mahsulotda bo'sh ulgurji narx sotuv narxiga tenglanadi; mavjud mahsulotda bo'sh katak eski qiymatni saqlaydi, valyuta faqat o'sha narx katagi to'ldirilganda o'zgaradi. 0 faqat aniq 0 yozilganda.",
+        "extraUnits": "«Karobka», «Blok», «Qop»… Koeffitsient — 1 ta qo'shimcha birlik nechta asosiy birlikka teng (0 dan katta, 6 xonagacha kasr). Birlik nomi yozilsa Koeffitsient majburiy; 1 faqat mahsulotda shu birlik allaqachon 1 koeffitsient bilan turgan bo'lsa qabul qilinadi. Narx bo'sh bo'lsa asosiy narx × koeffitsient. 2- va 3-birlik uchun ustunlar xuddi shunday («... 2», «... 3»). Topilmagan birlik yangi yaratiladi. Mavjud birlik yangilanadi (bo'sh narx yoki shtrix-kod eskisini saqlaydi); faylda yo'q birliklar o'chirilmaydi, qayta import takroriy birlik yaratmaydi."
+      }
+    },
     "rowErrorsTitle": "Qator xatolari",
     "table": {
       "row": "Excel qatori",
