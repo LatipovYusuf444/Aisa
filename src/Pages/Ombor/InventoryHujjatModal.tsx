@@ -17,6 +17,7 @@ import {
   Save,
   Send,
   Trash2,
+  Upload,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import AppModal from "@/Components/common/AppModal";
@@ -35,6 +36,8 @@ import InventarizatsiyaKorinish from "./InventarizatsiyaKorinish";
 import { kirimYetkazibBeruvchiNomi } from "@/lib/kirimYetkazibBeruvchi";
 import { useAuthProfileStore } from "@/store/authProfileStore";
 import { inventarizatsiyaTahririMumkin } from "@/lib/inventarizatsiyaTahriri";
+import { inventarizatsiyaImportiMumkin } from "@/lib/roles";
+import InventarizatsiyaImportOynasi, { InventarizatsiyaShablonTugmasi } from "./InventarizatsiyaImporti";
 import MahsulotTanlov, { type MahsulotVarianti } from "./MahsulotTanlov";
 import type { InventoryDocumentType } from "@/types/inventoryDocuments";
 import type {
@@ -70,6 +73,8 @@ type Props = {
   // Qoralama inventarizatsiyani yaratish oynasining o'zida tahrirlash (skaner, tizim qoldig'i, farq, korobkada sanash bilan).
   // Berilmasa (masalan, hisobotdan ochilganda) — shu oynadagi oddiy forma.
   onQoralamaTahrir?: (hujjat: InventarizatsiyaHujjati) => void | Promise<void>;
+  // Qatorsiz qoralama yaratib "Excel'dan yuklash" bosilganda: oyna ochilishi bilan yuklash oynasi ham ochiladi.
+  importniOchish?: boolean;
 };
 
 type Hujjat =
@@ -107,8 +112,10 @@ function hujjatHolati(hujjat: Hujjat | null) {
   return String(hujjat?.status ?? "DRAFT").toUpperCase();
 }
 
-export default function InventoryHujjatModal({ tur, id, onClose, onTasdiqlanganTahrir, onQoralamaTahrir, ajratilganQator, hisobotManbasi }: Props) {
+export default function InventoryHujjatModal({ tur, id, onClose, onTasdiqlanganTahrir, onQoralamaTahrir, ajratilganQator, hisobotManbasi, importniOchish = false }: Props) {
   const profil = useAuthProfileStore(state => state.profil);
+  // Inventarizatsiya qoralamasini Excel'dan to'ldirish oynasi (InventarizatsiyaImporti).
+  const [importOchiq, setImportOchiq] = useState(importniOchish);
   const bekorMumkin = useHujjatniBekorQilishMumkinmi("ombor");
   const { t } = useTranslation("ombor_hujjat");
   const store = useOmborStore();
@@ -502,6 +509,10 @@ export default function InventoryHujjatModal({ tur, id, onClose, onTasdiqlanganT
       onTiklandi={() => void inventarizatsiyaniQaytaYuklash()}
     />
     {hujjatHolati(hujjat) === "CONFIRMED" && bekorMumkin && <button type="button" onClick={() => void inventarizatsiyaniBekorQilish()} disabled={store.amalBajarilmoqda} className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 text-sm font-semibold text-red-600 transition hover:bg-red-100 disabled:opacity-50">{store.amalBajarilmoqda ? <LoaderCircle size={17} className="animate-spin" /> : <Ban size={17} />}{t("actions.cancel")}</button>}
+    {qoralama && inventarizatsiyaImportiMumkin(profil) && <>
+      <InventarizatsiyaShablonTugmasi warehouseId={(hujjat as InventarizatsiyaHujjati).warehouseId} hujjatRaqami={hujjatRaqami(hujjat)} />
+      <button type="button" data-excel-import onClick={() => setImportOchiq(true)} disabled={store.amalBajarilmoqda} className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-50"><Upload size={17} />{t("stockTakeImport.openButton")}</button>
+    </>}
     {qoralama && <button type="button" onClick={() => void inventarizatsiyaniYakunlash()} disabled={store.amalBajarilmoqda} className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-50">{store.amalBajarilmoqda ? <LoaderCircle size={17} className="animate-spin" /> : <CheckCircle2 size={17} />}{t("actions.confirmStockTake")}</button>}
   </> : null;
   const inventarizatsiyaKorinish = hujjat && tur === "inventarizatsiya" ? <div className="space-y-5"><InventarizatsiyaKorinish
@@ -1186,6 +1197,15 @@ export default function InventoryHujjatModal({ tur, id, onClose, onTasdiqlanganT
           </div>
         )}
       </div>
+      {importOchiq && hujjat && tur === "inventarizatsiya" && qoralama && inventarizatsiyaImportiMumkin(profil) && (
+        <InventarizatsiyaImportOynasi
+          hujjatId={hujjat.id}
+          hujjatRaqami={hujjatRaqami(hujjat)}
+          warehouseId={(hujjat as InventarizatsiyaHujjati).warehouseId}
+          onYopish={() => setImportOchiq(false)}
+          onYuklandi={inventarizatsiyaniQaytaYuklash}
+        />
+      )}
     </AppModal>
   );
 }

@@ -8,6 +8,24 @@ type Til = "uz" | "ru";
 type KodMatni = { uz: string; ru: string };
 
 const MATNLAR: Record<string, KodMatni> = {
+  // Inventarizatsiya: qatorsiz qoralamani tasdiqlash va Excel'dan yuklash (lib/inventarizatsiyaImporti).
+  // "Boshlang'ich qoldiq" belgisi hujjat bir marta tasdiqlangach o'zgarmaydi (bekor qilinib qoralamaga qaytarilgan bo'lsa ham).
+  "errors.inventory.stock_take_opening_locked": {
+    uz: "«Boshlang'ich qoldiq» belgisini o'zgartirib bo'lmaydi: hujjat avval tasdiqlangan. Belgini avvalgi holatiga qaytaring.",
+    ru: "Признак «Начальный остаток» изменить нельзя: документ уже проводился. Верните прежнее значение.",
+  },
+  "errors.inventory.no_lines": {
+    uz: "Inventarizatsiyada birorta qator yo'q. Mahsulot qo'shing yoki qoldiqni Excel'dan yuklang.",
+    ru: "В инвентаризации нет ни одной строки. Добавьте товары или загрузите остатки из Excel.",
+  },
+  "errors.inventory.stock_take_import_draft_only": {
+    uz: "Excel'dan faqat qoralama inventarizatsiyaga yuklanadi — hujjat tasdiqlangan yoki bekor qilingan.",
+    ru: "Загружать из Excel можно только в черновик инвентаризации — документ проведён или отменён.",
+  },
+  "errors.inventory.stock_take_import_zero_refused": {
+    uz: "«0 ga tushirish» bilan yuklanmadi: mahsuloti aniqlanmagan qatorlar bor. Qatorlarni tuzating yoki belgini o'chirib yuklang. Hujjatga hech narsa yozilmadi.",
+    ru: "Импорт с обнулением отклонён: есть строки без определённого товара. Исправьте строки или снимите флажок. В документ ничего не записано.",
+  },
   // Tarif modullari (lib/modullar): modul o'chiq yoki muddati o'tgan.
   "errors.tenant.module_disabled": { uz: "Bu modul tarifingizga kirmaydi.", ru: "Этот модуль не входит в ваш тариф." },
   "errors.sfa.disabled": { uz: "Savdo agentlari moduli o‘chiq.", ru: "Модуль торговых представителей выключен." },
@@ -453,8 +471,10 @@ function royxatMatni(qiymat: unknown, chegara = 5): string {
   return elementlar.length > chegara ? `${korinadigan} (+${elementlar.length - chegara})` : korinadigan;
 }
 
-// Backend `movements[].type` — ombor yozuvi manbai (purchase, sale, return, supplier_return, write_off, transfer, stock_take, production_*).
+// Backend `movements[].type` — ombor yozuvi manbai (purchase, sale, return, supplier_return, write_off, transfer, stock_take, production_*,
+// opening — boshlang'ich qoldiq hujjati yoki mahsulot yaratilgandagi boshlang'ich qoldiq). Noma'lum tur oddiy matn bo'lib qoladi.
 const HARAKAT_TURLARI: Array<[RegExp, KodMatni]> = [
+  [/OPENING/i, { uz: "boshlang'ich qoldiq", ru: "начальный остаток" }],
   [/SUPPLIER_RETURN/i, { uz: "yetkazib beruvchiga qaytarish", ru: "возврат поставщику" }],
   [/RETURN/i, { uz: "qaytarish", ru: "возврат" }],
   [/PRODUCTION/i, { uz: "ishlab chiqarish", ru: "производство" }],
@@ -571,6 +591,18 @@ const DINAMIK_MATNLAR: Record<string, DinamikMatn> = {
     return til === "ru"
       ? `После даты инвентаризации по этим товарам были движения${royxat ? `: ${royxat}` : ""}. Продолжить?`
       : `Inventarizatsiya sanasidan keyin shu tovarlar bo'yicha harakatlar bo'lgan${royxat ? `: ${royxat}` : ""}. Davom etasizmi?`;
+  },
+  // Boshlang'ich qoldiq hujjatida kamomad bo'lmaydi: tasdiq (va revise) rad etiladi, hech narsa yozilmaydi.
+  "errors.inventory.opening_stock_take_shortage": (til, tafsilot) => {
+    const mahsulotlar = String(xatoMaydoni(tafsilot, "products") ?? "").trim();
+    const soni = Number(xatoMaydoni(tafsilot, "count"));
+    const qavs = mahsulotlar ? ` (${mahsulotlar})` : "";
+    if (til === "ru") {
+      // Родительный падеж после «у»: 1, 21, 31… товара; остальные — товаров.
+      const tovar = soni % 10 === 1 && soni % 100 !== 11 ? "товара" : "товаров";
+      return `В начальном остатке не может быть недостачи: ${Number.isFinite(soni) && soni > 0 ? `у ${soni} ${tovar}` : "у части товаров"} посчитано меньше системного остатка${qavs}. Исправьте строки или снимите признак «Начальный остаток».`;
+    }
+    return `Boshlang'ich qoldiqda kamomad bo'lmaydi: ${Number.isFinite(soni) && soni > 0 ? `${soni} ta mahsulotda` : "ba'zi mahsulotlarda"} sanalgan miqdor tizim qoldig'idan kam${qavs}. Qatorlarni tuzating yoki «Boshlang'ich qoldiq» belgisini olib tashlang.`;
   },
   [KEYINGI_INVENTARIZATSIYA_KODI]: (til, tafsilot) => {
     const raqam = String(xatoMaydoni(tafsilot, "stockTakeNumber") ?? "").trim();

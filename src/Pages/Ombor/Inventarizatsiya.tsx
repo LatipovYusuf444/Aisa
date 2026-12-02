@@ -3,7 +3,7 @@ import { StockQuantity } from "@/Components/common/NegativeStockBadge";
 import AppSelect from "@/Components/ui/AppSelect";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { AlertTriangle, Check, ClipboardList, FileText, Filter, Info, LoaderCircle, Lock, MessageSquareText, Package, Plus, ScanLine, Search, Settings, Trash2, UserRound, Warehouse, X } from "lucide-react";
+import { AlertTriangle, Check, ClipboardList, FileSpreadsheet, FileText, Filter, Info, LoaderCircle, Lock, MessageSquareText, Package, Plus, ScanLine, Search, Settings, Trash2, Upload, UserRound, Warehouse, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { variantniKorsatish } from "@/lib/variantniKorsatish";
 import AppModal from "@/Components/common/AppModal";
@@ -18,6 +18,9 @@ import { omborQoldiqlari } from "@/api/omborApi";
 import { useOmborStore } from "@/store/omborStore";
 import { useSavdoStore } from "@/store/savdoStore";
 import { inventarizatsiyaTahririMumkin, inventarizatsiyaTahrirSorovi, inventarizatsiyaTahrirTanlovlari } from "@/lib/inventarizatsiyaTahriri";
+import { inventarizatsiyaImportiMumkin } from "@/lib/roles";
+import { boshlangichQoldiqmi, isOpeningMaydoni } from "@/lib/boshlangichQoldiq";
+import BoshlangichQoldiqBelgisi from "./BoshlangichQoldiqBelgisi";
 import { bugungiToshkentKuni, kunMatni, tahrirSanasi, toshkentKuni, yangiHujjatSanasi } from "@/lib/hujjatSanasi";
 import type { InventarizatsiyaHujjati, InventarizatsiyaSoroviQatori, InventarizatsiyaTuri, OmborQoldigi } from "@/types/ombor";
 import { korobkaBirliklari, korobkaJamiMatni, korobkagaAjratish, korobkaSoroviQatori, saqlanganKorobka, type KorobkaBirligi, type KorobkaSanogi } from "@/lib/inventarizatsiyaKorobka";
@@ -93,6 +96,8 @@ export default function Inventarizatsiya() {
   const [tahrirSaqlanmoqda, setTahrirSaqlanmoqda] = useState(false);
   const tahrirQulfi = useRef(false);
   const [tanlanganId, setTanlanganId] = useState<string | null>(null);
+  // Yaratish oynasida "Excel'dan yuklash" bosilgan: qatorsiz qoralama yaratildi, uning oynasida yuklash oynasi darhol ochiladi.
+  const [importUchunId, setImportUchunId] = useState<string | null>(null);
   useEffect(() => {
     const search = window.location?.search;
     if (!search) return;
@@ -134,7 +139,9 @@ export default function Inventarizatsiya() {
   const barcodeInputRef = useRef<HTMLInputElement | null>(null);
   const jadvalRef = useRef<HTMLDivElement | null>(null);
   const [note, setNote] = useState("");
-  const ozgarishBor = useOzgarishBormi({ warehouseId, hujjatSanasi, actuals, korobkalar, tanlanganModifikatsiyaIds, note }, modal);
+  // "Boshlang'ich qoldiq" belgisi (isOpening): yangi hujjat va qoralamada; tasdiqlangan hujjat tahririda (revise) yuborilmaydi.
+  const [boshlangich, setBoshlangich] = useState(false);
+  const ozgarishBor = useOzgarishBormi({ warehouseId, hujjatSanasi, actuals, korobkalar, tanlanganModifikatsiyaIds, note, boshlangich }, modal);
   const [formaXatosi, setFormaXatosi] = useState<FormaXatosi>(null);
   const fx = useMaydonXatolari(INVENTARIZATSIYA_XATO_QOIDALARI);
   const [qoldiqYuklanmoqda, setQoldiqYuklanmoqda] = useState(false);
@@ -662,6 +669,7 @@ export default function Inventarizatsiya() {
         masul?.fullName ?? masul?.username ?? masul?.name,
         holat(item.status),
         item.type === "PARTIAL" ? t("inventarizatsiya.typePartial") : t("inventarizatsiya.typeFull"),
+        boshlangichQoldiqmi(item) ? t("opening.badge", { ns: "ombor_hujjat" }) : "",
         sana(item.date ?? item.createdAt),
       ]
         .filter(Boolean)
@@ -723,11 +731,17 @@ export default function Inventarizatsiya() {
     }
     if (ustun === "ombor") return item.warehouse?.name ?? omborMap.get(item.warehouseId) ?? t("inventarizatsiya.unknownWarehouse");
     if (ustun === "masul") return masul?.fullName ?? masul?.username ?? masul?.name ?? t("inventarizatsiya.unassigned");
-    return item.type === "PARTIAL" ? t("inventarizatsiya.typePartial") : t("inventarizatsiya.typeFull");
+    const turi = item.type === "PARTIAL" ? t("inventarizatsiya.typePartial") : t("inventarizatsiya.typeFull");
+    // Ro'yxatda filtr yo'q: belgi qatorning o'zidan (isOpening) chiziladi.
+    return boshlangichQoldiqmi(item)
+      ? <span className="inline-flex flex-wrap items-center gap-1.5">{turi}<BoshlangichQoldiqBelgisi /></span>
+      : turi;
   }
 
   function formaniOchish() {
     store.xatolikniTozalash();
+    // "Excel'dan yuklash" bir martalik: hujjat oynasi boshqa yo'l bilan tark etilsa (tahrir), keyingi ochilishda yuklash o'zi ochilmasin.
+    setImportUchunId(null);
     setTahrirHujjati(null);
     setQoralamaHujjati(null);
     setWarehouseId("");
@@ -744,6 +758,7 @@ export default function Inventarizatsiya() {
     setMahsulotDropdownOchiq(false);
     setMahsulotFaolIndeks(-1);
     setNote("");
+    setBoshlangich(false);
     setFormaXatosi(null);
     fx.ornat({});
     setModal(true);
@@ -814,6 +829,7 @@ export default function Inventarizatsiya() {
     setHujjatSanasi(toshkentKuni(hujjat.date ?? hujjat.createdAt));
     setResponsibleId(hujjat.responsibleId ?? joriyProfil?.id ?? "");
     setNote(hujjat.note ?? "");
+    setBoshlangich(boshlangichQoldiqmi(hujjat));
     setTanlanganModifikatsiyaIds((hujjat.items ?? []).map(row => row.modificationId));
     setActuals(Object.fromEntries((hujjat.items ?? []).map(row => [row.modificationId, String(Number(row.actualQuantity))])));
     umumiySanashniTozalash();
@@ -873,6 +889,16 @@ export default function Inventarizatsiya() {
       return;
     }
     if (inventarizatsiyaQatorlari.length === 0) {
+      // Yangi qoralama qatorsiz ham saqlanadi (backend: items: []) — keyin Excel'dan to'ldiriladi. Tasdiqlash uchun qator shart.
+      if (action === "save" && !qoralamaHujjati) {
+        void boshQoralamaYaratish(false);
+        return;
+      }
+      // Qatorsiz qoralama (masalan, Excel'dan yuklash uchun yaratilgan) ham saqlanadi — "Boshlang'ich qoldiq" belgisi, izoh, sana.
+      if (action === "save" && qoralamaHujjati) {
+        void boshQoralamaniSaqlash(qoralamaHujjati);
+        return;
+      }
       fx.ornat({ items: t("inventarizatsiya.createModal.errors.selectAtLeastOne") });
       return;
     }
@@ -885,6 +911,57 @@ export default function Inventarizatsiya() {
       return;
     }
     setReviewAction(action);
+  }
+
+  // Qatorsiz qoralamani saqlash (PATCH, items: []): belgi faqat o'zgargan bo'lsa yuboriladi; saqlangach hujjat oynasi qayta ochiladi.
+  async function boshQoralamaniSaqlash(qoralama: InventarizatsiyaHujjati) {
+    if (store.amalBajarilmoqda) return;
+    const saqlandi = await fx.kuzat(() => store.inventarizatsiyaYangilash(qoralama.id, {
+      ...tahrirSanasi(hujjatSanasi, toshkentKuni(qoralama.date ?? qoralama.createdAt)),
+      warehouseId,
+      type: qoralama.type === "FULL" ? "FULL" : "PARTIAL",
+      responsibleId: responsibleId || undefined,
+      note: note.trim(),
+      ...isOpeningMaydoni(boshlangich, qoralama),
+      items: [],
+    }));
+    if (!saqlandi) return;
+    setModal(false);
+    setQoralamaHujjati(null);
+    setWarehouseId("");
+    setNote("");
+    setTanlanganId(qoralama.id);
+  }
+
+  // Qatorsiz qoralama (POST /inventory/stock-takes, items: []): ombor va sana bilan yaratiladi, hujjat oynasi ochiladi; `importBilan` bo'lsa
+  // darhol "Excel'dan yuklash" oynasi ham ochiladi (yuklash faqat mavjud qoralamani to'ldiradi).
+  async function boshQoralamaYaratish(importBilan: boolean) {
+    if (store.amalBajarilmoqda) return;
+    setFormaXatosi(null);
+    fx.ornat({});
+    store.xatolikniTozalash();
+    if (!warehouseId) {
+      fx.ornat({ warehouseId: t("inventarizatsiya.createModal.errors.selectWarehouse") });
+      return;
+    }
+    const hujjat = await fx.kuzat(() => store.inventarizatsiyaYaratish({
+      ...yangiHujjatSanasi(hujjatSanasi),
+      warehouseId,
+      type: YARATISH_TURI,
+      responsibleId: responsibleId || undefined,
+      note: note.trim() || undefined,
+      ...isOpeningMaydoni(boshlangich),
+      items: [],
+    }));
+    if (!hujjat) return;
+    setModal(false);
+    setWarehouseId("");
+    setActuals({});
+    setKorobkalar({});
+    umumiySanashniTozalash();
+    setNote("");
+    setImportUchunId(importBilan ? hujjat.id : null);
+    setTanlanganId(hujjat.id);
   }
 
   async function yaratish() {
@@ -953,10 +1030,13 @@ export default function Inventarizatsiya() {
         type: qoralamaHujjati.type === "FULL" ? "FULL" : "PARTIAL",
         responsibleId: responsibleId || undefined,
         note: note.trim(),
+        ...isOpeningMaydoni(boshlangich, qoralamaHujjati),
         items: Array.from(itemMap.values()),
       }));
       if (!saqlandi) return;
-      if (reviewAction === "confirm") await store.inventarizatsiyaTasdiqlash(qoralamaId);
+      // Tasdiq rad etilsa (masalan, boshlang'ich qoldiqdagi kamomad) hujjat oynasi ochilmaydi: u yuklanishda xatoni tozalaydi —
+      // xato ro'yxat ustidagi bannerda qoladi (yangi hujjatdagi kabi).
+      const tasdiqlandi = reviewAction !== "confirm" || (await store.inventarizatsiyaTasdiqlash(qoralamaId));
       setModal(false);
       setQoralamaHujjati(null);
       setWarehouseId("");
@@ -965,7 +1045,7 @@ export default function Inventarizatsiya() {
       umumiySanashniTozalash();
       setNote("");
       // Yangilangan hujjat ko'rish oynasida qayta ochiladi.
-      setTanlanganId(qoralamaId);
+      if (tasdiqlandi) setTanlanganId(qoralamaId);
       return;
     }
 
@@ -975,6 +1055,7 @@ export default function Inventarizatsiya() {
       type: YARATISH_TURI,
       responsibleId: responsibleId || undefined,
       note: note.trim() || undefined,
+      ...isOpeningMaydoni(boshlangich),
       items: Array.from(itemMap.values()),
     }));
     if (!hujjat) return;
@@ -1247,6 +1328,17 @@ export default function Inventarizatsiya() {
                           <Lock size={14} className="shrink-0 text-slate-400" />
                         </div>
                       </div>
+                      {tahrirHujjati ? (
+                        boshlangichQoldiqmi(tahrirHujjati) && <div data-boshlangich-qulf className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2.5 text-xs font-semibold leading-5 text-emerald-800"><Lock size={13} className="mt-0.5 shrink-0" />{t("opening.lockedHint", { ns: "ombor_hujjat" })}</div>
+                      ) : (
+                        <label data-boshlangich-qoldiq className={`flex cursor-pointer items-start gap-3 rounded-xl border px-3 py-2.5 transition ${boshlangich ? "border-emerald-300 bg-emerald-50/70" : "border-slate-200 hover:border-slate-300"}`}>
+                          <input type="checkbox" checked={boshlangich} onChange={(event) => { setBoshlangich(event.target.checked); store.xatolikniTozalash(); }} className="mt-0.5 h-4 w-4 shrink-0 accent-emerald-600" />
+                          <span className="min-w-0">
+                            <span className={`block text-sm font-bold ${boshlangich ? "text-emerald-800" : "text-slate-800"}`}>{t("opening.checkbox", { ns: "ombor_hujjat" })}</span>
+                            <span className="mt-0.5 block text-xs leading-5 text-slate-500">{t("opening.checkboxHint", { ns: "ombor_hujjat" })}</span>
+                          </span>
+                        </label>
+                      )}
                       <label className="block">
                         <span className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-slate-600"><MessageSquareText size={13} className="text-slate-400" />{t("inventarizatsiya.createModal.noteTitle")}</span>
                         <XatoliMaydon xato={fx.xato("note")}>
@@ -1326,6 +1418,20 @@ export default function Inventarizatsiya() {
                         <AlertTriangle size={13} className="mt-px shrink-0" />
                         {t("inventarizatsiya.createModal.addOnlyNote")}
                       </p>
+                      {!tahrirHujjati && !qoralamaHujjati && inventarizatsiyaImportiMumkin(joriyProfil) && (
+                        <div data-excel-yaratish className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/60 px-3.5 py-3">
+                          <p className="min-w-0 flex-1 text-xs font-semibold leading-5 text-emerald-900">
+                            <FileSpreadsheet size={14} className="mr-1.5 inline -mt-0.5 text-emerald-600" />
+                            {t(inventarizatsiyaQatorlari.length ? "stockTakeImport.createHintWithRows" : "stockTakeImport.createHint", { ns: "ombor_hujjat" })}
+                          </p>
+                          {inventarizatsiyaQatorlari.length === 0 && (
+                            <button type="button" data-excel-yaratish-tugma onClick={() => void boshQoralamaYaratish(true)} disabled={store.amalBajarilmoqda} className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg bg-emerald-600 px-3.5 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-50">
+                              {store.amalBajarilmoqda ? <LoaderCircle size={15} className="animate-spin" /> : <Upload size={15} />}
+                              {t("stockTakeImport.openButton", { ns: "ombor_hujjat" })}
+                            </button>
+                          )}
+                        </div>
+                      )}
                     </div>
                   )}
 
@@ -1665,7 +1771,8 @@ export default function Inventarizatsiya() {
           id={tanlanganId}
           onTasdiqlanganTahrir={tahrirlashniOchish}
           onQoralamaTahrir={qoralamaniOchish}
-          onClose={() => setTanlanganId(null)}
+          importniOchish={importUchunId === tanlanganId}
+          onClose={() => { setTanlanganId(null); setImportUchunId(null); }}
         />
       )}
     </div>

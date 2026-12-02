@@ -311,6 +311,8 @@ export type InventarizatsiyaHujjati = {
   updatedAt?: string;
   warehouse?: Ombor;
   responsible?: NomliEntity;
+  // "Boshlang'ich qoldiq" belgisi (lib/boshlangichQoldiq): ortiqchalar kirim bo'lib "boshlang'ich qoldiq" turida yoziladi.
+  isOpening?: boolean;
   items?: Array<{
     id?: string;
     modificationId: string;
@@ -340,6 +342,8 @@ export type InventarizatsiyaYaratishMalumoti = {
   type?: InventarizatsiyaTuri;
   responsibleId?: string;
   note?: string;
+  // Ixtiyoriy (berilmasa false); null yuborilmaydi. Revise (InventarizatsiyaTahrirMalumoti) da bu maydon YO'Q.
+  isOpening?: boolean;
   items: InventarizatsiyaSoroviQatori[];
 };
 

@@ -124,7 +124,7 @@ test('sahifa ulanishlari: yaratish, tahrir, skaner, ko\'rish va tarjimalar', () 
   assert.ok(sahifa.includes('if (korobka.koeff !== undefined && Math.abs(korobka.koeff - birlik.koeff) > 1e-9) return null;'));
   // Ko'rinmayotgan korobka sanog'i skanni yutib yubormaydi; "o'zgarish bor" korobkalarni ham kuzatadi.
   assert.ok(sahifa.includes('if (korobkalar[row.modificationId]) korobkaniOchirish(row.modificationId);'));
-  assert.ok(sahifa.includes('useOzgarishBormi({ warehouseId, hujjatSanasi, actuals, korobkalar, tanlanganModifikatsiyaIds, note }, modal)'));
+  assert.ok(sahifa.includes('useOzgarishBormi({ warehouseId, hujjatSanasi, actuals, korobkalar, tanlanganModifikatsiyaIds, note, boshlangich }, modal)'));
   // Kesh: muddatli, birlik saqlanganda tozalanadi.
   const hook = manba('src/hooks/useTovarBirliklari.ts');
   assert.ok(hook.includes('const MUDDAT = 60_000;') && hook.includes('window.addEventListener(TOVAR_BIRLIKLARI_HODISASI'));
@@ -132,8 +132,8 @@ test('sahifa ulanishlari: yaratish, tahrir, skaner, ko\'rish va tarjimalar', () 
   assert.ok(sahifa.includes('const korobka = saqlanganKorobka(row);'));
   assert.ok(sahifa.includes('<KorobkaTugmasi') && sahifa.includes('<KorobkaMaydoni'));
   assert.ok(sahifa.includes('korobkaOzgardi(row.modificationId, { ...korobka, ochiq: String('));
-  // Tozalanish joylari: forma ochilishi, ombor almashishi, yaratilgach, qoralama saqlangach.
-  assert.equal((sahifa.match(/setKorobkalar\(\{\}\);/g) ?? []).length, 4);
+  // Tozalanish joylari: forma ochilishi, ombor almashishi, yaratilgach, qoralama saqlangach, qatorsiz (Excel) qoralama yaratilgach.
+  assert.equal((sahifa.match(/setKorobkalar\(\{\}\);/g) ?? []).length, 5);
   // Qoralamani tahrirlash yaratish oynasida: PATCH, ombor qulflangan, tugmalar o'z matni bilan.
   assert.ok(sahifa.includes('onQoralamaTahrir={qoralamaniOchish}'));
   assert.ok(sahifa.includes('const saqlandi = await fx.kuzat(() => store.inventarizatsiyaYangilash(qoralamaId, {'));

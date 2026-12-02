@@ -56,6 +56,12 @@ export function foydalanuvchiAdminmi(user?: RoleLike | null) {
   return rol === "ADMIN" || rol === "DIREKTOR";
 }
 
+// Inventarizatsiyani Excel'dan yuklash va shablon: backend STOREKEEPER, ADMIN, DIRECTOR ga ruxsat beradi.
+export function inventarizatsiyaImportiMumkin(user?: RoleLike | null) {
+  const rol = foydalanuvchiRoli(user);
+  return rol === "OMBORCHI" || rol === "ADMIN" || rol === "DIREKTOR";
+}
+
 export function savdoVakilimi(user?: RoleLike | null) {
   return foydalanuvchiRoli(user) === "FIELD_AGENT";
 }

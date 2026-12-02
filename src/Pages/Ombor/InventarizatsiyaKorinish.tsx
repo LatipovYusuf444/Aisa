@@ -10,6 +10,8 @@ import { inventarizatsiyaQatorFarqi, inventarizatsiyaQatorXulosasi } from "@/lib
 import { korobkaKorinishi } from "@/lib/inventarizatsiyaKorobka";
 import { useTovarBirliklari } from "@/hooks/useTovarBirliklari";
 import InventoryDocumentActivity from "./InventoryDocumentActivity";
+import BoshlangichQoldiqBelgisi from "./BoshlangichQoldiqBelgisi";
+import { boshlangichQoldiqmi } from "@/lib/boshlangichQoldiq";
 import { modificationNomi, sana } from "./omborYordamchilari";
 
 type Props = {
@@ -29,6 +31,7 @@ export default function InventarizatsiyaKorinish({ hujjat, modifikatsiyalar, omb
   const holat = String(hujjat.status ?? "DRAFT").toUpperCase();
   const bekor = ["CANCELLED", "CANCELED"].includes(holat);
   const tasdiqlangan = holat === "CONFIRMED";
+  const boshlangich = boshlangichQoldiqmi(hujjat);
   const modXarita = new Map(modifikatsiyalar.map(item => [item.id, item]));
   // Korobkada sanalgan qatorlar uchun birlik nomi ("5 korobka + 3"): faqat shunday qatorlarning tovarlari birliklari olinadi.
   const tovarIdsi = (item: (typeof items)[number]) => {
@@ -52,6 +55,12 @@ export default function InventarizatsiyaKorinish({ hujjat, modifikatsiyalar, omb
       <div className={`flex items-start gap-2.5 border-b-2 px-5 py-3 text-sm ${bekor ? "border-rose-200 bg-rose-50/70 text-rose-700" : tasdiqlangan ? "border-emerald-200 bg-emerald-50/70 text-emerald-700" : "border-amber-200 bg-amber-50/70 text-amber-800"}`}>
         <Info size={17} className="mt-0.5 shrink-0" /><p>{t(`inventoryView.${bekor ? "cancelledHint" : tasdiqlangan ? "confirmedHint" : "draftHint"}`)}</p>
       </div>
+      {boshlangich && <div data-boshlangich-izoh className="flex flex-wrap items-start gap-2.5 border-b-2 border-emerald-200 bg-emerald-50/60 px-5 py-3 text-sm text-emerald-900">
+        <BoshlangichQoldiqBelgisi />
+        <p className="min-w-0 flex-1 leading-6">{t("opening.viewHint")}</p>
+        {/* Qoralamada kamomadli qator bo'lsa tasdiq rad etiladi (errors.inventory.opening_stock_take_shortage) — oldindan aytiladi. */}
+        {!tasdiqlangan && !bekor && xulosa.kamomad > 0 && <p data-boshlangich-kamomad className="basis-full rounded-xl bg-red-50 px-3 py-2 text-xs font-bold leading-5 text-red-700 ring-1 ring-red-200">{t("opening.shortageWarning", { count: xulosa.kamomad })}</p>}
+      </div>}
       <dl className="grid gap-5 px-5 py-5 sm:grid-cols-2 xl:grid-cols-4">
         <Malumot icon={Warehouse} nom={t("view.warehouse")} qiymat={omborNomi} ohang="bg-blue-50 text-blue-600" />
         <div><Malumot icon={CalendarDays} nom={t("view.createdAt")} qiymat={sana(hujjat.date ?? hujjat.createdAt)} ohang="bg-violet-50 text-violet-600" /><KiritilganBelgisi date={hujjat.date} createdAt={hujjat.createdAt} className="ml-12 mt-1" /></div>

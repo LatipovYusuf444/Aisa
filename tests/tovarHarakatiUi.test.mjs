@@ -30,6 +30,7 @@ function mount(file, initialProps, deps = {}) {
     if (name === './tovarHarakatiModeli') return model;
     if (name === '@/lib/inventarizatsiyaKorinish') return inventory;
     if (name === '@/lib/inventarizatsiyaKorobka') return require('../src/lib/inventarizatsiyaKorobka.ts');
+    if (name === '@/lib/boshlangichQoldiq') return require('../src/lib/boshlangichQoldiq.ts');
     if (name === '@/hooks/useTovarBirliklari') return { useTovarBirliklari: () => ({}) };
     if (name === '@/hooks/useHisobotQatori') return { useHisobotQatori: selection => item => hujjatQatoriTanlangan(selection, item) ? { 'data-report-highlight': 'true' } : {} };
     if (name === 'react-i18next') return { useTranslation: () => ({ t: key => key }) };

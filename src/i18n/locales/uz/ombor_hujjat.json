@@ -102,5 +102,93 @@
     "actualQuantityPlaceholder": "Haqiqiy miqdor",
     "costPricePlaceholder": "Tan narx",
     "notePlaceholder": "Izoh"
+  },
+  "stockTakeImport": {
+    "openButton": "Excel'dan yuklash",
+    "eyebrow": "Inventarizatsiya · {{number}}",
+    "title": "Qoldiqni Excel'dan yuklash",
+    "subtitle": "Fayl avval tekshiriladi — hujjatga hech narsa yozilmaydi. «Importni tasdiqlash» bosilgandan keyin qatorlar qoralamaga yoziladi. Ombor qoldig'i faqat hujjat tasdiqlangandan keyin o'zgaradi.",
+    "close": "Yopish",
+    "done": "Tayyor",
+    "step1": "1. Shablonni yuklab oling",
+    "step2": "2. Sozlama",
+    "columnsHint": "Ustunlar: Tizim ID, Shtrix-kod, Artikul, Nomi, Haqiqiy qoldiq*, Birlik. Mahsulot shu tartibda qidiriladi; birinchi to'ldirilgan identifikator hal qiladi. Birlik bo'sh bo'lsa — asosiy birlik.",
+    "template": {
+      "button": "Shablon",
+      "empty": "Bo'sh shablon",
+      "emptyHint": "Faqat sarlavhalar — mahsulotlarni o'zingiz yozasiz.",
+      "withStock": "Joriy qoldiq bilan",
+      "withStockHint": "Omborda qoldig'i bor barcha mahsulotlar; faqat «Haqiqiy qoldiq*» ni to'ldirasiz."
+    },
+    "zeroMissing": "Faylda yo'q mahsulotlarni 0 ga tushirish (to'liq inventarizatsiya)",
+    "zeroMissingHint": "Omborda qoldig'i bor, lekin faylda yo'q har bir mahsulotga haqiqiy qoldiq 0 yoziladi. Seriya (rulon) bo'yicha yuritiladiganlar 0 ga tushmaydi.",
+    "chooseFile": "Excel faylni tanlang (.xlsx)",
+    "checking": "Fayl tekshirilmoqda…",
+    "limits": "Faqat .xlsx · 8 MB gacha · {{rows}} qatorgacha",
+    "dryRunDone": "Tekshiruv natijasi — hujjatga hali hech narsa yozilmadi",
+    "dryRunHint": "Topilgan qatorlar yoziladi. Topilmagan, noaniq va xatoli qatorlar yuklashni to'smaydi — ularni Excel'da tuzatib, faylni qayta yuklashingiz mumkin (qatorlar ikki baravar bo'lmaydi).",
+    "importDone": "{{count}} ta qator hujjatga yozildi",
+    "importDoneHint": "Hujjat hali qoralama. Ombor qoldig'i inventarizatsiya «Tasdiqlash» bosilgandan keyin o'zgaradi.",
+    "confirm": "Importni tasdiqlash ({{count}})",
+    "anotherFile": "Boshqa fayl",
+    "zeroBlocked": "«0 ga tushirish» yoqilgan, lekin {{count}} ta qatorning mahsuloti aniqlanmadi — qatorlarni tuzating yoki belgini o'chiring.",
+    "downloadProblems": "Muammoli qatorlarni Excel'da yuklab olish",
+    "filterAria": "Qatorlar filtri",
+    "filters": {
+      "muammoli": "Muammoli",
+      "matched": "Topildi",
+      "hammasi": "Hammasi"
+    },
+    "emptyFilter": "Bu bo'limda qator yo'q.",
+    "moreRows": "Jadvalda birinchi {{shown}} ta qator ko'rsatildi (jami {{total}}). To'liq ro'yxat — «Muammoli qatorlarni Excel'da yuklab olish».",
+    "entered": "{{quantity}} {{unit}}",
+    "stats": {
+      "total": "Jami",
+      "matched": "Topildi",
+      "notFound": "Topilmadi",
+      "ambiguous": "Noaniq",
+      "errors": "Xatolar",
+      "surplus": "Ortiqcha",
+      "shortage": "Kamomad",
+      "unchanged": "O'zgarmagan",
+      "zeroed": "0 ga tushadi"
+    },
+    "status": {
+      "matched": "Topildi",
+      "notFound": "Topilmadi",
+      "ambiguous": "Noaniq",
+      "error": "Xato"
+    },
+    "table": {
+      "row": "Qator",
+      "status": "Holat",
+      "product": "Mahsulot",
+      "system": "Tizim",
+      "actual": "Haqiqiy",
+      "diff": "Farq",
+      "message": "Izoh",
+      "code": "Kod"
+    },
+    "warnings": {
+      "zeroMissing": "{{count}} ta mahsulot qoldig'i 0 ga tushiriladi",
+      "zeroUnresolved": "{{count}} ta qatorning mahsuloti aniqlanmadi",
+      "zeroUnresolvedHint": "Bunday qatorning mahsuloti faylda bo'lsa ham 0 ga tushishi mumkin. Avval qatorlarni tuzatib yuklang."
+    },
+    "errors": {
+      "onlyXlsx": "Faqat .xlsx formatidagi Excel faylni tanlang.",
+      "tooLarge": "Fayl 8 MB dan katta.",
+      "badResponse": "Server hisobotini o'qib bo'lmadi. Qayta urinib ko'ring."
+    },
+    "createHint": "Mahsulotlar ko'p bo'lsa — Excel'dan yuklang: qatorsiz qoralama yaratiladi va fayl yuklash oynasi ochiladi.",
+    "createHintWithRows": "Excel'dan yuklash uchun avval qoralamani saqlang, so'ng hujjat oynasida «Excel'dan yuklash» ni bosing.",
+    "moreRowsPlain": "Jadvalda birinchi {{shown}} ta qator ko'rsatildi (jami {{total}})."
+  },
+  "opening": {
+    "badge": "Boshlang'ich qoldiq",
+    "checkbox": "Boshlang'ich qoldiq",
+    "checkboxHint": "Yangi mijozning qoldig'ini kiritish uchun (odatda Excel'dan yuklash bilan). Tasdiqlanganda ortiqchalar kirim bo'lib «boshlang'ich qoldiq» turida yoziladi; kamomadli qator bo'lmasligi kerak. Hujjat bir marta tasdiqlangach belgini o'zgartirib bo'lmaydi.",
+    "lockedHint": "Boshlang'ich qoldiq hujjati — tahrirda belgi o'zgarmaydi.",
+    "viewHint": "Bu hujjat boshlang'ich qoldiqni kiritadi: tasdiqlanganda ortiqchalar ombor kirimi sifatida «boshlang'ich qoldiq» turida yoziladi (foyda ham, zarar ham emas). Kamomadli qator bo'lsa tasdiqlanmaydi.",
+    "shortageWarning": "{{count}} ta qatorda sanalgan miqdor tizim qoldig'idan kam — boshlang'ich qoldiq hujjati bunday holatda tasdiqlanmaydi. Qatorlarni tuzating yoki «Tahrirlash» da belgini olib tashlang."
   }
 }

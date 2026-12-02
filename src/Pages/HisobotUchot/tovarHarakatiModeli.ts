@@ -14,6 +14,8 @@ export const HARAKAT_TURLARI: Record<string, string> = {
   PRODUCTION_IN: "Ishlab chiqarish: kirim", PRODUCTION_OUT: "Ishlab chiqarish: chiqim",
   PRODUCTION_OUTPUT: "Ishlab chiqarish: tayyor mahsulot", PRODUCTION_CONSUMPTION: "Ishlab chiqarish: xomashyo",
   OPENING_BALANCE: "Boshlang'ich qoldiq",
+  // "Boshlang'ich qoldiq" belgili inventarizatsiya (isOpening): kirim (quantity > 0), STOCK_TAKE emas; refId — inventarizatsiya id.
+  OPENING: "Boshlang'ich qoldiq",
 };
 
 export function harakatTuriNomi(row: TovarHarakati) {
@@ -160,6 +162,6 @@ export function harakatHavolasi(row: TovarHarakati) {
   if (!row.refId) return null;
   const id = encodeURIComponent(row.refId);
   if (row.type === "SALE") return { href: `/savdo?tab=tarix&sotuv=${id}`, nom: "Savdo tarixida ochish" };
-  const paths: Record<string, string> = { STOCK_TAKE: "inventarizatsiya", WRITE_OFF: "chiqimlar", PURCHASE: "kirimlar", TRANSFER_IN: "kochirishlar", TRANSFER_OUT: "kochirishlar", TRANSFER: "kochirishlar", SUPPLIER_RETURN: "yetkazib-beruvchiga-qaytarish" };
-  return paths[row.type ?? ""] ? { href: `/ombor/${paths[row.type!]}?hujjat=${id}`, nom: row.type === "STOCK_TAKE" ? "Inventarizatsiyada ochish" : "Hujjat bo'limida ochish" } : null;
+  const paths: Record<string, string> = { STOCK_TAKE: "inventarizatsiya", OPENING: "inventarizatsiya", WRITE_OFF: "chiqimlar", PURCHASE: "kirimlar", TRANSFER_IN: "kochirishlar", TRANSFER_OUT: "kochirishlar", TRANSFER: "kochirishlar", SUPPLIER_RETURN: "yetkazib-beruvchiga-qaytarish" };
+  return paths[row.type ?? ""] ? { href: `/ombor/${paths[row.type!]}?hujjat=${id}`, nom: row.type === "STOCK_TAKE" || row.type === "OPENING" ? "Inventarizatsiyada ochish" : "Hujjat bo'limida ochish" } : null;
 }

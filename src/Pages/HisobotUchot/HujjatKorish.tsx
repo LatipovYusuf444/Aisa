@@ -18,7 +18,8 @@ export default function HujjatKorish({ harakat, onYopish }: { harakat: TovarHara
   if (harakat.refId) {
     switch (harakat.type) {
       case "SALE": return <HisobotSotuvKorish harakat={harakat} onYopish={onYopish} />;
-      case "STOCK_TAKE": return <InventoryHujjatModal {...props} tur="inventarizatsiya" />;
+      // OPENING — "Boshlang'ich qoldiq" belgili inventarizatsiya: refId inventarizatsiya id.
+      case "STOCK_TAKE": case "OPENING": return <InventoryHujjatModal {...props} tur="inventarizatsiya" />;
       case "WRITE_OFF": return <ChiqimTafsilotModal {...props} />;
       case "PURCHASE": return <KirimTafsilotModal {...props} />;
       case "SUPPLIER_RETURN": return <QaytarishTafsilot {...props} />;

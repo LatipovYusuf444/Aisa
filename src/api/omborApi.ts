@@ -407,6 +407,35 @@ export const inventarizatsiyaApi = {
   // Bekor qilingan (CANCELLED) hujjatni qoralamaga (DRAFT) qaytaradi; qoldiq, kassa va qarz o'zgarmaydi.
   tiklash: async (id: string) =>
     apiData((await apiClient.post<InventarizatsiyaHujjati | ApiEnvelope<InventarizatsiyaHujjati>>(`/inventory/stock-takes/${id}/restore`)).data),
+  // Excel shablon (.xlsx): withStock=true — omborda qoldig'i bor mahsulotlar to'ldirilgan, aks holda faqat sarlavha.
+  // Xato oynaning o'zida ko'rsatiladi (toast emas): 404 warehouse_not_found, 400 stock_take_import_template_too_large.
+  importShabloni: async (warehouseId: string, withStock: boolean) => {
+    const response = await apiClient.get<Blob>("/inventory/stock-takes/import/template", {
+      params: { warehouseId, withStock },
+      responseType: "blob",
+      xatoniYashirish: true,
+      // 20 000 tagacha mahsulotli shablon — umumiy 30 s yetmasligi mumkin.
+      timeout: 120_000,
+    });
+    return { blob: response.data, contentDisposition: String(response.headers["content-disposition"] ?? "") };
+  },
+  // Qoldiqni Excel'dan yuklash (faqat qoralama): dryRun=true — hech narsa yozilmaydi, hisobot qaytadi; javob har doim 200
+  // (qator xatolari hisobot ichida). Butun so'rov xatolari (fayl, draft_only, zero_refused) oynada ko'rsatiladi.
+  importQilish: async (id: string, file: File, sozlama: { dryRun: boolean; zeroMissing: boolean }) => {
+    const form = new FormData();
+    form.append("file", file);
+    const response = await apiClient.post<unknown>(`/inventory/stock-takes/${id}/import`, form, {
+      params: { dryRun: sozlama.dryRun, zeroMissing: sozlama.zeroMissing },
+      // apiClient bazaviy "Content-Type: application/json" ni saqlaydi — bekor qilinmasa FormData JSON bo'lib ketadi.
+      headers: { "Content-Type": null },
+      xatoniYashirish: true,
+      // Tekshiruv (dryRun) hech narsa yozmaydi — umumiy "Saqlandi" toasti chiqmasin; natija oynaning o'zida.
+      muvaffaqiyatniYashirish: sozlama.dryRun,
+      // 20 000 qator / 8 MB fayl: 30 s da uzilsa server baribir yozib qo'yishi, foydalanuvchi esa "aloqa yo'q" ko'rishi mumkin edi.
+      timeout: 120_000,
+    });
+    return response.data;
+  },
 };
 
 // Ombor/OmborQoldigi.tsx va Mahsulotlar.tsx: real ombor qoldiqlari.
