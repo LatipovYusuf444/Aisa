@@ -69,3 +69,9 @@ test('tarjimalar: opening kalitlari uz va ru da', () => {
   assert.deepEqual(Object.keys(uz).sort(), Object.keys(ru).sort());
   assert.ok(uz.shortageWarning.includes('{{count}}') && ru.shortageWarning.includes('{{count}}'));
 });
+
+test('inventarizatsiya oynasi: Kommentariya / Tarix / Fayllar bir marta (InventarizatsiyaKorinish ichida)', () => {
+  const modal = manba('src/Pages/Ombor/InventoryHujjatModal.tsx');
+  assert.equal((modal.match(/<InventoryDocumentActivity documentType="STOCK_TAKE"/g) ?? []).length, 0);
+  assert.equal((manba('src/Pages/Ombor/InventarizatsiyaKorinish.tsx').match(/<InventoryDocumentActivity /g) ?? []).length, 1);
+});

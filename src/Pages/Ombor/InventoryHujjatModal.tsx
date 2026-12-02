@@ -521,7 +521,7 @@ export default function InventoryHujjatModal({ tur, id, onClose, onTasdiqlanganT
     modifikatsiyalar={store.modifikatsiyalar}
     omborNomi={(hujjat as InventarizatsiyaHujjati).warehouse?.name ?? store.omborlar.find(item => item.id === (hujjat as InventarizatsiyaHujjati).warehouseId)?.name ?? t("view.unknownWarehouse")}
     masulNomi={hujjat.responsible?.fullName ?? hujjat.responsible?.username ?? store.xodimlar.find(item => item.id === hujjat.responsibleId)?.fullName ?? t("view.unassigned")}
-  /><InventoryDocumentActivity documentType="STOCK_TAKE" documentId={hujjat.id} /></div> : null;
+  />{/* Kommentariya, Tarix va Biriktirilgan fayllar InventarizatsiyaKorinish ichida bir marta chiziladi (data-stock-take-activity). */}</div> : null;
 
   return (
     <AppModal onClose={onClose} className={tur === "inventarizatsiya" ? "bg-slate-950/75 backdrop-blur-[5px]" : ""}>
