@@ -409,8 +409,16 @@ function yilKunlari(year = new Date().getFullYear()) {
   return kunlar;
 }
 
+// Backend (02.12) har bir qatorda modification { id, name, barcode, article, product { id, name } } qaytaradi — joriy nom, o'chirilgan
+// mahsulotda ham; product.name doim bor, modification.name va article bo'sh ("") bo'lishi mumkin.
 function mahsulotNomi(item: SotuvItem, t: TFunction) {
-  return item.modification?.product?.name ?? item.modification?.name ?? t("common.mahsulotNomiTopilmadi");
+  return item.modification?.product?.name || item.modification?.name || t("common.mahsulotNomiTopilmadi");
+}
+
+// Variant nomi mahsulot nomi ostida: faqat bo'sh bo'lmasa va mahsulot nomidan farq qilsa.
+function variantNomi(item: SotuvItem) {
+  const variant = item.modification?.name?.trim();
+  return variant && item.modification?.product?.name && variant !== item.modification.product.name.trim() ? variant : "";
 }
 
 function son(value: unknown) {
@@ -3452,10 +3460,11 @@ function TovarlarTab({
                             type="button"
                             onClick={() => setMahsulotKartasi({ modificationId: item.modificationId, productId })}
                             className="max-w-full truncate text-left font-semibold text-slate-800 hover:text-[#2563EB] hover:underline"
-                            title={mahsulotNomi(item, t)}
+                            title={[mahsulotNomi(item, t), variantNomi(item)].filter(Boolean).join(" · ")}
                           >
                             {mahsulotNomi(item, t)}
                           </button>
+                          {variantNomi(item) && <span data-variant-nomi className="block truncate text-xs text-slate-500">{variantNomi(item)}</span>}
                           <NegativeStockBadge wentNegative={item.wentNegative} costEstimated={item.costEstimated} />
                         </td>
                         <td className="px-3 py-2 text-slate-500 tabular-nums">{shtrix || "—"}</td>
@@ -4707,7 +4716,10 @@ function OmbordanChiqarishHujjatMazmuni({
                                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-orange-200 bg-orange-50 text-[#2563EB]">
                                     <Package size={17} />
                                   </span>
-                                  <span className="min-w-0 break-words font-bold text-slate-900">{mahsulotNomi(item, t)}<NegativeStockBadge wentNegative={item.wentNegative} costEstimated={item.costEstimated} /></span>
+                                  <span className="min-w-0 break-words font-bold text-slate-900">
+                                    {mahsulotNomi(item, t)}<NegativeStockBadge wentNegative={item.wentNegative} costEstimated={item.costEstimated} />
+                                    {variantNomi(item) && <span data-variant-nomi className="block text-xs font-medium text-slate-500">{variantNomi(item)}</span>}
+                                  </span>
                                 </div>
                               </td>
                               <td className="whitespace-nowrap px-3 py-4 tabular-nums">{pulniFormatlash(item.price, qatorValyutasi(item, sotuv))}</td>
