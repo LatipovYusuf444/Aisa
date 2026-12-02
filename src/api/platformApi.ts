@@ -9,6 +9,8 @@ import type {
   PlatformKompaniya,
   PlatformKompaniyaYangilash,
   PlatformKompaniyaYaratish,
+  PlatformModul,
+  PlatformModulSaqlash,
   PlatformObuna,
   PlatformObunaYangilash,
   PlatformObunaYaratish,
@@ -27,6 +29,25 @@ function obyektmi(value: unknown): value is Obyekt {
 function son(value: unknown) {
   const raqam = Number(value);
   return Number.isFinite(raqam) ? raqam : 0;
+}
+
+const MODUL_TARTIBI = ["POS", "WMS", "ERP", "CRM"] as const;
+
+// Javob massiv yoki { data: [...] } / { modules: [...] } bo'lishi mumkin; har doim POS, WMS, ERP, CRM tartibida 4 ta qator qaytadi
+// (qatori yo'q modul — backend qoidasi bo'yicha yoqiq).
+function modullarJavobi(javob: unknown): PlatformModul[] {
+  const ichki = obyektmi(javob) && "data" in javob ? javob.data : javob;
+  const royxat = Array.isArray(ichki) ? ichki : obyektmi(ichki) && Array.isArray(ichki.modules) ? ichki.modules : [];
+  return MODUL_TARTIBI.map((kod) => {
+    const qator = royxat.find((item): item is Obyekt => obyektmi(item) && String(item.module).toUpperCase() === kod);
+    const enabled = qator ? qator.enabled !== false : true;
+    return {
+      module: kod,
+      enabled,
+      validUntil: typeof qator?.validUntil === "string" && qator.validUntil ? qator.validUntil.slice(0, 10) : null,
+      active: qator && typeof qator.active === "boolean" ? qator.active : enabled,
+    };
+  });
 }
 
 // Birinchi sahifani oladi; backend ro'yxatni sahifalab qaytarsa, qolgan sahifalarni ham yuklaydi.
@@ -72,6 +93,11 @@ export const platformApi = {
     ochirish: async (id: string) => {
       await apiClient.delete(`/platform/workspaces/${id}`);
     },
+    // Tarif modullari (Kassa, Ombor, ERP, CRM): yoqish/o'chirish va amal qilish muddati. Noma'lum do'kon — 404 errors.tenant.workspace_not_found.
+    modullar: async (id: string) =>
+      modullarJavobi((await apiClient.get<unknown>(`/platform/workspaces/${id}/modules`)).data),
+    modullarniSaqlash: async (id: string, modules: PlatformModulSaqlash[]) =>
+      modullarJavobi((await apiClient.put<unknown>(`/platform/workspaces/${id}/modules`, { modules })).data),
   },
 
   tariflar: {

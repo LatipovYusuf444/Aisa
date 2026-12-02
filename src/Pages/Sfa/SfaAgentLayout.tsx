@@ -4,13 +4,23 @@ import { sfaApi, sfaOchirilganmi } from "@/api/sfaApi";
 import { useAuthStore } from "@/store/authStore";
 import { useAuthProfileStore } from "@/store/authProfileStore";
 import { SfaError, SfaField, sfaButton, sfaInput, sfaPrimary } from "./SfaUi";
+import { ModulYoqilmagan } from "@/Components/common/ModulDarvozasi";
+import { modulYoqilganmi, yolModuli } from "@/lib/modullar";
 
 export default function SfaAgentLayout() {
   const logout = useAuthStore((state) => state.logout);
   const [disabled, setDisabled] = useState<boolean | null>(null);
-  const accountPage = useLocation().pathname.replace(/\/+$/, "") === "/sfa/hisob";
+  const pathname = useLocation().pathname;
+  const accountPage = pathname.replace(/\/+$/, "") === "/sfa/hisob";
+  // CRM moduli tarifga kirmasa (SFA shu modulda) agent sahifalari o'rniga "Tarifingizga kirmaydi"; Hisob sahifasi ochiq qoladi.
+  const crmYoqilgan = useAuthProfileStore((state) => modulYoqilganmi(state.profil, "CRM"));
+  const sahifaYopiq = !crmYoqilgan && yolModuli(pathname) === "CRM";
   useEffect(() => {
     if (!accountPage || disabled !== null) return;
+    if (!crmYoqilgan) {
+      setDisabled(true);
+      return;
+    }
     const controller = new AbortController();
     void sfaApi.today(undefined, controller.signal).then(() => {
       if (!controller.signal.aborted) setDisabled(false);
@@ -18,20 +28,20 @@ export default function SfaAgentLayout() {
       if (!controller.signal.aborted && sfaOchirilganmi(error)) setDisabled(true);
     });
     return () => controller.abort();
-  }, [accountPage, disabled]);
+  }, [accountPage, disabled, crmYoqilgan]);
   return <div className="min-h-dvh bg-slate-50">
     <header className="border-b border-slate-200 bg-white">
       <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
         <span className="font-black text-slate-900">Savdo agenti</span>
         <nav aria-label="Agent menyusi" className="flex flex-wrap gap-2">
-          {disabled === false && <Link to="/sfa/nuqtalar" className={sfaButton}>Savdo nuqtalari</Link>}
-          {disabled === false && <Link to="/sfa/bugun" className={sfaButton}>Bugungi marshrut</Link>}
+          {disabled === false && crmYoqilgan && <Link to="/sfa/nuqtalar" className={sfaButton}>Savdo nuqtalari</Link>}
+          {disabled === false && crmYoqilgan && <Link to="/sfa/bugun" className={sfaButton}>Bugungi marshrut</Link>}
           <Link to="/sfa/hisob" className={sfaButton}>Hisob</Link>
           <button type="button" className={sfaButton} onClick={() => void logout()}>Chiqish</button>
         </nav>
       </div>
     </header>
-    <main className="mx-auto max-w-5xl px-4 py-5"><Outlet context={setDisabled} /></main>
+    <main className="mx-auto max-w-5xl px-4 py-5">{sahifaYopiq ? <ModulYoqilmagan modul="CRM" qaytishYoli="/sfa/hisob" /> : <Outlet context={setDisabled} />}</main>
   </div>;
 }
 

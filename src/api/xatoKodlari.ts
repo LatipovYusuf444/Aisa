@@ -8,6 +8,8 @@ type Til = "uz" | "ru";
 type KodMatni = { uz: string; ru: string };
 
 const MATNLAR: Record<string, KodMatni> = {
+  // Tarif modullari (lib/modullar): modul o'chiq yoki muddati o'tgan.
+  "errors.tenant.module_disabled": { uz: "Bu modul tarifingizga kirmaydi.", ru: "Этот модуль не входит в ваш тариф." },
   "errors.sfa.disabled": { uz: "Savdo agentlari moduli o‘chiq.", ru: "Модуль торговых представителей выключен." },
   "errors.sfa.outlet_not_found": { uz: "Savdo nuqtasi topilmadi.", ru: "Торговая точка не найдена." },
   "errors.sfa.photo_not_found": { uz: "Savdo nuqtasi rasmi topilmadi.", ru: "Фото торговой точки не найдено." },

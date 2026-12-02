@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { sfaApi } from "@/api/sfaApi";
 import { getApiErrorMessage } from "@/api/sozlamalarApi";
 import { foydalanuvchiAdminmi } from "@/lib/roles";
+import { modulYoqilganmi } from "@/lib/modullar";
 import { useAuthProfileStore } from "@/store/authProfileStore";
 import type { SfaSettings } from "@/types/sfa";
 
@@ -15,7 +16,9 @@ const Context = createContext<{
 
 export function SfaSettingsProvider({ children }: { children: ReactNode }) {
   const profile = useAuthProfileStore((state) => state.profil);
-  const owner = foydalanuvchiAdminmi(profile) ? JSON.stringify([profile?.workspaceId, profile?.id]) : "";
+  // CRM moduli tarifga kirmasa SFA sozlamalari yo'li ham yopiq (403 module_disabled) — so'ralmaydi, SFA o'chiq hisoblanadi.
+  const crm = modulYoqilganmi(profile, "CRM");
+  const owner = foydalanuvchiAdminmi(profile) && crm ? JSON.stringify([profile?.workspaceId, profile?.id]) : "";
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{ owner: string; settings: SfaSettings | null; error: string }>();
 

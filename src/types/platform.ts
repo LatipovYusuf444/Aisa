@@ -14,6 +14,24 @@ export type PlatformKompaniya = {
   _count?: { users?: number };
 };
 
+// Kompaniya tarif modullari: GET/PUT /platform/workspaces/:id/modules. GET doim 4 ta element (POS, WMS, ERP, CRM tartibida).
+// validUntil — modul yoqiq bo'lgan oxirgi kun (YYYY-MM-DD, do'kon vaqt zonasida) yoki null; active — bugun haqiqatan yoqiqmi.
+export type PlatformModulKodi = "POS" | "WMS" | "ERP" | "CRM";
+
+export type PlatformModul = {
+  module: PlatformModulKodi;
+  enabled: boolean;
+  validUntil: string | null;
+  active: boolean;
+};
+
+// PUT: 1–4 element; validUntil yuborilmasa avvalgi sana qoladi, null — sana o'chiriladi; ro'yxatda yo'q modullarga tegilmaydi.
+export type PlatformModulSaqlash = {
+  module: PlatformModulKodi;
+  enabled: boolean;
+  validUntil?: string | null;
+};
+
 export type PlatformKompaniyaDirektori = {
   username: string;
   password: string;

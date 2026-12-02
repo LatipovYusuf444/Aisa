@@ -73,6 +73,7 @@ import { useSupportStore } from "@/store/supportStore";
 import { useJonliYangilash } from "@/hooks/useJonliYangilash";
 import { useIshlabChiqarishStore } from "@/store/ishlabChiqarishStore";
 import { sahifagaRuxsatBormi } from "@/lib/roles";
+import { modulYoqilganmi, yolModuli } from "@/lib/modullar";
 import { useSfaSettings } from "@/Pages/Sfa/SfaSettingsContext";
 import MobilNavigatsiya from "./MobilNavigatsiya";
 import MenyuTahriri, { ASOSIY_KONTEYNER, type BoshlangichSudrash } from "./MenyuTahriri";
@@ -353,7 +354,10 @@ export default function YonPanel({
   const logout = useAuthStore((state) => state.logout);
   const username = useAuthStore((state) => state.username);
   const profil = useAuthProfileStore((state) => state.profil);
-  const sfaEnabled = useSfaSettings().settings?.enabled === true;
+  // SFA belgisi: direktor sozlamasi (yuklangan bo'lsa — saqlanganda darrov yangilanadi), aks holda /auth/me → workspace.sfaEnabled.
+  // CRM moduli o'chiq bo'lsa SFA bo'limi modul filtri orqali baribir yashiriladi.
+  const sfaSozlamasi = useSfaSettings().settings?.enabled;
+  const sfaEnabled = sfaSozlamasi ?? profil?.workspace?.sfaEnabled === true;
   const oqilmaganXabarSoni = useSupportStore((state) => state.oqilmaganSoni);
   const oqilmaganSoniniYangilash = useSupportStore((state) => state.oqilmaganSoniniYangilash);
   const ishlabChiqarishYoqilgan = useIshlabChiqarishStore((state) => state.enabled);
@@ -411,8 +415,16 @@ export default function YonPanel({
   // menyudan yashiriladi.
   const korinadiganMenyular = useMemo(() => {
     // Ishlab chiqarish moduli yoqilmaguncha server hamma yo'lda 403 qaytaradi: menyuda ko'rsatilmaydi.
-    const yoqilganlar = tartiblanganMenyular.filter((menu) =>
-      (menu.key !== "ishlabChiqarish" || ishlabChiqarishYoqilgan) && (menu.key !== "sfa" || sfaEnabled));
+    // Tarif modullari (GET /auth/me → workspace.modules): yoqilmagan modul bandlari ko'rinmaydi; bo'limning hamma bandi shu modulda
+    // bo'lsa (masalan, Savdo — Kassa) bo'lim ham yashiriladi. Platforma xodimi va eski javobda cheklov yo'q (lib/modullar).
+    const yoqilganlar = tartiblanganMenyular
+      .filter((menu) =>
+        (menu.key !== "ishlabChiqarish" || ishlabChiqarishYoqilgan) && (menu.key !== "sfa" || sfaEnabled) && modulYoqilganmi(profil, yolModuli(menu.path)))
+      .flatMap((menu) => {
+        if (!menu.bolalar) return [menu];
+        const bolalar = menu.bolalar.filter((bola) => modulYoqilganmi(profil, yolModuli(bola.path)));
+        return bolalar.length ? [bolalar.length === menu.bolalar.length ? menu : { ...menu, bolalar }] : [];
+      });
     if (!profil) return yoqilganlar;
     return yoqilganlar
       .filter((menu) => sahifagaRuxsatBormi(profil, menu.path))

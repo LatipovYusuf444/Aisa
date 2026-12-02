@@ -75,6 +75,31 @@
       "slugNotogri": "Slug faqat kichik lotin harf, raqam va chiziqchadan iborat bo'lishi kerak.",
       "loginKerak": "Direktor logini kamida 3 ta belgidan iborat bo'lsin.",
       "parolQisqa": "Parol kamida 6 ta belgidan iborat bo'lsin."
+    },
+    "modullar": {
+      "tugma": "Modullar (tarif)",
+      "sarlavha": "Kompaniya modullari",
+      "izoh": "Yoqilmagan yoki muddati tugagan modul kompaniya menyusida ko‘rinmaydi, uning so‘rovlari esa «Tarifingizga kirmaydi» bilan to‘xtatiladi. O‘zgarish xodimlarda keyingi kirishda yoki shu modul so‘rovida qo‘llanadi.",
+      "nomlar": {
+        "POS": "Kassa (POS)",
+        "WMS": "Ombor (WMS)",
+        "ERP": "ERP",
+        "CRM": "CRM"
+      },
+      "tavsif": {
+        "POS": "Sotuv, buyurtmalar, yetkazib berish, qaytarishlar.",
+        "WMS": "Kirim, ko‘chirish, hisobdan chiqarish, inventarizatsiya, yetkazib beruvchiga qaytarish, kiruvchi nakladnoylar.",
+        "ERP": "Ishlab chiqarish, xarajatlar, kreditlar.",
+        "CRM": "Lidlar, CRM chat, savdo agenti, Instagram, savdo agentlari (SFA)."
+      },
+      "holat": {
+        "faol": "Yoqiq",
+        "muddatiOtgan": "Muddati tugagan",
+        "ochiq": "O‘chiq"
+      },
+      "muddat": "Amal qilish muddati (oxirgi kun):",
+      "muddatsiz": "Muddatsiz qilish",
+      "muddatsizIzoh": "Muddatsiz"
     }
   },
   "tariflar": {

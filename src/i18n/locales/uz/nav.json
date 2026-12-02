@@ -96,5 +96,19 @@
       "moved": "{{name}}: {{pos}}-o'rin"
     }
   },
-  "logout": "Tizimdan chiqish"
+  "logout": "Tizimdan chiqish",
+  "modules": {
+    "POS": "Kassa",
+    "WMS": "Ombor",
+    "ERP": "ERP",
+    "CRM": "CRM"
+  },
+  "moduleDisabled": {
+    "eyebrow": "Tarif",
+    "title": "Tarifingizga kirmaydi",
+    "text": "«{{module}}» moduli do‘koningiz tarifiga kirmaydi yoki uning muddati tugagan. Ulash uchun Aisa sotuv bo‘limiga murojaat qiling.",
+    "textUnknown": "Bu modul do‘koningiz tarifiga kirmaydi yoki uning muddati tugagan. Ulash uchun Aisa sotuv bo‘limiga murojaat qiling.",
+    "connect": "Ulash uchun murojaat",
+    "home": "Mavjud bo‘limga o‘tish"
+  }
 }

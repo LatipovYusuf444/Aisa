@@ -17,6 +17,7 @@ import { negativeStockMessages } from "@/lib/negativeStock";
 import { blobXatosiniOqish } from "@/lib/blobXatosi";
 import { muvaffaqiyatKaliti } from "@/lib/muvaffaqiyatToasti";
 import { tokenSavdoVakiliniki } from "@/lib/sessiyaIzolyatsiyasi";
+import { MODUL_OCHIQ_HODISASI, modulOchiqXatosi } from "@/lib/modullar";
 import i18n from "i18next";
 
 // Toast ko'rsatilmaydigan yo'llar: auth oqimi (o'zi navigatsiya qiladi),
@@ -140,11 +141,15 @@ apiClient.interceptors.response.use(
     if (axios.isAxiosError(error) && error.response) error.response.data = await blobXatosiniOqish(error.response.data);
     // Forma maydon xatolari uchun: store xatoni matnga aylantirsa ham javob tanasi saqlanadi (lib/maydonXatolari).
     if (axios.isAxiosError(error) && error.response) apiXatosiniYozish(error.response.data, error.config?.url, error.config?.method);
+    // 403 errors.tenant.module_disabled — modul tarifga kirmaydi: toast o'rniga modul menyudan yashiriladi, /auth/me qayta o'qiladi va
+    // shu modul sahifasida "Tarifingizga kirmaydi" ko'rinadi (store/authProfileStore, Components/common/ModulDarvozasi).
+    const ochiqModul = axios.isAxiosError(error) ? modulOchiqXatosi(error.response?.status, error.response?.data) : null;
+    if (ochiqModul && typeof window !== "undefined") window.dispatchEvent(new CustomEvent(MODUL_OCHIQ_HODISASI, { detail: ochiqModul.modul }));
     if (!axios.isAxiosError(error) || error.response?.status !== 401 || !error.config) {
       // 409 before_stock_take va 400 suspicious_currency — xato emas, "Davom etasizmi?" / "Valyuta to'g'rimi?" so'rovi:
       // toast o'rniga tasdiqlash oynasi chiqadi (api/hujjatOgohlantirishi, api/valyutaShubhasi).
       // Bekor qilingan so'rov (AbortController) xato emas — toast chiqmaydi.
-      if (axios.isAxiosError(error) && !axios.isCancel(error) && toastKerakmi(error.config?.url) && !rolCheklanganRoyxat403Mi(error) && !fonSozlamaXatosiMi(error) && !ogohlantirishXatosimi(error) && !shubhaliValyutaXatosimi(error) && !error.config?.xatoniYashirish) {
+      if (axios.isAxiosError(error) && !axios.isCancel(error) && toastKerakmi(error.config?.url) && !ochiqModul && !rolCheklanganRoyxat403Mi(error) && !fonSozlamaXatosiMi(error) && !ogohlantirishXatosimi(error) && !shubhaliValyutaXatosimi(error) && !error.config?.xatoniYashirish) {
         xatolikXabari(getApiErrorMessage(error));
       }
       return Promise.reject(error);

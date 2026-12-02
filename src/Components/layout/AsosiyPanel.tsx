@@ -12,6 +12,8 @@ import { useShishaSahifa } from "@/hooks/useShishaSahifa";
 import { useAuthProfileStore } from "@/store/authProfileStore";
 import { savdoVakilimi } from "@/lib/roles";
 import SfaAgentLayout from "@/Pages/Sfa/SfaAgentLayout";
+import ModulDarvozasi from "@/Components/common/ModulDarvozasi";
+import { modulYoqilganmi } from "@/lib/modullar";
 import { SfaSettingsProvider } from "@/Pages/Sfa/SfaSettingsContext";
 
 // Faqat kirish animatsiyasi. Chiqish animatsiyasi (AnimatePresence) olib tashlangan: chiqayotgan blok ichidagi <Outlet /> darhol YANGI
@@ -35,8 +37,10 @@ function OfisLayout() {
   const loadInventorySettings = useInventorySettingsStore((state) => state.load);
   useEffect(() => { void loadInventorySettings(); }, [loadInventorySettings, location.pathname]);
   // Menyu modul holatiga bog'liq; 5 daqiqada bir yangilanadi, har sahifaga so'rov ketmaydi.
+  // ERP moduli tarifga kirmasa sozlama so'ralmaydi (har 5 daqiqada 403 olmasin) — menyu baribir modul bo'yicha yashiriladi.
   const loadIshlabChiqarish = useIshlabChiqarishStore((state) => state.load);
-  useEffect(() => { void loadIshlabChiqarish(); }, [loadIshlabChiqarish, location.pathname]);
+  const erpYoqilgan = useAuthProfileStore((state) => modulYoqilganmi(state.profil, "ERP"));
+  useEffect(() => { if (erpYoqilgan) void loadIshlabChiqarish(); }, [erpYoqilgan, loadIshlabChiqarish, location.pathname]);
   // Valyuta rejimi (ikki valyuta / faqat so'm / faqat dollar), hisobot valyutasi yoki kurs o'zgarganda sahifa qayta yig'iladi — barcha
   // narxlar va valyuta maydonlari yangi rejimda qayta hisoblanadi.
   useValyutaRejiminiKuzatish();
@@ -67,7 +71,9 @@ function OfisLayout() {
               transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
             >
               <Fragment key={valyutaKaliti}>
-                <Outlet />
+                <ModulDarvozasi>
+                  <Outlet />
+                </ModulDarvozasi>
               </Fragment>
             </motion.div>
           </div>

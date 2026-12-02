@@ -5,7 +5,8 @@ export type JoriyFoydalanuvchi = {
   // Super admin (isStaff: true) hech qanday kompaniyaga tegishli emas — workspaceId null.
   workspaceId: string | null;
   // /auth/me do'konni ham qaytaradi (platforma xodimi uchun null): `slug` — kirishda kiritiladigan "Do'kon kodi".
-  workspace?: { id: string; name: string; slug: string } | null;
+  // modules — yoqilgan mahsulot modullari (tarif), doim POS, WMS, ERP, CRM tartibida; muddati o'tgani ro'yxatga kirmaydi (lib/modullar).
+  workspace?: { id: string; name: string; slug: string; sfaEnabled?: boolean; modules?: Array<"POS" | "WMS" | "ERP" | "CRM" | string> } | null;
   branchId?: string | null;
   username: string;
   fullName?: string | null;

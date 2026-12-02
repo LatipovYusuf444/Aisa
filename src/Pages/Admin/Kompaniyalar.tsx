@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import axios from "axios";
-import { Building2, Clock, Pencil, Plus, Power, PowerOff, Trash2, Users } from "lucide-react";
+import { Building2, Clock, LayoutGrid, Pencil, Plus, Power, PowerOff, Trash2, Users } from "lucide-react";
 import LoadingState from "@/Components/common/LoadingState";
 import TasdiqlashOynasi from "@/Components/common/TasdiqlashOynasi";
 import { platformApi } from "@/api/platformApi";
@@ -11,6 +11,7 @@ import { getApiErrorMessage } from "@/api/sozlamalarApi";
 import { useMaydonXatolari } from "@/hooks/useMaydonXatolari";
 import type { XatoMaydonQoidasi } from "@/lib/maydonXatolari";
 import type { PlatformKompaniya, PlatformKompaniyaYaratish } from "@/types/platform";
+import KompaniyaModullari from "./KompaniyaModullari";
 import { AdminModal, AmalTugmasi, Avatar, BoshHolat, Belgi, Maydon, MiniKarta, QidiruvMaydoni, SahifaSarlavhasi, ShakldaTugmalar, XatoXabari, asosiyTugmaKlass, inputKlass, jadvalKlass, tbodyKlass, tdKlass, theadKlass, thKlass, trKlass } from "./AdminUI";
 
 const VAQT_ZONALARI = ["Asia/Tashkent", "Asia/Samarkand", "Asia/Almaty", "Asia/Bishkek", "Europe/Moscow", "UTC"];
@@ -237,6 +238,7 @@ export default function AdminKompaniyalar() {
   const [modal, setModal] = useState<{ tahrir: PlatformKompaniya | null } | null>(null);
   const [holatTasdiq, setHolatTasdiq] = useState<PlatformKompaniya | null>(null);
   const [ochirishTasdiq, setOchirishTasdiq] = useState<PlatformKompaniya | null>(null);
+  const [modullarOynasi, setModullarOynasi] = useState<PlatformKompaniya | null>(null);
 
   const yuklash = useCallback(async () => {
     setYuklanmoqda(true);
@@ -320,7 +322,7 @@ export default function AdminKompaniyalar() {
                   <th data-column-id="h2" className={thKlass}>{t("kompaniyalar.vaqtZonasi")}</th>
                   <th data-column-id="h3" className={thKlass}>{t("common.holati")}</th>
                   <th data-column-id="h4" className={thKlass}>{t("common.yaratilgan")}</th>
-                  <th data-column-id="h5" className="w-52 px-5 py-4" />
+                  <th data-column-id="h5" className="w-64 px-5 py-4" />
                 </tr>
               </thead>
               <tbody className={tbodyKlass}>
@@ -352,6 +354,7 @@ export default function AdminKompaniyalar() {
                         >
                           <Users size={16} />
                         </Link>
+                        <AmalTugmasi matn={t("kompaniyalar.modullar.tugma")} ikonka={<LayoutGrid size={16} />} onClick={() => setModullarOynasi(kompaniya)} />
                         <AmalTugmasi matn={t("common.tahrirlash")} ikonka={<Pencil size={16} />} onClick={() => setModal({ tahrir: kompaniya })} />
                         <AmalTugmasi
                           matn={t(kompaniya.isActive ? "kompaniyalar.ochirib" : "kompaniyalar.yoqish")}
@@ -370,6 +373,8 @@ export default function AdminKompaniyalar() {
           <div className="border-t border-slate-100 bg-slate-50/60 px-5 py-3 text-xs font-semibold text-slate-400">{t("common.natija", { count: korinadigan.length })}</div>
         </div>
       )}
+
+      {modullarOynasi && <KompaniyaModullari kompaniya={modullarOynasi} onYopish={() => setModullarOynasi(null)} />}
 
       {modal && <KompaniyaModali tahrir={modal.tahrir} onYopish={() => setModal(null)} onSaqlandi={() => void yuklash()} />}
 
