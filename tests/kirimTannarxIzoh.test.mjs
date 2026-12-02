@@ -14,13 +14,15 @@ const plain = (v) => JSON.parse(JSON.stringify(v));
 const noop = () => {};
 const nodes = (value) => (Array.isArray(value) ? value.flatMap(nodes) : !value || typeof value !== 'object' ? [] : [value, ...nodes(value.props?.children)]);
 
-test('tan narx: 3 xona saqlanadi ($0.115), ortig\'i yaxlitlanadi, o\'girishda ham 3 xona', () => {
-  assert.equal(TANNARX_KASRI, 3);
+test('tan narx: 4 xona saqlanadi ($0.115, $0.5625), ortig\'i yaxlitlanadi, o\'girishda ham 4 xona', () => {
+  assert.equal(TANNARX_KASRI, 4);
   assert.equal(kirimElementiniYigish({ modificationId: 'm', quantity: 500, price: '0.115', currency: 'USD' }, null, 'USD').price, 0.115);
-  assert.equal(kirimElementiniYigish({ modificationId: 'm', quantity: 1, price: '0.11549', currency: 'USD' }, null, 'USD').price, 0.115);
-  assert.equal(kirimElementiniYigish({ modificationId: 'm', quantity: 1, price: '1000', currency: 'UZS' }, 12000, 'USD').price, 0.083);
+  assert.equal(kirimElementiniYigish({ modificationId: 'm', quantity: 500, price: '0.5625', currency: 'USD' }, null, 'USD').price, 0.5625);
+  assert.equal(kirimElementiniYigish({ modificationId: 'm', quantity: 1, price: '2.375', currency: 'USD' }, null, 'USD').price, 2.375);
+  assert.equal(kirimElementiniYigish({ modificationId: 'm', quantity: 1, price: '0.11549', currency: 'USD' }, null, 'USD').price, 0.1155);
+  assert.equal(kirimElementiniYigish({ modificationId: 'm', quantity: 1, price: '1000', currency: 'UZS' }, 12000, 'USD').price, 0.0833);
   assert.equal(kirimElementiniYigish({ modificationId: 'm', quantity: 1, price: '', currency: 'USD', boshlangichTanNarx: 0.115 }, null, 'USD').price, 0.115);
-  assert.deepEqual(rejimNarxi(1000, 'UZS', 'USD', 12000, 3), { qiymat: 0.083, tekshirish: false });
+  assert.deepEqual(rejimNarxi(1000, 'UZS', 'USD', 12000, 4), { qiymat: 0.0833, tekshirish: false });
   assert.deepEqual(rejimNarxi(1000, 'UZS', 'USD', 12000), { qiymat: 0.08, tekshirish: false }, 'sotuv/ulgurji narxlar avvalgidek 2 xona');
 });
 
@@ -106,7 +108,7 @@ test('kirim oynasi: tan narx maydoni 3 xonali, $0.115 o\'zgarmay ketadi; izoh `n
   const topish = (shart) => nodes(oyna.render(props)).find(shart);
 
   const narx = () => topish((n) => n.props?.['data-kirim-narx'] !== undefined);
-  assert.equal(narx().props.kasr, 3, 'tan narx maydoni 3 xona');
+  assert.equal(narx().props.kasr, 4, 'tan narx maydoni 4 xona');
   narx().props.onChange('0.115');
   assert.equal(narx().props.value, 0.115);
   topish((n) => n.type === 'textarea').props.onChange({ target: { value: '2 korobka singan keldi' } });
@@ -187,11 +189,11 @@ test('kirim oynasi: so\'mdagi qoralamada "USD" tanlansa hujjat USD da saqlanadi,
   assert.deepEqual(tana.items.map((item) => item.price), [0.18, 0.18]);
 });
 
-test('Kirim hujjati oynasi: tan narx 3 xonali ko\'rinadi, izoh "Izoh" sifatida bot haqida yozuv bilan', () => {
+test('Kirim hujjati oynasi: tan narx 4 xonali ko\'rinadi, izoh "Izoh" sifatida bot haqida yozuv bilan', () => {
   const kod = readFileSync(new URL('../src/Pages/Ombor/KirimTafsilotModal.tsx', import.meta.url), 'utf8');
   assert.match(kod, /tannarxMatni\(tanNarx, tanValyutasi\)/);
   assert.match(kod, /const \{ nomi, izoh \} = kirimIzohiniAjratish\(hujjat\?\.note\);/);
   assert.match(kod, /kirimTafsilotModal\.noteBotHint/);
   const yordamchi = readFileSync(new URL('../src/Pages/Ombor/omborYordamchilari.ts', import.meta.url), 'utf8');
-  assert.match(yordamchi, /export function tannarxMatni[\s\S]*?maximumFractionDigits: 3/);
+  assert.match(yordamchi, /export function tannarxMatni[\s\S]*?maximumFractionDigits: 4/);
 });

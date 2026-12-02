@@ -61,6 +61,7 @@ import KategoriyaQoldigiModal from "./KategoriyaQoldigiModal";
 import { sotuvNarxiUstamadan, ustamaFoizi } from "./narxHisobi";
 import { narxQoralamaValyutalari, narxYigish, ozgarmaganBoshqaValyutaMaydonlar, ozgarmaganBoshqaValyutaNarx, rejimgaMosEmasNarx, ustamaHisoblashMumkin, yuboriladiganNarx } from "./narxValyutaYuklama";
 import { narxValyutalari } from "@/lib/narxValyutasi";
+import { TANNARX_KASRI } from "@/Pages/Ombor/kirimValyuta";
 import BirliklarModal from "./BirliklarModal";
 import BirlikQatorlariMaydoni from "./BirlikQatorlari";
 import { birlikQatorlariImzosi, birlikQatorlariniOlish, birlikRoyxatiniYigish, type BirlikQatori } from "./birlikQatorlariMantiq";
@@ -465,7 +466,7 @@ export default function Mahsulotlar() {
                       {store.modifikatsiyalar[item.id].length > 1 && <p className="mb-1 truncate text-xs font-bold text-gray-500">{modification.name || modification.barcode || t("card.defaultVariant")}</p>}
                       <div className="grid grid-cols-2 gap-2">
                         <div className="rounded-lg bg-orange-50 px-2 py-1.5"><p className="text-[10px] font-bold uppercase tracking-wide text-orange-600">{t("card.salePrice")}</p><p className="text-sm font-black text-orange-700">{modification.price?.retailPrice == null ? t("card.noPrice") : money(modification.price.retailPrice, narxValyutalari(modification.price).retail)}</p></div>
-                        <div className="rounded-lg bg-emerald-50 px-2 py-1.5"><p className="text-[10px] font-bold uppercase tracking-wide text-emerald-600">{t("card.costPrice")}</p><p className="text-sm font-black text-emerald-700">{modification.price?.costPrice == null ? t("card.noPrice") : money(modification.price.costPrice, narxValyutalari(modification.price).cost)}</p></div>
+                        <div className="rounded-lg bg-emerald-50 px-2 py-1.5"><p className="text-[10px] font-bold uppercase tracking-wide text-emerald-600">{t("card.costPrice")}</p><p className="text-sm font-black text-emerald-700">{modification.price?.costPrice == null ? t("card.noPrice") : tannarxPul(modification.price.costPrice, narxValyutalari(modification.price).cost)}</p></div>
                       </div>
                     </div>
                   ))}
@@ -538,7 +539,7 @@ export default function Mahsulotlar() {
                           <div className="flex flex-col gap-1.5">
                             {store.modifikatsiyalar[item.id] === undefined ? <NarxYuklanmoqda ohang="emerald"/> : (store.modifikatsiyalar[item.id] ?? []).length ? (store.modifikatsiyalar[item.id] ?? []).map((modification) => (
                               <span key={modification.id} className="inline-flex w-fit rounded-lg bg-emerald-50 px-2.5 py-1 font-black text-emerald-700">
-                                {modification.price?.costPrice == null ? t("card.noPrice") : money(modification.price.costPrice, narxValyutalari(modification.price).cost)}
+                                {modification.price?.costPrice == null ? t("card.noPrice") : tannarxPul(modification.price.costPrice, narxValyutalari(modification.price).cost)}
                               </span>
                             )) : <span className="text-gray-400">{t("card.noPrice")}</span>}
                           </div>
@@ -836,6 +837,14 @@ function sanitizeMoneyInput(value:string) {
   return cleaned.slice(0,firstDot+1)+cleaned.slice(firstDot+1).replace(/\./g,"");
 }
 
+// Tan narx 4 xonagacha ($0.5625 — backend shuncha saqlaydi): ortiqcha kasr yozilmaydi. Sotuv/ulgurji/ustama o'zgarmaydi
+// (minglik nuqtalar evristikasi buzilmasligi uchun; backend ularni 2 xonaga o'zi yaxlitlaydi).
+function tannarxKasriniCheklash(qiymat:string,maydon:string) {
+  if(maydon!=="costPrice")return qiymat;
+  const nuqta=qiymat.indexOf(".");
+  return nuqta===-1?qiymat:qiymat.slice(0,nuqta+1+TANNARX_KASRI);
+}
+
 type YangiVariatsiya={kalit:string;qiymatlar:Record<string,string>;barcode:string;narx:VariantDraft};
 
 // Tahrirlash oynasi: mavjud variatsiyalar (atribut, qiymatni o'zgartirish) va yangi variatsiya qo'shish (shtrix-kod avtomatik, narx).
@@ -857,7 +866,7 @@ function MavjudVariatsiyalar({atributlar,mavjudlar,tahrirlar,onTahrir,yangilar,o
   const yangiQator=(qator:YangiVariatsiya,patch:Partial<YangiVariatsiya>)=>onYangilar(yangilar.map((x)=>x.kalit===qator.kalit?{...x,...patch}:x));
   const narxMaydoni=(qator:YangiVariatsiya,kalit:"costPrice"|"retailPrice"|"wholesalePrice",valyutaKaliti:"costCurrency"|"retailCurrency"|"wholesaleCurrency")=>(
     <label className="block text-[11px] font-black uppercase tracking-[0.06em] text-gray-500">{t(`productModal.existingVariants.${kalit}`)}
-      <div className="mt-1.5"><MoneyInput value={qator.narx[kalit]} currency={qator.narx[valyutaKaliti]} onChange={(value)=>yangiQator(qator,{narx:{...qator.narx,[kalit]:value}})} onCurrencyChange={(value)=>yangiQator(qator,{narx:{...qator.narx,[valyutaKaliti]:value}})}/></div>
+      <div className="mt-1.5"><MoneyInput value={qator.narx[kalit]} currency={qator.narx[valyutaKaliti]} onChange={(value)=>yangiQator(qator,{narx:{...qator.narx,[kalit]:tannarxKasriniCheklash(sanitizeMoneyInput(value),kalit)}})} onCurrencyChange={(value)=>yangiQator(qator,{narx:{...qator.narx,[valyutaKaliti]:value}})}/></div>
     </label>
   );
   const xatoMatni=(kalit:string)=>xatolar[kalit]?<p role="alert" className="text-xs font-bold text-red-600">{t(`productModal.existingVariants.errors.${xatolar[kalit]}`)}</p>:null;
@@ -922,10 +931,10 @@ function MoneyInput({value,suffix,onChange,currency,onCurrencyChange,onApplyAll}
   </div>;
 }
 
-function PriceField({label,value,currency}:{label:string;value:number|string|undefined;currency?:"UZS"|"USD"}) {
+function PriceField({label,value,currency,tannarx=false}:{label:string;value:number|string|undefined;currency?:"UZS"|"USD";tannarx?:boolean}) {
   return <label className="grid gap-1">
     <span className="truncate text-[10px] font-bold uppercase tracking-wide text-slate-400">{label}</span>
-    <input disabled value={money(value,currency)} className="input h-10 px-3 text-xs font-black sm:text-sm"/>
+    <input disabled value={tannarx?tannarxPul(value,currency):money(value,currency)} className="input h-10 px-3 text-xs font-black sm:text-sm"/>
   </label>;
 }
 
@@ -1540,7 +1549,7 @@ export function MahsulotModalKeng({item,onClose,boshlangichTahrir=true,faqatKori
   }
 
   function updateVariantPrice(key:string, field:"costPrice"|"markup"|"retailPrice"|"wholesalePrice", value:string) {
-    const numericValue=sanitizeMoneyInput(value);
+    const numericValue=tannarxKasriniCheklash(sanitizeMoneyInput(value),field);
     const current=variantDrafts[key]??emptyVariantDraft();
     const patch:Partial<VariantDraft>={[field]:numericValue};
     // Ustama va sotuv narxi bir-biridan faqat tannarx va chakana narx bir valyutada bo'lsagina hisoblanadi.
@@ -1559,7 +1568,7 @@ export function MahsulotModalKeng({item,onClose,boshlangichTahrir=true,faqatKori
   }
 
   function updateBasePrice(field:"costPrice"|"markup"|"retailPrice"|"wholesalePrice", value:string) {
-    const numericValue=sanitizeMoneyInput(value);
+    const numericValue=tannarxKasriniCheklash(sanitizeMoneyInput(value),field);
     // Ustama/tannarx sotuv narxini ham o'zgartiradi: narx xatolari birga tozalanadi.
     fx.tozala("price");
     setBaseDraft((current)=>{
@@ -2041,7 +2050,7 @@ function MahsulotModal({item,onClose}:{item:Mahsulot|"new";onClose:()=>void}) {
       <div className="mb-4"><p className="font-black text-orange-800">{t("simpleProductModal.initialPrices.title")}</p><p className="mt-1 text-xs text-orange-700/70">{t("simpleProductModal.initialPrices.subtitle")}</p></div>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="text-sm font-bold text-gray-700">{t("simpleProductModal.initialPrices.costLabel")}
-          <div className="relative mt-2"><input type="number" min="0" step="0.01" value={costPrice} onChange={e=>setCostPrice(e.target.value)} className="input pr-16" placeholder={t("simpleProductModal.initialPrices.costPlaceholder")}/><span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-bold text-gray-400">{t("simpleProductModal.initialPrices.currencySuffix")}</span></div>
+          <div className="relative mt-2"><input type="number" min="0" step="0.0001" value={costPrice} onChange={e=>setCostPrice(e.target.value)} className="input pr-16" placeholder={t("simpleProductModal.initialPrices.costPlaceholder")}/><span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-bold text-gray-400">{t("simpleProductModal.initialPrices.currencySuffix")}</span></div>
         </label>
         <label className="text-sm font-bold text-gray-700">{t("simpleProductModal.initialPrices.retailLabel")}
           <div className="relative mt-2"><input type="number" min="0" step="0.01" value={retailPrice} onChange={e=>setRetailPrice(e.target.value)} className="input pr-16" placeholder={t("simpleProductModal.initialPrices.retailPlaceholder")}/><span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-bold text-gray-400">{t("simpleProductModal.initialPrices.currencySuffix")}</span></div>
@@ -2074,7 +2083,7 @@ function ModifikatsiyalarModal({product,onClose}:{product:Mahsulot;onClose:()=>v
     <div className="flex justify-end"><button onClick={()=>setEditing("new")} className="inline-flex h-10 items-center gap-2 rounded-xl bg-orange-500 px-4 font-black text-white"><PackagePlus size={16}/>{t("variantsModal.addVariant")}</button></div>
     <div className="mt-4 space-y-3">{items.map(item=><div key={item.id} className="rounded-2xl border border-orange-100 p-4">
       <div className="grid grid-cols-3 gap-2">
-        <PriceField label={t("variantsModal.costLabel")} value={item.price?.costPrice} currency={narxValyutalari(item.price).cost}/>
+        <PriceField label={t("variantsModal.costLabel")} value={item.price?.costPrice} currency={narxValyutalari(item.price).cost} tannarx/>
         <PriceField label={t("variantsModal.retailLabel")} value={item.price?.retailPrice} currency={narxValyutalari(item.price).retail}/>
         <PriceField label={t("variantsModal.wholesaleLabel")} value={item.price?.wholesalePrice} currency={narxValyutalari(item.price).wholesale}/>
       </div>
@@ -2113,7 +2122,7 @@ function ModForm({productId,item,onClose}:{productId:string;item:MahsulotModifik
   // Faqat bir narx o'zgartirilsa, boshqa valyutadagi tegilmagan narxlar (masalan $8) shu maydonda qayta kiritilishi kerak (aks holda "8 so'm" bo'lib ketardi).
   const qaytaKiritilsin=editing?ozgarmaganBoshqaValyutaMaydonlar({costPrice:cost,retailPrice:retail,wholesalePrice:wholesale},item.price,yagona):[];
   async function save(e:FormEvent){e.preventDefault();if(!barcode.trim()){fx.ornat({barcode:t("modForm.barcodeRequired")});return}if(yagona&&qaytaKiritilsin.length>0){fx.ornat(Object.fromEntries(qaytaKiritilsin.map((maydon)=>[maydon,t(`currencyMode.reenterPrice.${yagona}`)])));return}let parsed:Record<string,unknown>|undefined;try{parsed=params.trim()?JSON.parse(params):undefined;fx.ornat({})}catch{fx.ornat({params:t("modForm.invalidJson")});return}const narx=narxOzgarmagan?undefined:{costPrice:cost,retailPrice:retail,wholesalePrice:wholesale,...saqlanganValyutalar};const ok=await fx.kuzat(()=>store.modifikatsiyaSaqlash(productId,editing?item.id:null,{name:name.trim()||undefined,barcode:barcode.trim(),article:article.trim()||undefined,params:parsed,price:narx}));if(ok&&editing&&narx)await fx.kuzat(()=>store.narxYangilash(productId,item.id,narx));if(ok)onClose()}
-  return <AppModal><form onSubmit={save} className="w-full max-w-2xl max-h-[90dvh] overflow-y-auto rounded-[28px] bg-white p-6 shadow-2xl"><div className="flex justify-between"><h2 className="text-2xl font-black">{editing?t("modForm.editTitle"):t("modForm.createTitle")}</h2><button aria-label={t("common:actions.close")} type="button" onClick={onClose} className="flex h-10 w-10 items-center justify-center rounded-xl bg-gray-100"><X size={18}/></button></div><div className="mt-5 grid gap-3 sm:grid-cols-2"><XatoliMaydon xato={fx.xato("name")} className="sm:col-span-2"><label className="grid gap-1.5"><span className="text-xs font-bold text-slate-400">{t("modForm.namePlaceholder")}</span><input value={name} onChange={e=>{setName(e.target.value);fx.tozala("name")}} className="input" placeholder={mahsulotNomi||t("modForm.namePlaceholder")}/>{mahsulotNomi&&<span className="text-[11px] font-medium text-slate-400">{t("modForm.nameHint",{product:mahsulotNomi})}</span>}</label></XatoliMaydon><XatoliMaydon xato={fx.xato("barcode")}><label className="grid gap-1.5"><span className="text-xs font-bold text-slate-400">{t("modForm.barcodePlaceholder")}</span><input value={barcode} onChange={e=>{setBarcode(e.target.value);fx.tozala("barcode")}} aria-invalid={Boolean(fx.xato("barcode"))} className="input" placeholder={t("modForm.barcodePlaceholder")}/></label></XatoliMaydon><XatoliMaydon xato={fx.xato("article")}><label className="grid gap-1.5"><span className="text-xs font-bold text-slate-400">{t("modForm.articlePlaceholder")}</span><input value={article} onChange={e=>{setArticle(e.target.value);fx.tozala("article")}} className="input" placeholder={t("modForm.articlePlaceholder")}/></label></XatoliMaydon>{parametrlarKerak&&<XatoliMaydon xato={fx.xato("params")} className="sm:col-span-2"><label className="grid gap-1.5"><span className="text-xs font-bold text-slate-400">{t("modForm.paramsLabel")}</span><input value={params} onChange={e=>{setParams(e.target.value);fx.tozala("params")}} className="input" placeholder={t("modForm.paramsPlaceholder")}/></label></XatoliMaydon>}<XatoliMaydon xato={fx.xato("costPrice")}><label className="grid gap-1.5"><span className="text-xs font-bold text-slate-400">{t("modForm.costPlaceholder")}</span><input type="number" min="0" step="0.01" value={cost} onChange={e=>{setCost(Number(e.target.value));fx.tozala("costPrice")}} className="input" placeholder={t("modForm.costPlaceholder")}/></label></XatoliMaydon><XatoliMaydon xato={fx.xato("retailPrice")}><label className="grid gap-1.5"><span className="text-xs font-bold text-slate-400">{t("modForm.retailPlaceholder")}</span><input type="number" min="0" step="0.01" value={retail} onChange={e=>{setRetail(Number(e.target.value));fx.tozala("retailPrice")}} className="input" placeholder={t("modForm.retailPlaceholder")}/></label></XatoliMaydon><XatoliMaydon xato={fx.xato("wholesalePrice")}><label className="grid gap-1.5"><span className="text-xs font-bold text-slate-400">{t("modForm.wholesalePlaceholder")}</span><input type="number" min="0" step="0.01" value={wholesale} onChange={e=>{setWholesale(Number(e.target.value));fx.tozala("wholesalePrice")}} className="input" placeholder={t("modForm.wholesalePlaceholder")}/></label></XatoliMaydon></div>{valyutaOzgardi&&<p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs font-bold text-amber-700">{t("currencyMode.priceConverted",{currency:yagona})}</p>}{fx.tepadagi&&<p className="mt-3 text-sm font-bold text-red-500">{fx.tepadagi}</p>}<Actions loading={store.amalBajarilmoqda} onClose={onClose}/></form></AppModal>
+  return <AppModal><form onSubmit={save} className="w-full max-w-2xl max-h-[90dvh] overflow-y-auto rounded-[28px] bg-white p-6 shadow-2xl"><div className="flex justify-between"><h2 className="text-2xl font-black">{editing?t("modForm.editTitle"):t("modForm.createTitle")}</h2><button aria-label={t("common:actions.close")} type="button" onClick={onClose} className="flex h-10 w-10 items-center justify-center rounded-xl bg-gray-100"><X size={18}/></button></div><div className="mt-5 grid gap-3 sm:grid-cols-2"><XatoliMaydon xato={fx.xato("name")} className="sm:col-span-2"><label className="grid gap-1.5"><span className="text-xs font-bold text-slate-400">{t("modForm.namePlaceholder")}</span><input value={name} onChange={e=>{setName(e.target.value);fx.tozala("name")}} className="input" placeholder={mahsulotNomi||t("modForm.namePlaceholder")}/>{mahsulotNomi&&<span className="text-[11px] font-medium text-slate-400">{t("modForm.nameHint",{product:mahsulotNomi})}</span>}</label></XatoliMaydon><XatoliMaydon xato={fx.xato("barcode")}><label className="grid gap-1.5"><span className="text-xs font-bold text-slate-400">{t("modForm.barcodePlaceholder")}</span><input value={barcode} onChange={e=>{setBarcode(e.target.value);fx.tozala("barcode")}} aria-invalid={Boolean(fx.xato("barcode"))} className="input" placeholder={t("modForm.barcodePlaceholder")}/></label></XatoliMaydon><XatoliMaydon xato={fx.xato("article")}><label className="grid gap-1.5"><span className="text-xs font-bold text-slate-400">{t("modForm.articlePlaceholder")}</span><input value={article} onChange={e=>{setArticle(e.target.value);fx.tozala("article")}} className="input" placeholder={t("modForm.articlePlaceholder")}/></label></XatoliMaydon>{parametrlarKerak&&<XatoliMaydon xato={fx.xato("params")} className="sm:col-span-2"><label className="grid gap-1.5"><span className="text-xs font-bold text-slate-400">{t("modForm.paramsLabel")}</span><input value={params} onChange={e=>{setParams(e.target.value);fx.tozala("params")}} className="input" placeholder={t("modForm.paramsPlaceholder")}/></label></XatoliMaydon>}<XatoliMaydon xato={fx.xato("costPrice")}><label className="grid gap-1.5"><span className="text-xs font-bold text-slate-400">{t("modForm.costPlaceholder")}</span><input type="number" min="0" step="0.0001" value={cost} onChange={e=>{setCost(Number(e.target.value));fx.tozala("costPrice")}} className="input" placeholder={t("modForm.costPlaceholder")}/></label></XatoliMaydon><XatoliMaydon xato={fx.xato("retailPrice")}><label className="grid gap-1.5"><span className="text-xs font-bold text-slate-400">{t("modForm.retailPlaceholder")}</span><input type="number" min="0" step="0.01" value={retail} onChange={e=>{setRetail(Number(e.target.value));fx.tozala("retailPrice")}} className="input" placeholder={t("modForm.retailPlaceholder")}/></label></XatoliMaydon><XatoliMaydon xato={fx.xato("wholesalePrice")}><label className="grid gap-1.5"><span className="text-xs font-bold text-slate-400">{t("modForm.wholesalePlaceholder")}</span><input type="number" min="0" step="0.01" value={wholesale} onChange={e=>{setWholesale(Number(e.target.value));fx.tozala("wholesalePrice")}} className="input" placeholder={t("modForm.wholesalePlaceholder")}/></label></XatoliMaydon></div>{valyutaOzgardi&&<p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs font-bold text-amber-700">{t("currencyMode.priceConverted",{currency:yagona})}</p>}{fx.tepadagi&&<p className="mt-3 text-sm font-bold text-red-500">{fx.tepadagi}</p>}<Actions loading={store.amalBajarilmoqda} onClose={onClose}/></form></AppModal>
 }
 
 const modalSizeClass={normal:"max-w-xl",medium:"max-w-3xl",wide:"max-w-5xl"} as const;
@@ -2123,3 +2132,12 @@ function Actions({loading,onClose}:{loading:boolean;onClose:()=>void}){const { t
 function ErrorBox({matn}:{matn?:string}){const x=useMahsulotlarStore(s=>s.xatolik);return <div className="rounded-xl bg-red-50 p-3 font-bold text-red-600">{matn||x}</div>}
 // Narx o'z valyutasida: bir valyutali rejimda o'girilmaydi (aks holda eski so'mdagi narx "Faqat dollar"da $ belgisi bilan chiqardi).
 function money(value:number|string|undefined,currency?:string|null){return yagonaValyuta()?oziValyutadaMatn(value,valyutaKodi(currency)):pulMatni(value,valyutaKodi(currency))}
+// Tan narx: backend 4 xonagacha saqlaydi ($0.5625) — dollarda 2 xonaga qisqartirilmaydi; so'm va o'girilgan summa `money` kabi.
+// Formatlovchi birinchi chaqiruvda bir marta yaratiladi (modul yuklanishida emas; ro'yxatda har qatorda yangisi yaratilmaydi).
+let tannarxUsdFormati:Intl.NumberFormat|undefined;
+function tannarxPul(value:number|string|undefined,currency?:string|null){
+  if(valyutaKodi(currency)!=="USD")return money(value,currency);
+  const son=Number(value??0);
+  tannarxUsdFormati??=new Intl.NumberFormat("uz-UZ",{maximumFractionDigits:TANNARX_KASRI});
+  return `$${tannarxUsdFormati.format(Number.isFinite(son)?son:0)}`;
+}

@@ -25,9 +25,9 @@ export function pul(value?: number, manba?: Valyuta) {
   return pulMatni(value, manba);
 }
 
-/** Kirim tan narxi: dollarda 3 xonagacha ($0.115), qolgani `pul` kabi (so'mda kasr baribir ko'rinadi). */
+/** Kirim tan narxi: dollarda 4 xonagacha ($0.5625), qolgani `pul` kabi (so'mda kasr baribir ko'rinadi). */
 export function tannarxMatni(value?: number, manba?: Valyuta) {
-  if (manba === "USD") return `$${(Number(value) || 0).toLocaleString("uz-UZ", { maximumFractionDigits: 3 })}`;
+  if (manba === "USD") return `$${(Number(value) || 0).toLocaleString("uz-UZ", { maximumFractionDigits: 4 })}`;
   return pul(value, manba);
 }
 

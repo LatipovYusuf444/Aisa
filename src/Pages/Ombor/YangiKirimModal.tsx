@@ -344,7 +344,7 @@ export default function YangiKirimModal({ onClose, tahrir }: Props) {
   function narxQiymati(row: Qator, maydon: "price" | "retailPrice" | "wholesalePrice") {
     if (row[maydon] === "") return "";
     const qiymat = kirimNarxiniOgirish(Number(row[maydon]), maydonValyutasi(row, maydon), korsatishValyutasi(row, maydon), amaldagiKurs);
-    // Tan narx 3 xonagacha ($0.115), sotuv va ulgurji narxlar avvalgidek 2 xona.
+    // Tan narx 4 xonagacha ($0.5625), sotuv va ulgurji narxlar avvalgidek 2 xona.
     const kasr = maydon === "price" ? 10 ** TANNARX_KASRI : 100;
     return Math.round(qiymat * kasr) / kasr;
   }

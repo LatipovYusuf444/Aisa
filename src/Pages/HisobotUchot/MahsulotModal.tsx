@@ -11,6 +11,7 @@ import type { Maxsulot } from "./types";
 import { ustamaFoizi } from "@/Pages/Mahsulotlar/narxHisobi";
 import { narxQoralamaValyutalari, ozgarmaganBoshqaValyutaMaydonlar, rejimgaMosEmasNarx } from "@/Pages/Mahsulotlar/narxValyutaYuklama";
 import type { NarxValyutasi } from "@/lib/narxValyutasi";
+import { TANNARX_KASRI } from "@/Pages/Ombor/kirimValyuta";
 import { useYagonaValyuta } from "@/lib/valyuta";
 import { useTranslation } from "react-i18next";
 import XatoliMaydon from "@/Components/common/XatoliMaydon";
@@ -368,7 +369,7 @@ export default function MahsulotModal({
                   </p>
                 </div>
                 <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-                  <XatoliMaydon xato={fx.xato("costPrice")}><Narx label={t("hisobotModal.costPrice")} valyuta={narxValyutalari.costCurrency} value={tanNarx} onChange={(v) => { setTanNarx(v); fx.tozala("costPrice"); }} /></XatoliMaydon>
+                  <XatoliMaydon xato={fx.xato("costPrice")}><Narx label={t("hisobotModal.costPrice")} valyuta={narxValyutalari.costCurrency} value={tanNarx} kasr={TANNARX_KASRI} onChange={(v) => { setTanNarx(v); fx.tozala("costPrice"); }} /></XatoliMaydon>
                   <label className="block text-xs font-black uppercase tracking-[0.06em] text-gray-500">
                     {t("hisobotModal.markup")}
                     <div className="relative mt-2">
@@ -399,13 +400,14 @@ export default function MahsulotModal({
 }
 
 // valyuta — narxning valyutasi: bir valyutali rejimda rejim valyutasi, ikki valyutada shu narxning saqlangan valyutasi.
-function Narx({ label, valyuta, value, onChange }: { label: string; valyuta: NarxValyutasi; value: string; onChange: (v: string) => void }) {
+// kasr — tan narx 4 xona ($0.5625), sotuv/ulgurji 2 xona (SummaMaydoni odati).
+function Narx({ label, valyuta, value, onChange, kasr }: { label: string; valyuta: NarxValyutasi; value: string; onChange: (v: string) => void; kasr?: number }) {
   const { t } = useTranslation("mahsulotlar");
   return (
     <label className="block text-xs font-black uppercase tracking-[0.06em] text-gray-500">
       {label}
       <div className="relative mt-2">
-        <SummaMaydoni value={value} onChange={onChange} className="input pr-14" placeholder="0" />
+        <SummaMaydoni value={value} onChange={onChange} kasr={kasr} className="input pr-14" placeholder="0" />
         <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-bold text-gray-400">{valyuta === "USD" ? "$" : t("hisobotModal.som")}</span>
       </div>
     </label>

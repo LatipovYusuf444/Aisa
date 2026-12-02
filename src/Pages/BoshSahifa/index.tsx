@@ -3,6 +3,7 @@ import OutletPendingBadge from "@/Components/common/OutletPendingBadge";
 import { useInventorySettingsStore } from "@/store/inventorySettingsStore";
 import { oziValyutadaMatn, pulMatni, useValyutaStore } from "@/lib/valyuta";
 import { yaxlitHalfUp } from "@/lib/yaxlitlash";
+import { TANNARX_KASRI } from "@/Pages/Ombor/kirimValyuta";
 import i18n from "i18next";
 import SummaMaydoni from "@/Components/common/SummaMaydoni";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
@@ -90,8 +91,14 @@ function formatSumma(value: number) {
 const pul = (son: number) => yaxlitHalfUp(son, 2);
 
 // Oxirgi kirim narxi xarid valyutasida ko'rsatiladi (dollarda olingan tovar so'mga o'girilmaydi).
+// Kirim narxi 4 xonagacha saqlanadi ($2.375, $0.5625) — dollarda 2 xonaga qisqartirilmaydi.
+// Formatlovchi birinchi chaqiruvda bir marta yaratiladi (modul yuklanishida emas).
+let kirimNarxiUsdFormati: Intl.NumberFormat | undefined;
 function kirimNarxiMatni(summa: string, valyuta: "UZS" | "USD") {
-  return oziValyutadaMatn(Number(summa), valyuta);
+  if (valyuta !== "USD") return oziValyutadaMatn(Number(summa), valyuta);
+  const son = Number(summa);
+  kirimNarxiUsdFormati ??= new Intl.NumberFormat("uz-UZ", { maximumFractionDigits: TANNARX_KASRI });
+  return `$${kirimNarxiUsdFormati.format(Number.isFinite(son) ? son : 0)}`;
 }
 
 function readNumber(value: unknown, fallback = 0) {

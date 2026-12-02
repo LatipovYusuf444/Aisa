@@ -44,7 +44,8 @@ export function kirimNarxi(kirim: { items?: Array<{ modificationId: string; quan
   if (!qatorlar.length) return undefined;
   if (miqdor <= 0) return Number(qatorlar[0].price) || 0;
   const summa = qatorlar.reduce((jami, item) => jami + (Number(item.quantity) || 0) * (Number(item.price) || 0), 0);
-  return Math.round((summa / miqdor) * 1000) / 1000;
+  // Kirim narxi 4 xonagacha saqlanadi ($0.5625) — o'rtacha ham 4 xonagacha (TANNARX_KASRI).
+  return Math.round((summa / miqdor) * 10000) / 10000;
 }
 
 /** Qaytarish uchun mos kirimlar: tasdiqlangan, shu yetkazib beruvchiniki va ichida shu tovar bor (yangisi birinchi). */

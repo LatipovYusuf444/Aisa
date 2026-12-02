@@ -47,6 +47,7 @@ import OmborJadval from "./OmborJadval";
 import TablePagination from "@/Components/common/TablePagination";
 import KorsatkichKartasi, { KartaChiziqlari, KartaOlchagich } from "@/Components/common/KorsatkichKartasi";
 import LoadingState from "@/Components/common/LoadingState";
+import { tannarxMatni } from "./omborYordamchilari";
 import type {
   Kategoriya,
   Mahsulot,
@@ -690,7 +691,7 @@ export default function OmborQoldigi() {
                   <td className="text-right">
                     <span className={`inline-flex min-w-12 justify-end rounded-lg px-2.5 py-1 font-extrabold tabular-nums ${item.bosh < 0 ? "bg-red-50 text-red-600" : item.bosh === 0 ? "bg-slate-100 text-slate-500" : "bg-emerald-50 text-emerald-700"}`}>{<StockQuantity value={item.bosh} />}</span>
                   </td>
-                  <td className="text-right tabular-nums text-gray-600">{narxPul(item.birlikNarx, item.narxValyutasi)}</td>
+                  <td className="text-right tabular-nums text-gray-600">{qollangan.narxTuri === "costPrice" && item.narxValyutasi === "USD" ? tannarxMatni(item.birlikNarx, "USD") : narxPul(item.birlikNarx, item.narxValyutasi)}</td>
                   <td className="text-right font-black tabular-nums text-gray-900">{narxPul(item.umumiy, item.narxValyutasi)}</td>
                 </tr>
               ))}

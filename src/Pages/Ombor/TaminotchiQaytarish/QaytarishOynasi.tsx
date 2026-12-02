@@ -23,7 +23,8 @@ import MahsulotTanlov, { type MahsulotVarianti } from "../MahsulotTanlov";
 import { AsosiyEkvivalent, QatorBirligiTanlovi, UmumiyBirlikPaneli } from "../HujjatBirligi";
 import { tovarBirliklariniOlish, useTovarBirliklari } from "@/hooks/useTovarBirliklari";
 import { birlikMiqdoriYaroqli, birlikNomi, birlikdagiNarx, qatorBirligi, qatorKoeffi, umumiyBirlikTovarda, umumiyBirlikVariantlari } from "@/lib/hujjatBirligi";
-import { hujjatRaqami, modificationNomi, pul, qoldiqMiqdori, sana } from "../omborYordamchilari";
+import { hujjatRaqami, modificationNomi, pul, qoldiqMiqdori, sana, tannarxMatni } from "../omborYordamchilari";
+import { TANNARX_KASRI } from "../kirimValyuta";
 
 type Props = { tahrir?: TaminotchiQaytarishHujjati; onClose: () => void; onSaqlandi: (id: string) => void };
 
@@ -165,10 +166,10 @@ export default function QaytarishOynasi({ tahrir, onClose, onSaqlandi }: Props) 
     let price = qator.price;
     if (qator.purchaseId && qator.narxKirimdan) {
       const narx = kirimNarxi(kirimMap.get(qator.purchaseId), qator.modificationId);
-      if (narx !== undefined) price = String(birlikdagiNarx(narx, 1, yangiKoeff));
+      if (narx !== undefined) price = String(birlikdagiNarx(narx, 1, yangiKoeff, TANNARX_KASRI));
     } else if (price.trim()) {
       const eski = Number(String(price).replace(/\s/g, "").replace(",", "."));
-      if (Number.isFinite(eski)) price = String(birlikdagiNarx(eski, eskiKoeff, yangiKoeff));
+      if (Number.isFinite(eski)) price = String(birlikdagiNarx(eski, eskiKoeff, yangiKoeff, TANNARX_KASRI));
     }
     return { ...qator, birlikId, koeff: yangiKoeff, price };
   }
@@ -240,7 +241,7 @@ export default function QaytarishOynasi({ tahrir, onClose, onSaqlandi }: Props) 
     const boshqalarToldirilgan = forma.qatorlar.some((boshqa, i) => i !== indeks && (boshqa.purchaseId || boshqa.price.trim()));
     const almashadi = kirimValyutasi !== forma.currency && !boshqalarToldirilgan && !yagona;
     // Kirim narxi asosiy birlikda: qator korobkada bo'lsa × koeffitsient (narx yuborilmaydi — server ham shunday hisoblaydi).
-    qatorniOzgartir(indeks, { purchaseId, price: narx !== undefined ? String(birlikdagiNarx(narx, 1, koeffi(qator))) : qator.price, narxKirimdan: narx !== undefined });
+    qatorniOzgartir(indeks, { purchaseId, price: narx !== undefined ? String(birlikdagiNarx(narx, 1, koeffi(qator), TANNARX_KASRI)) : qator.price, narxKirimdan: narx !== undefined });
     if (almashadi) ozgar({ currency: kirimValyutasi });
     // Xato qator yangilangandan keyin qo'yiladi (aks holda shu yangilanish uni darhol tozalab yuboradi).
     else if (kirimValyutasi !== forma.currency) fx.ornat({ [`items.${indeks}.purchaseId`]: t("errors.currencyMismatch", { valyuta: kirimValyutasi }) });
@@ -417,12 +418,12 @@ export default function QaytarishOynasi({ tahrir, onClose, onSaqlandi }: Props) 
                           {qator.purchaseId && !kirimlar.some((kirim) => kirim.id === qator.purchaseId) && <option value={qator.purchaseId}>{kirimMap.get(qator.purchaseId) ? hujjatRaqami(kirimMap.get(qator.purchaseId)!) : t("fields.savedPurchase")}</option>}
                           {kirimlar.map((kirim) => {
                             const narx = kirimNarxi(kirim, qator.modificationId);
-                            return <option key={kirim.id} value={kirim.id}>{`${hujjatRaqami(kirim)} · ${sana(kirim.date ?? kirim.createdAt)}${narx !== undefined ? ` · ${pul(narx, valyutaKodi(kirim.currency))}` : ""}`}</option>;
+                            return <option key={kirim.id} value={kirim.id}>{`${hujjatRaqami(kirim)} · ${sana(kirim.date ?? kirim.createdAt)}${narx !== undefined ? ` · ${tannarxMatni(narx, valyutaKodi(kirim.currency))}` : ""}`}</option>;
                           })}
                         </AppSelect>
                       </Maydon>
                       <Maydon nom={t("fields.price")} majburiy={!qator.purchaseId} xato={fx.xato(yol("price"))} izoh={qator.purchaseId && qator.narxKirimdan ? t("priceFromPurchase") : undefined}>
-                        <SummaMaydoni value={qator.price} kasr={3} aria-label={`${t("fields.price")} ${indeks + 1}`} onChange={(qiymat) => qatorniOzgartir(indeks, { price: qiymat, narxKirimdan: false })} className={input} />
+                        <SummaMaydoni value={qator.price} kasr={TANNARX_KASRI}aria-label={`${t("fields.price")} ${indeks + 1}`} onChange={(qiymat) => qatorniOzgartir(indeks, { price: qiymat, narxKirimdan: false })} className={input} />
                       </Maydon>
                     </div>
                     {qator.seriyali && (

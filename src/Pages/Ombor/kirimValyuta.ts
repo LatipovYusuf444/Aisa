@@ -2,8 +2,8 @@ import type { Valyuta } from "@/lib/valyuta";
 import type { TovarBirligi } from "../../lib/kopBirlik.ts";
 import { asosiyValyuta } from "../../lib/asosiyValyuta.ts";
 
-/** Kirim tan narxi kasr xonalari: $0.115 kabi 3 xona (backend PurchaseItem.price — Decimal(18,4)). */
-export const TANNARX_KASRI = 3;
+/** Tan narx kasr xonalari: $0.5625 kabi 4 xona (backend PurchaseItem.price va katalog costPrice — Decimal(18,4); 02.12.2026). */
+export const TANNARX_KASRI = 4;
 const tannarxYaxlit = (son: number) => Math.round(son * 10 ** TANNARX_KASRI) / 10 ** TANNARX_KASRI;
 
 /** Kirimdagi narxni manba valyutasidan o‘giradi; kurssiz summaga boshqa belgi qo‘ymaydi. */
@@ -59,7 +59,7 @@ export function kirimElementiniYigish(row: {
   return {
     modificationId: row.modificationId,
     quantity: row.quantity,
-    // Tan narx 3 xonagacha ($0.115 o'zgarmay ketadi), avvalgidek 2 xonaga yaxlitlanmaydi.
+    // Tan narx 4 xonagacha ($0.5625, $2.375 o'zgarmay ketadi), 2 xonaga yaxlitlanmaydi.
     price: tannarxYaxlit(kirimNarxiniOgirish(row.price === "" ? boshlangich : Number(row.price), row.currency, maqsad, kurs)),
     ...(row.serial?.trim() ? { serial: row.serial.trim() } : {}),
     ...(row.birlik && !row.birlik.asosiy ? { unitId: row.birlik.unitId } : {}),

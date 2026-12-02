@@ -17,7 +17,7 @@ import { valyutaKodi } from "@/lib/valyuta";
 import { useOmborStore } from "@/store/omborStore";
 import type { TaminotchiQaytarishHujjati } from "@/types/taminotchiQaytarish";
 import InventoryDocumentActivity from "../InventoryDocumentActivity";
-import { hujjatRaqami, pul, sana } from "../omborYordamchilari";
+import { hujjatRaqami, pul, sana, tannarxMatni } from "../omborYordamchilari";
 import HolatBelgisi from "./HolatBelgisi";
 import QaytarishOynasi from "./QaytarishOynasi";
 import { qatorNomi, yetkazibBeruvchiNomi } from "./yordamchi";
@@ -179,7 +179,7 @@ export default function QaytarishTafsilot({ id, onClose, onOzgardi, ajratilganQa
                           return (
                             <>
                               <td className="px-4 py-4 text-right font-semibold text-slate-700">{qator.birlikId ? <BirlikliMiqdor miqdor={qator.miqdor} birlikNomi={nom} asosiyMiqdor={Number(item.quantity) || 0} asosiyNomi={asosiyNomi} /> : (Number(item.quantity) || 0).toLocaleString("uz-UZ", { maximumFractionDigits: 3 })}</td>
-                              <td className="px-4 py-4 text-right font-semibold text-slate-600">{pul(birlikda ? qator.narx ?? 0 : Number(item.price) || 0, valyuta)}{birlikda && nom && <span className="block text-[11px] font-semibold text-slate-400">1 {nom}</span>}</td>
+                              <td className="px-4 py-4 text-right font-semibold text-slate-600">{tannarxMatni(birlikda ? qator.narx ?? 0 : Number(item.price) || 0, valyuta)}{birlikda && nom && <span className="block text-[11px] font-semibold text-slate-400">1 {nom}</span>}</td>
                               <td className="px-4 py-4 text-right font-black text-emerald-600">{pul(birlikda ? qator.miqdor * (qator.narx ?? 0) : (Number(item.quantity) || 0) * (Number(item.price) || 0), valyuta)}</td>
                             </>
                           );

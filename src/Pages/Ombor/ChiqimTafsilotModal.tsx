@@ -20,7 +20,7 @@ import { useHujjatniBekorQilishMumkinmi } from "@/hooks/useHujjatniOchirishMumki
 import { chiqimJamilari, chiqimTannarxi } from "@/lib/chiqimTannarxi";
 import { useYagonaValyuta } from "@/lib/valyuta";
 import type { ChiqimHujjati, ChiqimSababi, MahsulotModifikatsiyasi } from "@/types/ombor";
-import { holat, hujjatRaqami, modificationNomi, pul, sana } from "./omborYordamchilari";
+import { holat, hujjatRaqami, modificationNomi, pul, sana, tannarxMatni } from "./omborYordamchilari";
 import InventoryDocumentActivity from "./InventoryDocumentActivity";
 import { asosiyValyuta } from "@/lib/asosiyValyuta";
 import { BirlikliMiqdor } from "./HujjatBirligi";
@@ -201,7 +201,7 @@ export default function ChiqimTafsilotModal({ id, onClose, ajratilganQator, hiso
                         <td className="px-4 py-4 font-bold text-slate-400">{index + 1}</td>
                         <td className="px-4 py-4 font-black text-slate-800">{modificationNomi(item.modification)}<NegativeStockBadge wentNegative={item.wentNegative} /></td>
                         <td className="px-4 py-4 font-medium text-slate-500">{item.modification?.barcode || "—"}</td>
-                        <td className="px-4 py-4 font-semibold text-slate-600">{pul(item.price, item.valyuta)}</td>
+                        <td className="px-4 py-4 font-semibold text-slate-600">{tannarxMatni(item.price, item.valyuta)}</td>
                         <td className="px-4 py-4 font-semibold text-slate-700">{miqdorKorinishi(item)}</td>
                         <td className="px-4 py-4 text-slate-600">{omborNomi}</td>
                         <td className="px-4 py-4 font-black text-emerald-600">{pul(item.summa, item.valyuta)}</td>
