@@ -9,6 +9,7 @@ import type { InventarizatsiyaHujjati, MahsulotModifikatsiyasi } from "@/types/o
 import { inventarizatsiyaQatorFarqi, inventarizatsiyaQatorXulosasi } from "@/lib/inventarizatsiyaKorinish";
 import { korobkaKorinishi } from "@/lib/inventarizatsiyaKorobka";
 import { useTovarBirliklari } from "@/hooks/useTovarBirliklari";
+import { variantBirliklari } from "@/lib/kopBirlik";
 import InventoryDocumentActivity from "./InventoryDocumentActivity";
 import BoshlangichQoldiqBelgisi from "./BoshlangichQoldiqBelgisi";
 import { boshlangichQoldiqmi } from "@/lib/boshlangichQoldiq";
@@ -40,7 +41,7 @@ export default function InventarizatsiyaKorinish({ hujjat, modifikatsiyalar, omb
   };
   const birliklar = useTovarBirliklari(items.filter(item => item.closedUnitId).map(tovarIdsi));
   const korobkaMatni = (item: (typeof items)[number]) => {
-    const birlik = (birliklar[tovarIdsi(item)] ?? []).find(b => b.unitId === item.closedUnitId);
+    const birlik = variantBirliklari(birliklar[tovarIdsi(item)] ?? [], item.modificationId).find(b => b.unitId === item.closedUnitId);
     return korobkaKorinishi(item, birlik?.nomi);
   };
   const statistika = [

@@ -21,11 +21,22 @@ type Props = {
   asosiyId: string;
   asosiyNomi: string;
   onDonaQoshish: () => Promise<OlchovBirligi>;
+  /**
+   * Mahsulotning saqlangan variantlari (03.12.2026): ikkitadan ko'p bo'lsa har qatorda "Barcha variantlar uchun" yoki bitta variant tanlanadi
+   * (masalan 0,5 l uchun 1 blok = 12, 1 l uchun 1 blok = 8). Yangi mahsulotda variantlar hali yo'q — faqat umumiy qatorlar.
+   */
+  variantlar?: ReadonlyArray<{ id: string; nomi: string }>;
 };
 
-export default function BirlikQatorlariMaydoni({ qatorlar, onChange, birliklar, asosiyId, asosiyNomi, onDonaQoshish }: Props) {
+export default function BirlikQatorlariMaydoni({ qatorlar, onChange, birliklar, asosiyId, asosiyNomi, onDonaQoshish, variantlar = [] }: Props) {
   const { t } = useTranslation("mahsulotlar");
-  const tanlanganlar = useMemo(() => new Set(qatorlar.map((qator) => qator.unitId).filter(Boolean)), [qatorlar]);
+  // Variant tanlovi faqat ikki va undan ko'p variantli mahsulotda; saqlangan variant qatori bo'lsa (variant keyin o'chirilgan bo'lsa ham) ko'rinadi.
+  const variantTanlovi = variantlar.length > 1 || qatorlar.some((qator) => qator.variant);
+  // Qator chegarasi uchun variantlar soni: ma'lum variantlar + qatorlardagi (ro'yxatda hali yo'q) variantlar.
+  const variantSoni = new Set([...variantlar.map((variant) => variant.id), ...qatorlar.map((qator) => qator.variant).filter(Boolean)]).size;
+  // Bir birlik har variant uchun alohida bo'lishi mumkin: ro'yxatdan faqat shu variantda (yoki umumiyda) band birliklar chiqariladi.
+  const tanlanganlar = useMemo(() => new Set(qatorlar.filter((qator) => qator.unitId).map((qator) => `${qator.variant}|${qator.unitId}`)), [qatorlar]);
+  const qoshimchaBirlikSoni = birliklar.filter((item) => item.id !== asosiyId).length;
   const [yaratilmoqda, setYaratilmoqda] = useState<number | null>(null);
   const [xato, setXato] = useState("");
   const asosiyDona = donaBirligimi(birliklar.find((item) => item.id === asosiyId) ?? { name: asosiyNomi });
@@ -66,7 +77,7 @@ export default function BirlikQatorlariMaydoni({ qatorlar, onChange, birliklar, 
                 <span className="text-xs font-bold text-slate-400">{t("units.unit")}</span>
                 <AppSelect value={qator.unitId} onChange={(event) => void birlikTanlash(qator, event.target.value)} disabled={yaratilmoqda !== null} className="input">
                   <option value="">{t("units.pickUnit")}</option>
-                  {birliklar.filter((item) => item.id !== asosiyId && (item.id === qator.unitId || !tanlanganlar.has(item.id))).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                  {birliklar.filter((item) => item.id !== asosiyId && (item.id === qator.unitId || !tanlanganlar.has(`${qator.variant}|${item.id}`))).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                   {donaQoshishMumkin && <option value={donaVarianti}>{t("units.pieceOption")}</option>}
                 </AppSelect>
                 {yaratilmoqda === qator.kalit && <span role="status" className="flex items-center gap-1.5 text-xs text-blue-600"><LoaderCircle size={13} className="animate-spin" />{t("units.creatingPiece")}</span>}
@@ -86,6 +97,16 @@ export default function BirlikQatorlariMaydoni({ qatorlar, onChange, birliklar, 
               </label>
             </div>
             <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end">
+              {variantTanlovi && (
+                <label className="grid flex-1 gap-1.5" data-birlik-varianti={qator.kalit}>
+                  <span className="text-xs font-bold text-slate-400">{t("units.variant")}</span>
+                  <AppSelect value={qator.variant} onChange={(event) => yangila(qator.kalit, { variant: event.target.value })} className="input">
+                    <option value="">{t("units.allVariants")}</option>
+                    {variantlar.map((variant) => <option key={variant.id} value={variant.id}>{variant.nomi}</option>)}
+                    {qator.variant && !variantlar.some((variant) => variant.id === qator.variant) && <option value={qator.variant}>{t("units.unknownVariant")}</option>}
+                  </AppSelect>
+                </label>
+              )}
               <label className="grid flex-1 gap-1.5">
                 <span className="text-xs font-bold text-slate-400">{t("units.barcode")}</span>
                 <input value={qator.shtrix} onChange={(event) => yangila(qator.kalit, { shtrix: event.target.value })} className="input" placeholder={t("units.barcodePlaceholder")} />
@@ -99,9 +120,10 @@ export default function BirlikQatorlariMaydoni({ qatorlar, onChange, birliklar, 
           </div>
         );
       })}
-      <button type="button" onClick={() => onChange([...qatorlar, bosBirlikQatori()])} disabled={yaratilmoqda !== null || qatorlar.length >= birliklar.filter((item) => item.id !== asosiyId).length + Number(donaQoshishMumkin)} className="inline-flex h-11 items-center gap-2 rounded-2xl border border-orange-200 bg-white px-4 text-sm font-black text-orange-600 hover:bg-orange-50 disabled:opacity-50"><Plus size={16} />{t("units.add")}</button>
+      <button type="button" onClick={() => onChange([...qatorlar, bosBirlikQatori()])} disabled={yaratilmoqda !== null || qatorlar.length >= (qoshimchaBirlikSoni + Number(donaQoshishMumkin)) * (variantTanlovi ? variantSoni + 1 : 1)} className="inline-flex h-11 items-center gap-2 rounded-2xl border border-orange-200 bg-white px-4 text-sm font-black text-orange-600 hover:bg-orange-50 disabled:opacity-50"><Plus size={16} />{t("units.add")}</button>
       {xato && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">{xato}</p>}
       <p className="text-xs font-semibold text-slate-400">{t("units.priceHint")}</p>
+      {variantTanlovi && <p className="text-xs font-semibold text-slate-400">{t("units.variantHint")}</p>}
     </fieldset>
   );
 }

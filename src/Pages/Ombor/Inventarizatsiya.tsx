@@ -28,6 +28,7 @@ import { tovarBirliklariniYangilash, useTovarBirliklari } from "@/hooks/useTovar
 import { KorobkaMaydoni, KorobkaTugmasi } from "./InventarizatsiyaKorobka";
 import { UmumiyBirlikPaneli } from "./HujjatBirligi";
 import { umumiyBirlikVariantlari } from "@/lib/hujjatBirligi";
+import { variantBirliklari } from "@/lib/kopBirlik";
 import { holat, hujjatRaqami, mahsulotQidiruvi, modificationNomi, sana } from "./omborYordamchilari";
 import InventoryHujjatModal from "./InventoryHujjatModal";
 import KeyingiSanoqHavolasi from "./KeyingiSanoqHavolasi";
@@ -308,11 +309,15 @@ export default function Inventarizatsiya() {
     return qoldiq.modification?.productId ?? qoldiq.modification?.product?.id ?? katalog?.productId ?? katalog?.product?.id ?? "";
   }
   const tovarBirliklari = useTovarBirliklari(inventarizatsiyaQatorlari.map(qatorTovari));
+  // Shu variantga qo'llanadigan birliklar: variantning o'z qatori (1 l: 1 blok = 8), bo'lmasa umumiy (1 blok = 12).
+  function qatorBirliklariRoyxati(qoldiq: OmborQoldigi) {
+    return variantBirliklari(tovarBirliklari[qatorTovari(qoldiq)], qoldiq.modificationId);
+  }
   function qatorKorobkaBirliklari(qoldiq: OmborQoldigi): KorobkaBirligi[] {
-    return korobkaBirliklari(tovarBirliklari[qatorTovari(qoldiq)] ?? []);
+    return korobkaBirliklari(qatorBirliklariRoyxati(qoldiq) ?? []);
   }
   function qatorAsosiyBirligi(qoldiq: OmborQoldigi) {
-    const asosiy = (tovarBirliklari[qatorTovari(qoldiq)] ?? []).find((birlik) => birlik.asosiy);
+    const asosiy = (qatorBirliklariRoyxati(qoldiq) ?? []).find((birlik) => birlik.asosiy);
     return asosiy?.qisqa || asosiy?.nomi || t("inventarizatsiya.createModal.box.baseUnit");
   }
   // Asosiy birlik kasr emas (dona): korobka × koeffitsient + ochiq qolgani butun son bo'lishi shart (backend QUANTITY_NOT_WHOLE).
@@ -321,7 +326,7 @@ export default function Inventarizatsiya() {
     return asosiy ? !asosiy.kasr : false;
   }
   function qatorButunmi(qoldiq: OmborQoldigi) {
-    return butunBirlikmi(tovarBirliklari[qatorTovari(qoldiq)]);
+    return butunBirlikmi(qatorBirliklariRoyxati(qoldiq));
   }
   // Qator korobkada sanalmoqda: saqlangan birlik tovarda hali bor bo'lsa (birliklar yuklanguncha — oddiy maydon, jami bilan).
   // Tahrirda ochilgan qatorning koeffitsienti o'shandan beri o'zgargan bo'lsa ham oddiy maydon: saqlangan jami o'zgarmay qoladi.
@@ -356,7 +361,7 @@ export default function Inventarizatsiya() {
     for (const qoldiq of qatorlar) {
       const id = qoldiq.modificationId;
       const korobka = korobkalar[id];
-      const royxat = yangi[qatorTovari(qoldiq)] ?? [];
+      const royxat = variantBirliklari(yangi[qatorTovari(qoldiq)] ?? [], id);
       const birlik = korobkaBirliklari(royxat).find((item) => item.unitId === korobka.unitId);
       const butun = butunBirlikmi(royxat);
       // Birlik o'chirilgan yoki saqlangan qatorning koeffitsienti o'zgargan: ekrandagi jami oddiy miqdor bo'lib ketadi.
@@ -388,7 +393,7 @@ export default function Inventarizatsiya() {
   const [umumiySanashXabari, setUmumiySanashXabari] = useState("");
   const umumiyQollangan = useRef(new Set<string>());
   const { t: tb } = useTranslation("ombor_kichik");
-  const umumiySanashVariantlari = umumiyBirlikVariantlari(inventarizatsiyaQatorlari.map((qoldiq) => tovarBirliklari[qatorTovari(qoldiq)]), (birlik) => birlik.koeff > 1);
+  const umumiySanashVariantlari = umumiyBirlikVariantlari(inventarizatsiyaQatorlari.map((qoldiq) => qatorBirliklariRoyxati(qoldiq)), (birlik) => birlik.koeff > 1);
   function umumiySanashniTozalash() {
     setUmumiySanash(null);
     setUmumiySanashXabari("");
@@ -397,7 +402,7 @@ export default function Inventarizatsiya() {
   function umumiySanashniTanlash(unitId: string) {
     setUmumiySanash(unitId);
     // Birliklari hali yuklanmagan qatorlar belgilanmaydi: yuklangach effekt ularga ham qo'llaydi.
-    umumiyQollangan.current = new Set(inventarizatsiyaQatorlari.filter((qoldiq) => tovarBirliklari[qatorTovari(qoldiq)]).map((qoldiq) => qoldiq.modificationId));
+    umumiyQollangan.current = new Set(inventarizatsiyaQatorlari.filter((qoldiq) => qatorBirliklariRoyxati(qoldiq)).map((qoldiq) => qoldiq.modificationId));
     let qolgan = 0;
     for (const qoldiq of inventarizatsiyaQatorlari) {
       const id = qoldiq.modificationId;
@@ -405,7 +410,7 @@ export default function Inventarizatsiya() {
         if (korobkalar[id]) korobkaniOchirish(id);
         continue;
       }
-      if (!tovarBirliklari[qatorTovari(qoldiq)]) continue;
+      if (!qatorBirliklariRoyxati(qoldiq)) continue;
       const birlik = qatorKorobkaBirliklari(qoldiq).find((item) => item.unitId === unitId);
       if (!birlik) {
         qolgan += 1;
@@ -424,7 +429,7 @@ export default function Inventarizatsiya() {
     for (const qoldiq of inventarizatsiyaQatorlari) {
       const id = qoldiq.modificationId;
       if (umumiyQollangan.current.has(id)) continue;
-      const royxat = tovarBirliklari[qatorTovari(qoldiq)];
+      const royxat = qatorBirliklariRoyxati(qoldiq);
       if (!royxat) continue;
       umumiyQollangan.current.add(id);
       if (korobkalar[id]) continue;

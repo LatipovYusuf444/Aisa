@@ -34,6 +34,11 @@ export type TovarBirligi = {
   chakana: number | null;
   ulgurji: number | null;
   shtrix: string | null;
+  /**
+   * Variantga xos qator (03.12.2026): shu variant (modification) ID si — masalan 1 l uchun "1 blok = 8", 0,5 l uchun umumiy "1 blok = 12".
+   * `null`/yo'q — mahsulotning barcha variantlari uchun umumiy qator. Variant uchun birlik: o'z qatori, bo'lmasa umumiy (`variantBirliklari`).
+   */
+  modificationId?: string | null;
   /** Backend hisoblagan sotuv narxi (qidiruv javobida keladi; mahsulotda bir nechta variant bo'lsa `/units` da yo'q). */
   samarali?: BirlikSamaraliNarxi | null;
 };
@@ -99,6 +104,7 @@ export function birliklarniMoslash(raw: unknown): TovarBirligi[] {
       chakana: musbatYokiNull(item.retailPrice),
       ulgurji: musbatYokiNull(item.wholesalePrice),
       shtrix: typeof item.barcode === "string" && item.barcode.trim() ? item.barcode.trim() : null,
+      ...(typeof item.modificationId === "string" && item.modificationId ? { modificationId: item.modificationId } : {}),
       ...(samarali ? { samarali } : {}),
     });
   }
@@ -357,8 +363,11 @@ export type BirlikMalumoti = {
   retailPrice: number | null;
   wholesalePrice: number | null;
   barcode: string | null;
+  /** Faqat shu variant uchun qator; yo'q — barcha variantlar uchun umumiy (backend: null bilan bir xil). */
+  modificationId?: string;
 };
 
+/** PUT ro'yxatni to'liq almashtiradi: umumiy va variant qatorlarining hammasi yuboriladi (yuborilmagani o'chadi). */
 export function birliklarTanasi(birliklar: readonly TovarBirligi[]): { units: BirlikMalumoti[] } {
   return {
     units: birliklar.filter((birlik) => !birlik.asosiy).map((birlik) => ({
@@ -369,16 +378,36 @@ export function birliklarTanasi(birliklar: readonly TovarBirligi[]): { units: Bi
       retailPrice: birlik.chakana,
       wholesalePrice: birlik.ulgurji,
       barcode: birlik.shtrix,
+      ...(birlik.modificationId ? { modificationId: birlik.modificationId } : {}),
     })),
   };
 }
 
-/** Kartochkadagi koeffitsientni tekshirish: musbat, asosiy birlik bilan bir xil emas va takrorlanmaydi. Xato matni kaliti yoki `null`. */
+/**
+ * Kartochkadagi koeffitsientni tekshirish: musbat, asosiy birlik qo'shimcha qatorda yo'q va (variant, birlik) jufti takrorlanmaydi
+ * (bitta birlikda bitta umumiy qator va har variantga bittadan qator bo'lishi mumkin). Xato matni kaliti yoki `null`.
+ */
 export function birliklarXatosi(birliklar: readonly TovarBirligi[]): "unitDuplicate" | "factorInvalid" | null {
   const qoshimcha = birliklar.filter((birlik) => !birlik.asosiy);
   if (qoshimcha.some((birlik) => !(birlik.koeff > 0))) return "factorInvalid";
-  const idlar = new Set(birliklar.map((birlik) => birlik.unitId));
-  return idlar.size === birliklar.length ? null : "unitDuplicate";
+  const asosiyIdlar = new Set(birliklar.filter((birlik) => birlik.asosiy).map((birlik) => birlik.unitId));
+  if (asosiyIdlar.size < birliklar.length - qoshimcha.length) return "unitDuplicate";
+  if (qoshimcha.some((birlik) => asosiyIdlar.has(birlik.unitId))) return "unitDuplicate";
+  const juftlar = new Set(qoshimcha.map((birlik) => `${birlik.modificationId ?? ""}|${birlik.unitId}`));
+  return juftlar.size === qoshimcha.length ? null : "unitDuplicate";
+}
+
+/**
+ * `GET /catalog/products/:id/units` ro'yxatidan bitta variantga qo'llanadigan birliklar: shu variantning o'z qatori bo'lsa o'sha,
+ * bo'lmasa umumiy qator; boshqa variantning qatori hech qachon olinmaydi (backend qoidasi bilan bir xil). Variant qatori bo'lmasa —
+ * o'sha ro'yxatning o'zi (havola o'zgarmaydi). `modificationId` noma'lum bo'lsa faqat umumiy qatorlar.
+ */
+export function variantBirliklari(birliklar: readonly TovarBirligi[], modificationId?: string | null): TovarBirligi[];
+export function variantBirliklari(birliklar: readonly TovarBirligi[] | undefined, modificationId?: string | null): TovarBirligi[] | undefined;
+export function variantBirliklari(birliklar: readonly TovarBirligi[] | undefined, modificationId?: string | null) {
+  if (!birliklar || !birliklar.some((birlik) => birlik.modificationId)) return birliklar as TovarBirligi[] | undefined;
+  const ozi = new Set(birliklar.filter((birlik) => modificationId && birlik.modificationId === modificationId).map((birlik) => birlik.unitId));
+  return birliklar.filter((birlik) => (birlik.modificationId ? birlik.modificationId === modificationId : !ozi.has(birlik.unitId)));
 }
 
 /**

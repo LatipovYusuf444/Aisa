@@ -1039,6 +1039,8 @@ export function MahsulotModalKeng({item,onClose,boshlangichTahrir=true,faqatKori
   const mavjudVariatsiyalar=useMemo(()=>item!=="new"?store.modifikatsiyalar[item.id]??[]:[],[item,store.modifikatsiyalar]);
   const variatsiyaliTahrir=item!=="new"&&variatsiyalimi(mavjudVariatsiyalar);
   const variatsiyaAtributi=useMemo(()=>variatsiyaAtributlari(mavjudVariatsiyalar),[mavjudVariatsiyalar]);
+  // "Birliklar" bo'limida variantga xos qator (0,5 l: 1 blok = 12, 1 l: 1 blok = 8) — faqat saqlangan variantlar (yangi mahsulotda yo'q).
+  const birlikVariantlari=useMemo(()=>mavjudVariatsiyalar.map((v)=>({id:v.id,nomi:v.name||v.barcode||v.id})),[mavjudVariatsiyalar]);
   const [variatsiyaTahrirlari,setVariatsiyaTahrirlari]=useState<Record<string,Record<string,string>>>({});
   const [yangiVariatsiyalar,setYangiVariatsiyalar]=useState<YangiVariatsiya[]>([]);
   const [variatsiyaXatolari,setVariatsiyaXatolari]=useState<Record<string,VariatsiyaXatosi>>({});
@@ -1768,7 +1770,7 @@ export function MahsulotModalKeng({item,onClose,boshlangichTahrir=true,faqatKori
             </div>
             {birlikYuklanmoqda
               ?<div className="flex h-24 items-center justify-center"><LoaderCircle className="animate-spin text-orange-500" size={26}/></div>
-              :<BirlikQatorlariMaydoni qatorlar={birlikQatorlari} onChange={(qatorlar)=>{setBirlikQatorlari(qatorlar);setBirlikXato("");fx.tozala("units")}} birliklar={store.birliklar} asosiyId={unitId} asosiyNomi={asosiyQisqaNomi||asosiyBirlikNomi||t("fallback.unit")} onDonaQoshish={donaQoshish}/>}
+              :<BirlikQatorlariMaydoni qatorlar={birlikQatorlari} onChange={(qatorlar)=>{setBirlikQatorlari(qatorlar);setBirlikXato("");fx.tozala("units")}} birliklar={store.birliklar} asosiyId={unitId} asosiyNomi={asosiyQisqaNomi||asosiyBirlikNomi||t("fallback.unit")} onDonaQoshish={donaQoshish} variantlar={birlikVariantlari}/>}
             <MaydonXatosi matn={fx.xato("units")}/>
             {birlikXato&&!fx.xato("units")&&<p role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-bold text-red-600">{birlikXato}</p>}
           </div>}

@@ -250,8 +250,13 @@ const MATNLAR: Record<string, KodMatni> = {
   },
   // Ko'p birlikli tovarlar (pochka, qop, korobka).
   "errors.catalog.unit_not_allowed": {
-    uz: "Bu birlik shu tovarda yo'q yoki bu hujjatda ishlatib bo'lmaydi (masalan, pochka kirimda yoki korobka sotuvda).",
-    ru: "Эта единица не задана у товара или не допускается в этом документе (например, пачка в приходе или коробка в продаже).",
+    uz: "Bu birlik shu tovarda (yoki shu variantda) yo'q yoki bu hujjatda ishlatib bo'lmaydi (masalan, pochka kirimda yoki korobka sotuvda).",
+    ru: "Эта единица не задана у товара (или у этого варианта) или не допускается в этом документе (например, пачка в приходе или коробка в продаже).",
+  },
+  // Variantga xos birlik qatori (03.12.2026): modificationId shu mahsulotniki emas, yo'q yoki o'chirilgan.
+  "errors.catalog.unit_modification_not_found": {
+    uz: "Birlik qatoridagi variant topilmadi: u boshqa mahsulotniki yoki o'chirilgan. Shu qatorda boshqa variantni yoki «Barcha variantlar uchun»ni tanlang yoki qatorni olib tashlang.",
+    ru: "Вариант в строке единицы не найден: он относится к другому товару или удалён. Выберите в этой строке другой вариант или «Для всех вариантов», либо удалите строку.",
   },
   "errors.catalog.quantity_not_whole": {
     uz: "Bu birlikda faqat butun miqdor kiritiladi (masalan, 1,5 korobka bo'lmaydi).",
@@ -270,8 +275,8 @@ const MATNLAR: Record<string, KodMatni> = {
     ru: "Выбранная единица не найдена.",
   },
   "errors.catalog.unit_duplicate": {
-    uz: "Bir birlik ikki marta kiritilgan.",
-    ru: "Одна единица указана дважды.",
+    uz: "Bir birlik bitta variant uchun (yoki barcha variantlar uchun) ikki marta kiritilgan.",
+    ru: "Одна единица указана дважды для одного варианта (или для всех вариантов).",
   },
   "errors.catalog.barcode_already_exists": {
     uz: "Bu shtrix-kod boshqa tovar yoki birlikda allaqachon bor.",

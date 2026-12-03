@@ -13,11 +13,13 @@ export type BirlikQatori = {
   chakana: string;
   ulgurji: string;
   shtrix: string;
+  /** Qaysi variant uchun: "" — barcha variantlar uchun (umumiy qator), aks holda variant (modification) ID si. */
+  variant: string;
 };
 
 let qatorHisobi = 0;
 
-export const bosBirlikQatori = (): BirlikQatori => ({ kalit: ++qatorHisobi, unitId: "", koeff: "", qabul: true, sotuv: true, chakana: "", ulgurji: "", shtrix: "" });
+export const bosBirlikQatori = (): BirlikQatori => ({ kalit: ++qatorHisobi, unitId: "", koeff: "", qabul: true, sotuv: true, chakana: "", ulgurji: "", shtrix: "", variant: "" });
 
 /** Backenddan kelgan birliklar (asosiy birlik tashlab yuboriladi) → tahrirlanadigan qatorlar. */
 export function birlikQatorlariniOlish(royxat: readonly TovarBirligi[]): BirlikQatori[] {
@@ -32,13 +34,14 @@ export function birlikQatorlariniOlish(royxat: readonly TovarBirligi[]): BirlikQ
       chakana: birlik.chakana === null ? "" : String(birlik.chakana),
       ulgurji: birlik.ulgurji === null ? "" : String(birlik.ulgurji),
       shtrix: birlik.shtrix ?? "",
+      variant: birlik.modificationId ?? "",
     }));
 }
 
 /** O'zgarish bor-yo'qligini aniqlash uchun qatorlar imzosi (kalit hisobga olinmaydi). */
 export function birlikQatorlariImzosi(qatorlar: readonly BirlikQatori[]): string {
   return JSON.stringify(
-    qatorlar.map(({ unitId, koeff, qabul, sotuv, chakana, ulgurji, shtrix }) => [unitId, koeff.trim().replace(",", "."), qabul, sotuv, chakana.trim(), ulgurji.trim(), shtrix.trim()])
+    qatorlar.map(({ unitId, koeff, qabul, sotuv, chakana, ulgurji, shtrix, variant }) => [unitId, koeff.trim().replace(",", "."), qabul, sotuv, chakana.trim(), ulgurji.trim(), shtrix.trim(), variant ?? ""])
   );
 }
 
@@ -57,12 +60,13 @@ function qatordanBirlik(qator: BirlikQatori, birlik: OlchovBirligi | undefined):
     chakana: narx(qator.chakana),
     ulgurji: narx(qator.ulgurji),
     shtrix: qator.shtrix.trim() || null,
+    ...(qator.variant ? { modificationId: qator.variant } : {}),
   };
 }
 
 /**
  * Saqlashga tayyor ro'yxat (birinchi — asosiy birlik) yoki xato kaliti (`units.errors.*`).
- * Tekshiriladi: har qatorda birlik tanlangan, koeffitsient musbat, birlik takrorlanmagan va asosiy birlik emas.
+ * Tekshiriladi: har qatorda birlik tanlangan, koeffitsient musbat, (variant, birlik) jufti takrorlanmagan va asosiy birlik emas.
  */
 export function birlikRoyxatiniYigish(
   qatorlar: readonly BirlikQatori[],

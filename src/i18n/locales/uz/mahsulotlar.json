@@ -342,12 +342,16 @@
     "priceHint": "Narx bo'sh bo'lsa — asosiy narx × koeffitsient. Narx katalogdagi o'sha narx turining valyutasida kiritiladi.",
     "errors": {
       "unitRequired": "Har bir qatorda birlikni tanlang.",
-      "unitDuplicate": "Bir birlik ikki marta kiritilgan (yoki asosiy birlik qo'shilgan).",
+      "unitDuplicate": "Bir birlik bitta variant uchun (yoki barcha variantlar uchun) ikki marta kiritilgan, yoki asosiy birlik qo'shilgan.",
       "factorInvalid": "Koeffitsient noldan katta son bo'lishi kerak."
     },
     "baseNotRepeated": "Asosiy birlik koeffitsienti 1. U qo‘shimcha birliklar ro‘yxatida takrorlanmaydi.",
     "pieceOption": "Dona",
-    "creatingPiece": "Dona birligi qo‘shilmoqda..."
+    "creatingPiece": "Dona birligi qo‘shilmoqda...",
+    "variant": "Qaysi variant uchun",
+    "allVariants": "Barcha variantlar uchun",
+    "unknownVariant": "O'chirilgan variant",
+    "variantHint": "Variant uchun alohida qator (masalan 1 l: 1 blok = 8) faqat shu variantga qo'llanadi; qolgan variantlarga «Barcha variantlar uchun» qatori (masalan 1 blok = 12). Umumiy qator bo'lmasa, o'z qatori yo'q variantni bu birlikda sotib yoki kirim qilib bo'lmaydi."
   },
   "validation": {
     "nameRequired": "Nomini kiriting.",

@@ -23,6 +23,7 @@ import QaytarishOynasi from "./QaytarishOynasi";
 import { qatorNomi, yetkazibBeruvchiNomi } from "./yordamchi";
 import { BirlikliMiqdor } from "../HujjatBirligi";
 import { useTovarBirliklari } from "@/hooks/useTovarBirliklari";
+import { variantBirliklari } from "@/lib/kopBirlik";
 import { birlikNomi, saqlanganQatorBirligida } from "@/lib/hujjatBirligi";
 
 type Props = { id: string; onClose: () => void; onOzgardi?: () => void; ajratilganQator?: HujjatQatoriTanlovi; hisobotManbasi?: HujjatHisobotManbasi };
@@ -67,7 +68,7 @@ export default function QaytarishTafsilot({ id, onClose, onOzgardi, ajratilganQa
   const tovarBirliklari = useTovarBirliklari(qatorlar.map((item) => tovarId(item.modificationId)));
   function birlikli(item: (typeof qatorlar)[number]) {
     const qator = saqlanganQatorBirligida(item);
-    const birliklar = tovarBirliklari[tovarId(item.modificationId)];
+    const birliklar = variantBirliklari(tovarBirliklari[tovarId(item.modificationId)], item.modificationId);
     return {
       qator,
       nom: qator.birlikId ? birlikNomi(birliklar?.find((birlik) => birlik.unitId === qator.birlikId)) || "×" : "",

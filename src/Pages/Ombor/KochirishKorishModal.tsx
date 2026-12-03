@@ -34,6 +34,7 @@ import { holat, hujjatRaqami, modificationNomi, pul, qoldiqMiqdori } from "./omb
 import InventoryDocumentActivity from "./InventoryDocumentActivity";
 import { AsosiyEkvivalent, BirlikliMiqdor, QatorBirligiTanlovi } from "./HujjatBirligi";
 import { useTovarBirliklari } from "@/hooks/useTovarBirliklari";
+import { variantBirliklari } from "@/lib/kopBirlik";
 import { asosiyBirlikdagiMiqdor, birlikMiqdoriYaroqli, birlikNomi, qatorBirligi, qatorKoeffi, saqlanganQatorBirligida, unitIdQismi } from "@/lib/hujjatBirligi";
 
 type Props = { id: string; onClose: () => void; ajratilganQator?: HujjatQatoriTanlovi; hisobotManbasi?: HujjatHisobotManbasi };
@@ -122,7 +123,8 @@ export default function KochirishKorishModal({ id, onClose, ajratilganQator, his
     ...(hujjat?.items ?? []).map((item) => tovarId(item.modificationId)),
     ...items.map((item) => tovarId(item.modificationId)),
   ]);
-  const birliklariniOl = (modificationId: string) => tovarBirliklari[tovarId(modificationId)];
+  // Shu variantga qo'llanadigan birliklar: o'z qatori (1 l: 1 blok = 8), bo'lmasa umumiy.
+  const birliklariniOl = (modificationId: string) => variantBirliklari(tovarBirliklari[tovarId(modificationId)], modificationId);
 
   async function hujjatniYuklash() {
     setYuklanmoqda(true);

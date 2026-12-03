@@ -1,5 +1,5 @@
 import { useMahsulotlarStore } from "@/store/mahsulotlarStore";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { LoaderCircle, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import AppModal from "@/Components/common/AppModal";
@@ -24,12 +24,24 @@ const BIRLIK_XATO_QOIDALARI: Record<string, XatoMaydonQoidasi> = {
 export default function BirliklarModal({ product, birliklar, onClose }: { product: Mahsulot; birliklar: OlchovBirligi[]; onClose: () => void }) {
   const { t } = useTranslation("mahsulotlar");
   const [qatorlar, setQatorlar] = useState<BirlikQatori[]>([]);
-  const [yuklanmoqda, setYuklanmoqda] = useState(true);
+  const [birliklarYuklanmoqda, setYuklanmoqda] = useState(true);
   const [saqlanmoqda, setSaqlanmoqda] = useState(false);
   const [xato, setXato] = useState("");
   const fx = useMaydonXatolari(BIRLIK_XATO_QOIDALARI);
   const [birlikYaratilmoqda, setBirlikYaratilmoqda] = useState(false);
   const donaBirliginiQoshish = useMahsulotlarStore((state) => state.donaBirliginiQoshish);
+  // Variantga xos birlik (0,5 l: 1 blok = 12, 1 l: 1 blok = 8): mahsulot variantlari tanlov uchun. Oyna ochilganda bir marta serverdan
+  // yangilanadi (keshdagi bo'sh ro'yxat — avvalgi yuklash xatosi — tanlovni yashirib qo'ymasin); tugaguncha oyna "yuklanmoqda" holatida.
+  const modifikatsiyalar = useMahsulotlarStore((state) => state.modifikatsiyalar[product.id]);
+  const modifikatsiyalarniYuklash = useMahsulotlarStore((state) => state.modifikatsiyalarniYuklash);
+  const [variantlarTayyor, setVariantlarTayyor] = useState(false);
+  useEffect(() => {
+    let active = true;
+    void modifikatsiyalarniYuklash(product.id).finally(() => { if (active) setVariantlarTayyor(true); });
+    return () => { active = false; };
+  }, [modifikatsiyalarniYuklash, product.id]);
+  const variantlar = useMemo(() => (modifikatsiyalar ?? []).map((v) => ({ id: v.id, nomi: v.name || v.barcode || v.id })), [modifikatsiyalar]);
+  const yuklanmoqda = birliklarYuklanmoqda || !variantlarTayyor;
   async function donaQoshish() {
     setBirlikYaratilmoqda(true);
     try { return await donaBirliginiQoshish(); }
@@ -88,7 +100,7 @@ export default function BirliklarModal({ product, birliklar, onClose }: { produc
           <div className="flex h-40 items-center justify-center"><LoaderCircle className="animate-spin text-orange-500" size={30} /></div>
         ) : (
           <div className="mt-4">
-            <BirlikQatorlariMaydoni qatorlar={qatorlar} onChange={(yangi) => { setQatorlar(yangi); fx.tozala("units"); }} birliklar={birliklar} asosiyId={product.unitId} asosiyNomi={asosiyNomi} onDonaQoshish={donaQoshish} />
+            <BirlikQatorlariMaydoni qatorlar={qatorlar} onChange={(yangi) => { setQatorlar(yangi); fx.tozala("units"); }} birliklar={birliklar} asosiyId={product.unitId} asosiyNomi={asosiyNomi} onDonaQoshish={donaQoshish} variantlar={variantlar} />
             {fx.xato("units") && <div className="mt-3"><MaydonXatosi matn={fx.xato("units")} /></div>}
           </div>
         )}

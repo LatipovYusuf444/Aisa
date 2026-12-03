@@ -30,6 +30,7 @@ import ShtrixKodMaydoni, { type SkanNatijasi } from "./ShtrixKodMaydoni";
 import { asosiyValyuta } from "@/lib/asosiyValyuta";
 import { AsosiyEkvivalent, QatorBirligiTanlovi, UmumiyBirlikPaneli } from "./HujjatBirligi";
 import { tovarBirliklariniOlish, useTovarBirliklari } from "@/hooks/useTovarBirliklari";
+import { variantBirliklari } from "@/lib/kopBirlik";
 import {
   asosiyBirlikdagiMiqdor,
   birlikMiqdoriYaroqli,
@@ -142,7 +143,8 @@ export default function YangiChiqimModal({ onClose }: Props) {
     return mod?.productId ?? mod?.product?.id ?? "";
   }
   const tovarBirliklari = useTovarBirliklari(qatorlar.map((row) => qatorTovari(row.modificationId)));
-  const qatorBirliklari = (row: Pick<Qator, "modificationId">) => tovarBirliklari[qatorTovari(row.modificationId)];
+  // Shu variantga qo'llanadigan birliklar: o'z qatori (1 l: 1 blok = 8), bo'lmasa umumiy.
+  const qatorBirliklari = (row: Pick<Qator, "modificationId">) => variantBirliklari(tovarBirliklari[qatorTovari(row.modificationId)], row.modificationId);
   // Asosiy birlikdagi miqdor (qoldiq bilan solishtirish va tannarx summasi uchun).
   const asosiyMiqdori = (row: Qator) => asosiyBirlikdagiMiqdor(Number(row.quantity || 0), qatorKoeffi(qatorBirliklari(row), row.birlikId));
 
@@ -186,7 +188,7 @@ export default function YangiChiqimModal({ onClose }: Props) {
     const productId = qatorTovari(modificationId);
     if (!unitId || !productId) return;
     void tovarBirliklariniOlish(productId).then((birliklar) => {
-      const birlik = umumiyBirlikTovarda(birliklar, unitId);
+      const birlik = umumiyBirlikTovarda(variantBirliklari(birliklar, modificationId), unitId);
       if (!birlik || umumiyBirlikRef.current !== unitId) return;
       setQatorlar((rows) => rows.map((row) => (row.id === qatorId && row.modificationId === modificationId && !row.birlikId ? { ...row, birlikId: birlik.unitId } : row)));
     });
@@ -200,7 +202,7 @@ export default function YangiChiqimModal({ onClose }: Props) {
       const mod = store.modifikatsiyalar.find((item) => item.id === row.modificationId);
       const { narx, valyuta } = chiqimTannarxi(mod);
       // Tannarx asosiy birlikda: korobkali qatorda miqdor × koeffitsient.
-      const koeff = qatorKoeffi(tovarBirliklari[mod?.productId ?? mod?.product?.id ?? ""], row.birlikId);
+      const koeff = qatorKoeffi(variantBirliklari(tovarBirliklari[mod?.productId ?? mod?.product?.id ?? ""], row.modificationId), row.birlikId);
       return { summa: asosiyBirlikdagiMiqdor(row.quantity, koeff) * narx, valyuta };
     });
     return chiqimJamilari(tanlangan, undefined, yagona ?? asosiyValyuta()).map((jami) => pul(jami.summa, jami.valyuta)).join(" + ");

@@ -29,6 +29,7 @@ import HujjatSanasiMaydoni, { KiritilganBelgisi } from "@/Components/common/Hujj
 import { tahrirSanasi, toshkentKuni } from "@/lib/hujjatSanasi";
 import { qoralamaQatorlari } from "@/lib/inventarizatsiyaKorobka";
 import { tovarBirliklariniYangilash } from "@/hooks/useTovarBirliklari";
+import { variantBirliklari } from "@/lib/kopBirlik";
 import { useHujjatniBekorQilishMumkinmi } from "@/hooks/useHujjatniOchirishMumkinmi";
 import { useOmborStore } from "@/store/omborStore";
 import InventoryDocumentActivity from "./InventoryDocumentActivity";
@@ -388,7 +389,7 @@ export default function InventoryHujjatModal({ tur, id, onClose, onTasdiqlanganT
       }));
       const birliklar = tovarIdsi.size ? await tovarBirliklariniYangilash([...tovarIdsi.values()]) : {};
       const joriyKoeff = (modificationId: string, unitId: string) =>
-        (birliklar[tovarIdsi.get(modificationId) ?? ""] ?? []).find((birlik) => !birlik.asosiy && birlik.unitId === unitId)?.koeff;
+        variantBirliklari(birliklar[tovarIdsi.get(modificationId) ?? ""] ?? [], modificationId).find((birlik) => !birlik.asosiy && birlik.unitId === unitId)?.koeff;
       ok = await fx.kuzat(() => store.inventarizatsiyaYangilash(id, {
         ...tahrirSanasi(hujjatSanasi, boshlangichSana),
         warehouseId,

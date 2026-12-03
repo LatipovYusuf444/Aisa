@@ -22,6 +22,7 @@ import type { TaminotchiQaytarishHujjati } from "@/types/taminotchiQaytarish";
 import MahsulotTanlov, { type MahsulotVarianti } from "../MahsulotTanlov";
 import { AsosiyEkvivalent, QatorBirligiTanlovi, UmumiyBirlikPaneli } from "../HujjatBirligi";
 import { tovarBirliklariniOlish, useTovarBirliklari } from "@/hooks/useTovarBirliklari";
+import { variantBirliklari } from "@/lib/kopBirlik";
 import { birlikMiqdoriYaroqli, birlikNomi, birlikdagiNarx, qatorBirligi, qatorKoeffi, umumiyBirlikTovarda, umumiyBirlikVariantlari } from "@/lib/hujjatBirligi";
 import { hujjatRaqami, modificationNomi, pul, qoldiqMiqdori, sana, tannarxMatni } from "../omborYordamchilari";
 import { TANNARX_KASRI } from "../kirimValyuta";
@@ -151,7 +152,8 @@ export default function QaytarishOynasi({ tahrir, onClose, onSaqlandi }: Props) 
     return mod?.productId ?? mod?.product?.id ?? "";
   };
   const tovarBirliklari = useTovarBirliklari(forma.qatorlar.map((qator) => tovarId(qator.modificationId)));
-  const qatorBirliklari = (qator: Pick<QaytarishFormaQatori, "modificationId">) => tovarBirliklari[tovarId(qator.modificationId)];
+  // Shu variantga qo'llanadigan birliklar: o'z qatori (1 l: 1 blok = 8), bo'lmasa umumiy.
+  const qatorBirliklari = (qator: Pick<QaytarishFormaQatori, "modificationId">) => variantBirliklari(tovarBirliklari[tovarId(qator.modificationId)], qator.modificationId);
   const koeffi = (qator: QaytarishFormaQatori, birlikId = qator.birlikId) => qatorKoeffi(qatorBirliklari(qator), birlikId, birlikId === qator.birlikId ? qator.koeff : 1);
   const [umumiyBirlik, setUmumiyBirlik] = useState<string | null>(null);
   const [birlikXabari, setBirlikXabari] = useState("");
@@ -218,7 +220,7 @@ export default function QaytarishOynasi({ tahrir, onClose, onSaqlandi }: Props) 
     const productId = tovarId(modificationId);
     if (!unitId || !productId) return;
     void tovarBirliklariniOlish(productId).then((birliklar) => {
-      const birlik = umumiyBirlikTovarda(birliklar, unitId);
+      const birlik = umumiyBirlikTovarda(variantBirliklari(birliklar, modificationId), unitId);
       if (!birlik || umumiyBirlikRef.current !== unitId) return;
       setForma((joriy) => ({
         ...joriy,

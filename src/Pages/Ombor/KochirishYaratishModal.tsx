@@ -33,6 +33,7 @@ import MahsulotTanlov, { type MahsulotVarianti } from "./MahsulotTanlov";
 import ShtrixKodMaydoni, { type SkanNatijasi } from "./ShtrixKodMaydoni";
 import { AsosiyEkvivalent, QatorBirligiTanlovi, UmumiyBirlikPaneli } from "./HujjatBirligi";
 import { tovarBirliklariniOlish, useTovarBirliklari } from "@/hooks/useTovarBirliklari";
+import { variantBirliklari } from "@/lib/kopBirlik";
 import {
   asosiyBirlikdagiMiqdor,
   birlikMiqdoriYaroqli,
@@ -139,7 +140,8 @@ export default function KochirishYaratishModal({ onClose }: Props) {
     return mod?.productId ?? mod?.product?.id ?? "";
   }
   const tovarBirliklari = useTovarBirliklari(items.map((item) => qatorTovari(item.modificationId)));
-  const qatorBirliklari = (item: Pick<Qator, "modificationId">) => tovarBirliklari[qatorTovari(item.modificationId)];
+  // Shu variantga qo'llanadigan birliklar: o'z qatori (1 l: 1 blok = 8), bo'lmasa umumiy.
+  const qatorBirliklari = (item: Pick<Qator, "modificationId">) => variantBirliklari(tovarBirliklari[qatorTovari(item.modificationId)], item.modificationId);
   // Asosiy birlikdagi miqdor (qoldiq bilan solishtirish va summa uchun).
   const asosiyMiqdori = (item: Qator) => asosiyBirlikdagiMiqdor(Number(item.quantity || 0), qatorKoeffi(qatorBirliklari(item), item.birlikId));
 
@@ -150,7 +152,7 @@ export default function KochirishYaratishModal({ onClose }: Props) {
         const mod =
           qoldiq?.modification ??
           store.modifikatsiyalar.find((modification) => modification.id === item.modificationId);
-        const birliklar = tovarBirliklari[mod?.productId ?? mod?.product?.id ?? ""];
+        const birliklar = variantBirliklari(tovarBirliklari[mod?.productId ?? mod?.product?.id ?? ""], item.modificationId);
         const koeff = qatorKoeffi(birliklar, item.birlikId);
         // Narx — tanlangan birlikdagi (1 korobka narxi), summa — asosiy birlikdagi miqdor bo'yicha.
         const narx = modifikatsiyaNarxi(mod);
@@ -200,7 +202,7 @@ export default function KochirishYaratishModal({ onClose }: Props) {
     const productId = qatorTovari(modificationId);
     if (!unitId || !productId) return;
     void tovarBirliklariniOlish(productId).then((birliklar) => {
-      const birlik = umumiyBirlikTovarda(birliklar, unitId);
+      const birlik = umumiyBirlikTovarda(variantBirliklari(birliklar, modificationId), unitId);
       if (!birlik || umumiyBirlikRef.current !== unitId) return;
       setItems((oldingi) => oldingi.map((item) => (item.id === qatorId && item.modificationId === modificationId && !item.birlikId ? { ...item, birlikId: birlik.unitId } : item)));
     });

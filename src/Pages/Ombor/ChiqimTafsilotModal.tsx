@@ -26,6 +26,7 @@ import { asosiyValyuta } from "@/lib/asosiyValyuta";
 import { BirlikliMiqdor } from "./HujjatBirligi";
 import { useTovarBirliklari } from "@/hooks/useTovarBirliklari";
 import { birlikNomi, saqlanganQatorBirligida } from "@/lib/hujjatBirligi";
+import { variantBirliklari } from "@/lib/kopBirlik";
 
 type Props = { id: string; onClose: () => void; ajratilganQator?: HujjatQatoriTanlovi; hisobotManbasi?: HujjatHisobotManbasi };
 
@@ -101,7 +102,7 @@ export default function ChiqimTafsilotModal({ id, onClose, ajratilganQator, hiso
   const tovarBirliklari = useTovarBirliklari(qatorlar.map((item) => item.modification?.productId ?? item.modification?.product?.id ?? ""));
   function miqdorKorinishi(item: (typeof qatorlar)[number]) {
     const qator = saqlanganQatorBirligida(item);
-    const birliklar = tovarBirliklari[item.modification?.productId ?? item.modification?.product?.id ?? ""];
+    const birliklar = variantBirliklari(tovarBirliklari[item.modification?.productId ?? item.modification?.product?.id ?? ""], item.modificationId);
     const asosiyNomi = birlikNomi(birliklar?.find((birlik) => birlik.asosiy));
     if (!qator.birlikId) return item.quantity.toLocaleString("uz-UZ", { maximumFractionDigits: 3 });
     const nom = birlikNomi(birliklar?.find((birlik) => birlik.unitId === qator.birlikId));

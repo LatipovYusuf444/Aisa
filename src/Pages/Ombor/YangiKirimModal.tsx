@@ -43,7 +43,8 @@ import { narxValyutalari } from "@/lib/narxValyutasi";
 import { kirimElementiniYigish, kirimHujjatValyutasi, kirimNarxiniOgirish, rejimNarxi, TANNARX_KASRI } from "./kirimValyuta";
 import { seriyaYaroqlimi } from "@/lib/ishlabChiqarish";
 import { mahsulotBirliklariApi } from "@/api/catalogApi";
-import { asosiyMiqdor, birlikTopish, koeffTekshiruvi, miqdorYaroqlimi, qabulBirliklari, type TovarBirligi } from "@/lib/kopBirlik";
+import { TOVAR_BIRLIKLARI_HODISASI } from "@/hooks/useTovarBirliklari";
+import { asosiyMiqdor, birlikTopish, koeffTekshiruvi, miqdorYaroqlimi, qabulBirliklari, variantBirliklari, type TovarBirligi } from "@/lib/kopBirlik";
 import type { KirimHujjati, KirimOgohlantirishi, MahsulotModifikatsiyasi } from "@/types/ombor";
 import { avtomatikKirimNomimi, birliklarniBirlashtirish, kirimIzohiniAjratish, kirimNotesiniYigish, kirimQatoriFormaga, saqlanganBirlik } from "@/lib/kirimTahriri";
 import { inventoryDocumentsApi } from "@/api/inventoryDocumentsApi";
@@ -92,7 +93,16 @@ type Qator = {
 
 // Tovar birliklari bir marta olinadi (bir tovar bir nechta qatorda ham so'rovni takrorlamaydi); xatolik kesh qilinmaydi.
 const birlikKeshi = new Map<string, Promise<TovarBirligi[]>>();
-function tovarBirliklari(productId: string) {
+// Mahsulot birliklari saqlanganda (Mahsulotlar → Birliklar) shu tovar keshi tozalanadi: yangi koeffitsient (1 l: 1 blok = 8) darhol olinadi.
+if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+  window.addEventListener(TOVAR_BIRLIKLARI_HODISASI, (event) => {
+    const productId = (event as CustomEvent<string | undefined>).detail;
+    if (productId) birlikKeshi.delete(productId);
+    else birlikKeshi.clear();
+  });
+}
+// Natija — shu variantga qo'llanadigan birliklar: variantning o'z qatori (1 l: 1 blok = 8), bo'lmasa umumiy (1 blok = 12).
+function tovarBirliklari(productId: string, modificationId: string) {
   let sorov = birlikKeshi.get(productId);
   if (!sorov) {
     sorov = mahsulotBirliklariApi.olish(productId).catch(() => {
@@ -101,7 +111,7 @@ function tovarBirliklari(productId: string) {
     });
     birlikKeshi.set(productId, sorov);
   }
-  return sorov;
+  return sorov.then((royxat) => variantBirliklari(royxat, modificationId));
 }
 
 // `tahrir` berilsa — oyna shu qoralama (DRAFT) bilan ochiladi va PATCH /inventory/purchases/:id bilan saqlaydi; maydonlar va qoidalar
@@ -258,7 +268,7 @@ export default function YangiKirimModal({ onClose, tahrir }: Props) {
       const productId = store.modifikatsiyalar.find((mod) => mod.id === item.modificationId)?.productId ?? item.modification?.productId;
       const qatorId = qatorlar[index]?.id;
       if (!productId || !qatorId) return;
-      void tovarBirliklari(productId).then((birliklar) => {
+      void tovarBirliklari(productId, item.modificationId).then((birliklar) => {
         if (faol) yangilash(qatorId, { birliklar: birliklarniBirlashtirish(birliklar, saqlanganBirlik(item)) });
       });
     });
@@ -477,7 +487,7 @@ export default function YangiKirimModal({ onClose, tahrir }: Props) {
   function mahsulotTanlash(id: string, modificationId: string) {
     const mod = store.modifikatsiyalar.find((item) => item.id === modificationId);
     yangilash(id, katalogQiymatlari(modificationId, mod));
-    if (mod?.productId) void tovarBirliklari(mod.productId).then((birliklar) => {
+    if (mod?.productId) void tovarBirliklari(mod.productId, modificationId).then((birliklar) => {
       // "Umumiy birlik" tanlangan bo'lsa yangi mahsulot shu birlikda qabul qilinadi (birligi bo'lsa; tannarx — asosiy narx × koeffitsient).
       const unitId = umumiyBirlikRef.current;
       const birlik = unitId ? umumiyBirlikTovarda(birliklar, unitId, (item) => item.qabul) : undefined;
