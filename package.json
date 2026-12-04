@@ -7,7 +7,6 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "test:tables": "node --test tests/smartTable.test.mjs tests/smartTableComponent.test.mjs tests/smartTableCoverage.test.mjs",
     "preview": "vite preview",
     "android:sync": "cap sync android",
     "android:apk:debug": "cap sync android && cd android && .\\gradlew.bat assembleDebug",
