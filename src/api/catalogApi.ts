@@ -269,6 +269,20 @@ export const modifikatsiyalarApi = {
     }
     return moslanganKatalog(await katalogYuklagich.olish(q, majbur, fon));
   },
+  /**
+   * Butun savdo katalogi — faqat allaqachon keshda turgan yangi (60 s dan yosh) nusxa bo'lsa, aks holda `null`. Hech narsa yuklamaydi:
+   * yordamchi ma'lumot (masalan tovar birliklari) uchun katalog bor bo'lsa ishlatiladi, yo'q bo'lsa butun katalog yuklatib yuborilmaydi.
+   */
+  keshdagiKatalog: (): MahsulotModifikatsiyasi[] | null => {
+    const tokenlar = authTokenlarniOlish();
+    const valyuta = useValyutaStore.getState();
+    const sessiya = tokenlar.accessToken
+      ? `${sessiyaEgasi(tokenlar.accessToken, tokenlar.username ?? "")}:${apiTiliniOlish()}:${valyuta.kursBor ? valyuta.kurs : 0}`
+      : "";
+    if (sessiya !== katalogSessiyasi) return null;
+    const xom = katalogYuklagich.yangiNusxa("");
+    return xom ? moslanganKatalog(xom) : null;
+  },
   // Bitta qidiruv sahifasi: so'z serverda filtrlanadi va aniq mos (shtrix-kod, artikul, nom) birinchi keladi. Butun katalog yuklanmaydi.
   // Qoldiq javobda: `warehouseId` berilsa shu ombor bo'yicha, berilmasa hamma omborlar yig'indisi. Yordamchi so'rov: xato toasti chiqmaydi.
   // `categoryId` — kategoriya filtri (so'z bilan ham, so'zsiz ham ishlaydi: so'zsiz — kategoriyaning butun ro'yxati sahifalab).

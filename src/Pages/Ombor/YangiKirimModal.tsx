@@ -42,8 +42,7 @@ import { korsatiladiganValyuta, useValyuta, useYagonaValyuta, valyutaKodi, yagon
 import { narxValyutalari } from "@/lib/narxValyutasi";
 import { kirimElementiniYigish, kirimHujjatValyutasi, kirimNarxiniOgirish, rejimNarxi, TANNARX_KASRI } from "./kirimValyuta";
 import { seriyaYaroqlimi } from "@/lib/ishlabChiqarish";
-import { mahsulotBirliklariApi } from "@/api/catalogApi";
-import { TOVAR_BIRLIKLARI_HODISASI } from "@/hooks/useTovarBirliklari";
+import { tovarBirliklariniOlish } from "@/hooks/useTovarBirliklari";
 import { asosiyMiqdor, birlikTopish, koeffTekshiruvi, miqdorYaroqlimi, qabulBirliklari, variantBirliklari, type TovarBirligi } from "@/lib/kopBirlik";
 import type { KirimHujjati, KirimOgohlantirishi, MahsulotModifikatsiyasi } from "@/types/ombor";
 import { avtomatikKirimNomimi, birliklarniBirlashtirish, kirimIzohiniAjratish, kirimNotesiniYigish, kirimQatoriFormaga, saqlanganBirlik } from "@/lib/kirimTahriri";
@@ -91,27 +90,14 @@ type Qator = {
   nomi?: string;
 };
 
-// Tovar birliklari bir marta olinadi (bir tovar bir nechta qatorda ham so'rovni takrorlamaydi); xatolik kesh qilinmaydi.
-const birlikKeshi = new Map<string, Promise<TovarBirligi[]>>();
-// Mahsulot birliklari saqlanganda (Mahsulotlar → Birliklar) shu tovar keshi tozalanadi: yangi koeffitsient (1 l: 1 blok = 8) darhol olinadi.
-if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
-  window.addEventListener(TOVAR_BIRLIKLARI_HODISASI, (event) => {
-    const productId = (event as CustomEvent<string | undefined>).detail;
-    if (productId) birlikKeshi.delete(productId);
-    else birlikKeshi.clear();
-  });
-}
+// Tovar birliklari umumiy keshdan (useTovarBirliklari): avval savdo katalogidagi tayyor birliklar, katalogda yo'q bo'lsa — cheklangan
+// alohida so'rov. Avval bu oyna o'z keshi bilan har tovarga GET /catalog/products/:id/units yuborardi (tahrirda har qator uchun).
+// Saqlangach (Mahsulotlar → Birliklar) kesh hodisa orqali tozalanadi.
 // Natija — shu variantga qo'llanadigan birliklar: variantning o'z qatori (1 l: 1 blok = 8), bo'lmasa umumiy (1 blok = 12).
 function tovarBirliklari(productId: string, modificationId: string) {
-  let sorov = birlikKeshi.get(productId);
-  if (!sorov) {
-    sorov = mahsulotBirliklariApi.olish(productId).catch(() => {
-      birlikKeshi.delete(productId);
-      return [] as TovarBirligi[];
-    });
-    birlikKeshi.set(productId, sorov);
-  }
-  return sorov.then((royxat) => variantBirliklari(royxat, modificationId));
+  return Promise.resolve(tovarBirliklariniOlish(productId))
+    .then((royxat) => variantBirliklari(Array.isArray(royxat) ? royxat : [], modificationId))
+    .catch(() => [] as TovarBirligi[]);
 }
 
 // `tahrir` berilsa — oyna shu qoralama (DRAFT) bilan ochiladi va PATCH /inventory/purchases/:id bilan saqlaydi; maydonlar va qoidalar

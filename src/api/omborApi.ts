@@ -204,10 +204,12 @@ async function kirimYetkazibBeruvchisiniOlish(id: string): Promise<NomliEntity> 
 export const kirimApi = {
   // `oraliq` (YYYY-MM-DD, ikkala chet kiradi) berilsa backend faqat shu kunlardagi hujjatlarni qaytaradi.
   royxat: async (oraliq?: HujjatOraligi) => {
-    const response = await apiClient.get<RoyxatJavobi<KirimHujjati>>(
-      "/inventory/purchases", hujjatOraligiParametrlari(oraliq)
-    );
-    return kirimYetkazibBeruvchilariniToldirish(royxatniAjratish(response.data), kirimYetkazibBeruvchisiniOlish);
+    // Yetkazib beruvchilar ro'yxati parallel olinadi: nomlar shundan (har yetkazib beruvchiga alohida so'rov ketmaydi).
+    const [response, yetkazibRoyxati] = await Promise.all([
+      apiClient.get<RoyxatJavobi<KirimHujjati>>("/inventory/purchases", hujjatOraligiParametrlari(oraliq)),
+      yetkazibBeruvchilar().catch(() => [] as NomliEntity[]),
+    ]);
+    return kirimYetkazibBeruvchilariniToldirish(royxatniAjratish(response.data), kirimYetkazibBeruvchisiniOlish, yetkazibRoyxati);
   },
   olish: async (id: string) => (await kirimYetkazibBeruvchilariniToldirish([
     apiData(

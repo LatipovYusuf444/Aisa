@@ -38,3 +38,21 @@ test('a supplier partner ID can resolve its directory name without confusing ano
   assert.equal(kirimYetkazibBeruvchiNomi({ supplierId: 'unknown' }, [{ id: 'supplier', name: 'Wrong Company' }]), '');
   assert.equal(kirimYetkazibBeruvchiNomi({}, [{ id: 'supplier', name: 'Wrong Company' }]), '');
 });
+
+test('04.12: nom umumiy ro\'yxatdan — har yetkazib beruvchiga alohida GET yo\'q; ro\'yxatda yo\'qlari bir paytda ko\'pi bilan 4 ta', async () => {
+  const { kirimYetkazibBeruvchiKeshiniTozalash } = await import('../src/lib/kirimYetkazibBeruvchi.ts');
+  kirimYetkazibBeruvchiKeshiniTozalash();
+  const hujjatlar = Array.from({ length: 120 }, (_, i) => ({ id: `k${i}`, supplierId: `s${i}` }));
+  const royxat = hujjatlar.slice(0, 100).map((h) => ({ id: h.supplierId, name: `Yetkazib ${h.supplierId}` }));
+  let faol = 0, engKop = 0;
+  const chaqiruvlar = [];
+  const natija = await kirimYetkazibBeruvchilariniToldirish(hujjatlar, async (id) => {
+    chaqiruvlar.push(id); faol += 1; engKop = Math.max(engKop, faol);
+    await new Promise((r) => setTimeout(r, 2)); faol -= 1;
+    return { id, name: `Eski ${id}` };
+  }, royxat);
+  assert.equal(chaqiruvlar.length, 20, 'faqat ro\'yxatda yo\'q 20 tasi');
+  assert.ok(engKop <= 4, `bir paytda ${engKop}`);
+  assert.equal(natija[5].supplier.name, 'Yetkazib s5');
+  assert.equal(natija[110].supplier.name, 'Eski s110');
+});

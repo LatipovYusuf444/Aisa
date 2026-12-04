@@ -78,6 +78,11 @@ export function katalogQidiruvYuklagich<T>(
   }
 
   return {
+    /** Faqat keshda turgan YANGI (KATALOG_YANGI_MUDDATI dan yosh) nusxa; yo'q yoki eskirgan bo'lsa `null`. Hech qanday so'rov yubormaydi. */
+    yangiNusxa(q = ""): T[] | null {
+      const yozuv = kesh.get(q);
+      return yozuv?.qiymat && vaqt() - yozuv.olingan < KATALOG_YANGI_MUDDATI ? yozuv.qiymat : null;
+    },
     /** `majbur` — yangi nusxa kutiladi. Bo'sh `q` (butun katalog) eskirgan bo'lsa darhol eski nusxa beriladi va fonda yangilanadi.
      * `fon` — chaqiruvchi natijani foydalanuvchiga ko'rsatmaydi (oldindan isitish): yangi so'rov xatosi toastsiz. */
     olish(q = "", majbur = false, fon = false): Promise<T[]> {
