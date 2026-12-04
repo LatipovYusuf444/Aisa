@@ -282,6 +282,47 @@ const MATNLAR: Record<string, KodMatni> = {
     uz: "Bu shtrix-kod boshqa tovar yoki birlikda allaqachon bor.",
     ru: "Этот штрихкод уже используется другим товаром или единицей.",
   },
+  // Vazifalar (/tasks): xodimlar o'rtasidagi topshiriqlar.
+  "errors.tasks.task_not_found": {
+    uz: "Vazifa topilmadi yoki uni ko'rishga huquqingiz yo'q.",
+    ru: "Задача не найдена или у вас нет прав на её просмотр.",
+  },
+  "errors.tasks.task_forbidden": {
+    uz: "Bu amal sizga mumkin emas: vazifani faqat mas'ul boshlaydi va bajaradi, beruvchi esa qabul qiladi, qaytaradi yoki bekor qiladi.",
+    ru: "Это действие вам недоступно: начинает и выполняет задачу ответственный, а принимает, возвращает или отменяет — постановщик.",
+  },
+  "errors.tasks.task_transition_not_allowed": {
+    uz: "Vazifa holatini bunday o'zgartirib bo'lmaydi — ehtimol uni kimdir allaqachon o'zgartirgan. Vazifa yangilandi, qayta ko'ring.",
+    ru: "Так изменить статус нельзя — возможно, его уже кто-то изменил. Задача обновлена, посмотрите ещё раз.",
+  },
+  "errors.tasks.task_comment_required": {
+    uz: "Izoh yozing: qaytarish va bekor qilishda sababi majburiy.",
+    ru: "Напишите комментарий: при возврате и отмене причина обязательна.",
+  },
+  "errors.tasks.task_closed": {
+    uz: "Bajarilgan yoki bekor qilingan vazifani tahrirlab bo'lmaydi. Kerak bo'lsa yangi vazifa bering.",
+    ru: "Выполненную или отменённую задачу нельзя редактировать. При необходимости поставьте новую.",
+  },
+  "errors.tasks.task_acceptance_locked": {
+    uz: "\"Bajarilgach qabul qilaman\" belgisini faqat Yangi yoki Bajarilmoqda holatida o'zgartirish mumkin.",
+    ru: "Отметку «Приму после выполнения» можно менять только в статусах «Новая» или «В работе».",
+  },
+  "errors.tasks.task_responsible_not_found": {
+    uz: "Mas'ul xodim topilmadi: u faol emas yoki bu rolga vazifa berib bo'lmaydi. Boshqa xodimni tanlang.",
+    ru: "Ответственный не найден: он неактивен или этой роли нельзя ставить задачи. Выберите другого сотрудника.",
+  },
+  "errors.tasks.task_participant_not_found": {
+    uz: "Ishtirokchilardan biri topilmadi: u faol emas yoki bu rolga vazifa berib bo'lmaydi. Ro'yxatdan olib tashlang.",
+    ru: "Один из участников не найден: он неактивен или этой роли нельзя ставить задачи. Уберите его из списка.",
+  },
+  "errors.tasks.task_participants_invalid": {
+    uz: "Ishtirokchilar ro'yxatida xodim ikki marta yoki mas'ulning o'zi bor. Ro'yxatni tuzating.",
+    ru: "В списке участников сотрудник указан дважды или указан сам ответственный. Исправьте список.",
+  },
+  "errors.tasks.task_delete_not_allowed": {
+    uz: "Boshlangan vazifani faqat administrator yoki direktor o'chira oladi. Uni bekor qilishingiz mumkin.",
+    ru: "Начатую задачу может удалить только администратор или директор. Вы можете её отменить.",
+  },
   // To'lov sanasi sotuv kunidan oldin (yangi to'lovda yoki qoralama sanasi oldinga surilganda alohida kunli to'lov oldinda qolsa).
   "errors.sales.payment_before_sale": {
     uz: "To'lov sanasi sotuv sanasidan oldin bo'lishi mumkin emas. To'lov sanasini yoki sotuv sanasini o'zgartiring.",

@@ -25,6 +25,7 @@ import {
   BookOpenCheck,
   Bot,
   Boxes,
+  ListTodo,
   Building2,
   Calculator,
   CalendarCheck,
@@ -71,6 +72,7 @@ import { useAuthProfileStore } from "@/store/authProfileStore";
 import { tokenEgasi } from "@/lib/sessiyaIzolyatsiyasi";
 import { useSupportStore } from "@/store/supportStore";
 import { useJonliYangilash } from "@/hooks/useJonliYangilash";
+import { useVazifaHisoblagichlari } from "@/hooks/useVazifaHisoblagichlari";
 import { useIshlabChiqarishStore } from "@/store/ishlabChiqarishStore";
 import { sahifagaRuxsatBormi } from "@/lib/roles";
 import { modulYoqilganmi, yolModuli } from "@/lib/modullar";
@@ -109,6 +111,7 @@ const menyular: Menyu[] = [
     ],
   },
   { key: "mahsulotlar", path: "/mahsulotlar", icon: PackageSearch },
+  { key: "vazifalar", path: "/vazifalar", icon: ListTodo },
   {
     key: "ombor",
     path: "/ombor",
@@ -383,6 +386,8 @@ export default function YonPanel({
     yangilash: () => oqilmaganSoniniYangilash(),
     zaxiraMs: 60000,
   });
+  // "Vazifalar" yonidagi qizil raqam: kechikkan + qabul kutayotgan (GET /tasks/counters, 60 soniyada). Savdo vakiliga /tasks yo'q.
+  const { menyuSoni: vazifaSoni } = useVazifaHisoblagichlari(Boolean(profil) && sahifagaRuxsatBormi(profil, "/vazifalar"));
 
   // Foydalanuvchi tanlagan tartib (shu brauzerda, foydalanuvchi bo'yicha): yuqori bandlar va bo'lim ichidagi bandlar. Yangi qo'shilgan
   // menyu bandlari standart joyiga yaqin chiqadi; marshrut va ruxsatlar tartibga bog'liq emas.
@@ -810,7 +815,7 @@ export default function YonPanel({
               );
             }
 
-            const badge = menu.key === "qollabQuvvatlash" && oqilmaganXabarSoni > 0 ? oqilmaganXabarSoni : 0;
+            const badge = menu.key === "qollabQuvvatlash" && oqilmaganXabarSoni > 0 ? oqilmaganXabarSoni : menu.key === "vazifalar" ? vazifaSoni : 0;
 
             return (
               <div key={menu.path} className="yp-enter" style={tartibUslubi} data-tartib-kalit={menu.key}>
@@ -887,7 +892,7 @@ export default function YonPanel({
       <MobilNavigatsiya menyular={korinadiganMenyular.map((menu) => ({
         ...menu,
         label: t(`menu.${menu.key}`),
-        badge: menu.key === "qollabQuvvatlash" ? oqilmaganXabarSoni : undefined,
+        badge: menu.key === "qollabQuvvatlash" ? oqilmaganXabarSoni : menu.key === "vazifalar" ? vazifaSoni : undefined,
         bolalar: menu.bolalar?.map((bola) => ({ ...bola, label: t(`menu.${bola.key}`) })),
       }))} />
     </>

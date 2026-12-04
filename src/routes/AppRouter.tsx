@@ -35,6 +35,8 @@ const Xaridlar = lazy(() => import("@/Pages/Ombor/Xaridlar"))
 const Ombor = lazy(() => import("@/Pages/Ombor"))
 const XaridorUchot = lazy(() => import("@/Pages/XaridorUchot"))
 const BugungiIshlar = lazy(() => import("@/Pages/BugungiIshlar"))
+const Vazifalar = lazy(() => import("@/Pages/Vazifalar"))
+const VazifaKartasi = lazy(() => import("@/Pages/Vazifalar/VazifaKartasi"))
 const SavdoAgenti = lazy(() => import("@/Pages/SavdoAgenti"))
 const SfaOutlets = lazy(() => import("@/Pages/Sfa/SfaOutlets"))
 const SfaRoutes = lazy(() => import("@/Pages/Sfa/SfaRoutes"))
@@ -118,6 +120,9 @@ export default function AppRouter() {
         <Route path="/mijozlar" element={<XaridorUchot faolTab="xaridorlar" />} />
         {/* CRM: sotuvchining kunlik vazifalari (GET /crm/activities/agenda). */}
         <Route path="/mijozlar/bugungi-ishlar" element={<BugungiIshlar />} />
+        {/* Vazifalar: xodimlar o'rtasidagi ish vazifalari (backend /tasks). */}
+        <Route path="/vazifalar" element={<Vazifalar />} />
+        <Route path="/vazifalar/:id" element={<VazifaKartasi />} />
         <Route path="/mijozlar/kompaniya" element={<XaridorUchot faolTab="kompaniyalar" />} />
         <Route path="/mijozlar/yetkazib-beruvchilar" element={<XaridorUchot faolTab="yetkazib-beruvchilar" />} />
         {/* Ombor yo'nalishlari (hamkasb strukturasi saqlandi) */}

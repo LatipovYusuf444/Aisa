@@ -23,6 +23,21 @@
   "saved": "Saqlandi ✓",
   "savingToBackend": "Backendga saqlanmoqda...",
   "loadingGeneric": "Yuklanmoqda...",
+  "telegramUlash": {
+    "sarlavha": "Telegram",
+    "tavsif": "Ulasangiz, vazifa va bildirishnomalar do'kon botida keladi.",
+    "ulash": "Telegramni ulash",
+    "ulangan": "Ulangan",
+    "uzish": "Uzish",
+    "uzishSorov": "Telegram uzilsinmi? Bot sizga xabar yubormaydi.",
+    "uzildi": "Telegram uzildi",
+    "ulandi": "Telegram ulandi",
+    "qr": "Telegram bot QR-kodi",
+    "qrIzoh": "Telefoningiz kamerasi bilan QR-kodni skanerlang yoki tugmani bosing, so'ng botda \"Start\" ni bosing.",
+    "ochish": "Telegramda ochish",
+    "botYoq": "Do'konning Telegram boti hali sozlanmagan. Administrator Sozlamalar → Telegram bo'limida botni ulagach, botga /start {{kod}} yuboring.",
+    "kutilmoqda": "Ulanish kutilmoqda…"
+  },
   "profil": {
     "subtitle": "Shaxsiy ma'lumotlaringiz real hisobdan olinadi.",
     "loading": "Profil yuklanmoqda...",

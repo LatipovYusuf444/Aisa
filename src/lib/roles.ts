@@ -101,7 +101,8 @@ export function ishlabChiqarishYoliRuxsati(user: RoleLike | null | undefined, pa
 // 403 bilan yopadi, shuning uchun menyu va marshrutlar ham shunga mos
 // cheklanadi). ADMIN va DIREKTOR uchun cheklov yo'q — hammasi ochiq.
 // /savdo-agenti: backend /crm/chat va /leads ni CASHIER va STOREKEEPER uchun ham ochadi.
-const KASSIR_YOLLARI = ["/", "/savdo", "/mijozlar", "/savdo-agenti", "/kassa", "/sozlamalar"];
+// /vazifalar: backend /tasks CASHIER, STOREKEEPER, ADMIN, DIRECTOR uchun (FIELD_AGENT yo'q).
+const KASSIR_YOLLARI = ["/", "/savdo", "/mijozlar", "/savdo-agenti", "/kassa", "/sozlamalar", "/vazifalar"];
 
 function yolPrefiksiMosmi(pathname: string, path: string) {
   return pathname === path || pathname.startsWith(`${path}/`);

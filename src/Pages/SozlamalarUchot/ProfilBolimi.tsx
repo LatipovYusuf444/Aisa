@@ -13,6 +13,7 @@ import AvatarYuklash, { type TanlanganRasm } from "@/Components/common/AvatarYuk
 import { avatarApi } from "@/api/avatarApi";
 import { getApiErrorMessage } from "@/api/sozlamalarApi";
 import { useAvatarUrl } from "@/store/avatarStore";
+import TelegramUlash from "./TelegramUlash";
 // Server xatosini profil maydoniga bog'lash (kalit — backend maydon nomi; fullName "Ism" maydonida ko'rsatiladi).
 const PROFIL_XATO_QOIDALARI: Record<string, XatoMaydonQoidasi> = {
   email: { maydonlar: ["email"], kodlar: ["email"], sozlar: ["email", "e-mail", "почт"] },
@@ -133,6 +134,8 @@ export default function ProfilBolimi() {
         <Maydon label={t("profil.fields.login")}><input value={profil?.username ?? ""} disabled className={maydonKlass}/></Maydon>
         <Maydon label={t("profil.fields.role")}><input value={profil?.role ?? ""} disabled className={maydonKlass}/></Maydon>
         {/* Kirishdagi "Do'kon kodi" (Workspace.slug): xodimlarga aytish uchun. Platforma xodimida do'kon yo'q. */}
+        {/* TZ 0.1: xodimni do'kon botiga ulash (QR + havola, holat 3 soniyada tekshiriladi). Platforma xodimida do'kon/bot yo'q. */}
+        {profil?.workspaceId && <div className="sm:col-span-2"><TelegramUlash /></div>}
         {profil?.workspace?.slug && <div className="sm:col-span-2">
           <Maydon label={t("profil.fields.workspaceCode")}><input value={profil.workspace.slug} readOnly onFocus={(e) => e.currentTarget.select()} className={`${maydonKlass} font-mono`}/></Maydon>
           <p className="mt-1.5 text-xs font-medium text-slate-400">{t("profil.workspaceCodeHint")}</p>

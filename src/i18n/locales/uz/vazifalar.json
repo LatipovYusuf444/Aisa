@@ -1,0 +1,195 @@
+{
+  "sarlavha": "Vazifalar",
+  "tavsif": "Xodimlarga ish berish va bajarilishini kuzatish",
+  "yangi": "Vazifa berish",
+  "qidiruv": "Vazifa nomi bo'yicha qidirish",
+  "yuklanmoqda": "Yuklanmoqda…",
+  "qaytaUrinish": "Qayta urinish",
+  "tablar": {
+    "menga": "Menga berilgan",
+    "menBergan": "Men bergan",
+    "kuzatuvchi": "Kuzatuvchiman",
+    "kechikkan": "Kechikkan",
+    "bugun": "Bugun",
+    "qabul": "Qabul qilishim kerak",
+    "hammasi": "Barcha vazifalar"
+  },
+  "korinish": {
+    "royxat": "Ro'yxat",
+    "kanban": "Kanban",
+    "kalendar": "Kalendar"
+  },
+  "filtr": {
+    "masul": "Mas'ul",
+    "hammasi": "Hammasi",
+    "ustuvorlik": "Ustuvorlik",
+    "dan": "Muddat: dan",
+    "gacha": "gacha",
+    "tozalash": "Tozalash"
+  },
+  "holat": {
+    "NEW": "Yangi",
+    "IN_PROGRESS": "Bajarilmoqda",
+    "REVIEW": "Tekshiruvda",
+    "DONE": "Bajarildi",
+    "DEFERRED": "Kechiktirilgan",
+    "CANCELLED": "Bekor qilingan"
+  },
+  "ustuvorlik": {
+    "HIGH": "Yuqori",
+    "NORMAL": "Oddiy",
+    "LOW": "Past"
+  },
+  "amal": {
+    "start": "Boshlash",
+    "finish": "Bajarildi",
+    "accept": "Qabul qilish",
+    "return": "Qaytarish",
+    "defer": "Kechiktirish",
+    "resume": "Davom ettirish",
+    "cancel": "Vazifani bekor qilish"
+  },
+  "amalBajarildi": {
+    "NEW": "Vazifa yangi holatga qaytdi",
+    "IN_PROGRESS": "Vazifa bajarilmoqda",
+    "REVIEW": "Vazifa beruvchining tekshiruviga yuborildi",
+    "DONE": "Vazifa bajarildi",
+    "DEFERRED": "Vazifa kechiktirildi",
+    "CANCELLED": "Vazifa bekor qilindi"
+  },
+  "jadval": {
+    "nomi": "Vazifa",
+    "masul": "Mas'ul",
+    "muddat": "Muddat",
+    "holat": "Holat",
+    "ustuvorlik": "Ustuvorlik"
+  },
+  "muddatsiz": "Muddatsiz",
+  "kechikdi": {
+    "daqiqa": "{{son}} daqiqa kechikdi",
+    "soat": "{{son}} soat kechikdi",
+    "kun": "{{son}} kun kechikdi"
+  },
+  "xodim": "Xodim",
+  "siz": "Siz",
+  "bosh": {
+    "sarlavha": "Hali vazifa yo'q",
+    "tavsif": "Bu bo'limda hozircha vazifa yo'q. Xodimga ish bering — u vazifani ko'radi va holatini yangilab boradi.",
+    "tugma": "Birinchi vazifani berish",
+    "filtr": "Tanlangan filtr bo'yicha vazifa topilmadi."
+  },
+  "kanban": {
+    "notogri": "Bu ustunga o'tkazib bo'lmaydi: vazifa holati yoki sizning huquqingiz yo'l bermaydi.",
+    "bosh": "Bo'sh",
+    "kechiktirilgan": "Kechiktirilgan"
+  },
+  "kalendar": {
+    "kunlar": ["Du", "Se", "Ch", "Pa", "Ju", "Sh", "Ya"],
+    "oylar": ["Yanvar", "Fevral", "Mart", "Aprel", "May", "Iyun", "Iyul", "Avgust", "Sentabr", "Oktabr", "Noyabr", "Dekabr"],
+    "oldingi": "Oldingi oy",
+    "keyingi": "Keyingi oy",
+    "bugun": "Bugun",
+    "muddatsizlar": "Muddatsiz vazifalar: {{son}} ta (kalendarda ko'rinmaydi)",
+    "yana": "yana {{son}}"
+  },
+  "kopRoyxat": "Ko'rsatilgani: {{son}} / {{jami}}",
+  "forma": {
+    "yaratishSarlavha": "Yangi vazifa",
+    "tahrirSarlavha": "Vazifani tahrirlash",
+    "nomi": "Nomi",
+    "nomiPlaceholder": "Masalan: Ombordagi qoldiqni sanab chiqish",
+    "masul": "Mas'ul",
+    "masulTanlang": "Xodimni tanlang",
+    "masulQidiruv": "Xodim qidirish",
+    "muddat": "Muddat",
+    "tez": {
+      "bugun": "Bugun 18:00",
+      "ertaga": "Ertaga",
+      "haftaOxiri": "Hafta oxiri",
+      "sana": "Sana tanlash",
+      "tozalash": "Muddatsiz"
+    },
+    "kunOxiri": "{{sana}} (kun oxirigacha)",
+    "tavsif": "Tavsif",
+    "tavsifPlaceholder": "Nima qilish kerak, qanday natija kutilmoqda",
+    "ustuvorlik": "Ustuvorlik",
+    "yana": "Yana",
+    "hamkorlar": "Hamkorlar (birga bajaradi)",
+    "kuzatuvchilar": "Kuzatuvchilar",
+    "ishtirokchiQosh": "Xodim qo'shish",
+    "mijoz": "Mijozga bog'lash",
+    "mijozQidiruv": "Mijoz nomi yoki telefoni",
+    "mijozYoq": "Mijoz topilmadi",
+    "qabulQilaman": "Bajarilgach qabul qilaman",
+    "qabulIzoh": "Mas'ul \"Bajarildi\" desa, vazifa sizning tekshiruvingizga tushadi.",
+    "qabulOzi": "O'zingizga bergan vazifada qabul kerak emas.",
+    "qabulQulf": "Bu belgini faqat vazifa Yangi yoki Bajarilmoqda holatida o'zgartirish mumkin.",
+    "tezOrada": "Checklist, fayl biriktirish va takrorlash tez orada qo'shiladi.",
+    "berish": "Vazifa berish",
+    "saqlash": "O'zgarishlarni saqlash",
+    "yopish": "Yopish",
+    "nomiKerak": "Vazifa nomini yozing.",
+    "masulKerak": "Mas'ul xodimni tanlang.",
+    "yaratildi": "Vazifa berildi",
+    "saqlandi": "Vazifa saqlandi",
+    "ozgarishYoq": "O'zgarish yo'q"
+  },
+  "karta": {
+    "orqaga": "Vazifalarga qaytish",
+    "tavsif": "Tavsif",
+    "tavsifYoq": "Tavsif yozilmagan",
+    "checklist": "Checklist",
+    "checklistYoq": "Checklist yo'q",
+    "fayllar": "Fayllar",
+    "fayllarTezOrada": "Fayl biriktirish tez orada qo'shiladi.",
+    "masul": "Mas'ul",
+    "beruvchi": "Beruvchi",
+    "muddat": "Muddat",
+    "ustuvorlik": "Ustuvorlik",
+    "hamkorlar": "Hamkorlar",
+    "kuzatuvchilar": "Kuzatuvchilar",
+    "mijoz": "Mijoz",
+    "mijozOchish": "Mijoz kartasini ochish",
+    "savdo": "Savdo",
+    "savdoOchish": "Savdoni ochish",
+    "qabul": "Qabul",
+    "qabulKerak": "Bajarilgach beruvchi qabul qiladi",
+    "yaratilgan": "Yaratilgan",
+    "izohlar": "Izohlar",
+    "tarix": "Tarix",
+    "izohYoq": "Hali izoh yo'q",
+    "izohTezOrada": "Izoh yozish tez orada qo'shiladi. Hozircha izoh vazifani qaytarish, kechiktirish yoki bekor qilishda yoziladi.",
+    "amalYoq": "Bu vazifada siz uchun amal yo'q",
+    "tahrirlash": "Tahrirlash",
+    "ochirish": "O'chirish",
+    "ochirishSorov": "Vazifa o'chirilsinmi? Uni qayta tiklab bo'lmaydi.",
+    "ochirildi": "Vazifa o'chirildi",
+    "topilmadi": "Vazifa topilmadi yoki uni ko'rishga huquqingiz yo'q.",
+    "tarixQator": {
+      "created": "vazifani yaratdi",
+      "status": "holatni o'zgartirdi: {{eski}} → {{yangi}}",
+      "field_changed": "o'zgartirdi: {{maydon}}",
+      "participants_changed": "ishtirokchilarni o'zgartirdi",
+      "boshqa": "o'zgartirdi"
+    },
+    "maydon": {
+      "title": "nomi",
+      "description": "tavsif",
+      "priority": "ustuvorlik",
+      "deadlineAt": "muddat",
+      "responsibleId": "mas'ul",
+      "requiresAcceptance": "qabul talabi",
+      "partnerId": "mijoz",
+      "saleId": "sotuv"
+    }
+  },
+  "izohOynasi": {
+    "return": "Nima uchun qaytaryapsiz?",
+    "cancel": "Nima uchun bekor qilyapsiz?",
+    "defer": "Nima uchun kechiktiryapsiz? (ixtiyoriy)",
+    "placeholder": "Izoh yozing",
+    "kerak": "Izoh yozing: mas'ul nimani tuzatishi kerakligini bilsin.",
+    "tasdiq": "Tasdiqlash",
+    "bekor": "Ortga"
+  }
+}

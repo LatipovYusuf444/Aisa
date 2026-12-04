@@ -16,6 +16,8 @@ export type JoriyFoydalanuvchi = {
   role: FoydalanuvchiRoli | string;
   isActive?: boolean;
   telegramId?: string | null;
+  // Xodim bot orqali ulangan vaqt (POST /auth/me/telegram-link → /start <kod>); null — ulanmagan (staff-bot unga ishonmaydi).
+  telegramLinkedAt?: string | null;
   isStaff?: boolean;
   // /auth/me faol grantlarni ham qaytaradi (masalan, RETURN_CANCEL).
   grants?: Array<{ id?: string; code: string; isActive?: boolean }>;
