@@ -1,14 +1,12 @@
 import { useTranslation } from "react-i18next";
-import { useKassaSotuvi } from "@/hooks/useKassaSotuvlari";
-import type { KassaSotuvKeshi } from "@/lib/kassaSotuvKeshi";
-import { amaliyotSotuvIdsi, nomQismlari } from "./nomQismlari";
+import { nomQismlari } from "./nomQismlari";
 import type { KassaAmaliyoti } from "./types";
 
-// Jadvaldagi "Nomi" katagi. Katak ekranda bo'lgandagina (ya'ni jadvalning ochiq sahifasidagina) sotuv mahsulotlari so'raladi.
-export default function NomiKatagi({ amaliyot, kesh }: { amaliyot: KassaAmaliyoti; kesh: KassaSotuvKeshi }) {
+// Jadvaldagi "Nomi" katagi: sotuv raqami va mahsulot nomlari qatorning o'zidan (backend GET /finance/transactions → `sale`, 04.12).
+// Avval har qator uchun GET /sales/:id so'ralardi — endi so'rov yo'q.
+export default function NomiKatagi({ amaliyot }: { amaliyot: KassaAmaliyoti }) {
   const { t } = useTranslation("kassa_uchot");
-  const sotuv = useKassaSotuvi(kesh, amaliyotSotuvIdsi(amaliyot));
-  const { sarlavha, tafsilot } = nomQismlari(amaliyot, sotuv, t);
+  const { sarlavha, tafsilot } = nomQismlari(amaliyot, amaliyot.sotuv, t);
   return (
     <span className="block min-w-0" title={[sarlavha, tafsilot].filter(Boolean).join(" — ")}>
       <span className="block truncate font-semibold text-slate-700">{sarlavha}</span>

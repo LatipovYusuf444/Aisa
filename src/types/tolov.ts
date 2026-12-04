@@ -47,6 +47,8 @@ export type FinanceTransaction = {
   responsibleId?: string | null; responsibleName?: string | null;
   counterpartyType?: "CUSTOMER" | "SUPPLIER" | "EMPLOYEE" | null;
   counterpartyId?: string | null; counterpartyName?: string | null;
+  // 04.12: sotuv qatorlarida (source SALE) va sotuvga bog'langan kassa amaliyotida — raqam va mahsulot nomlari; boshqalarida null.
+  sale?: { id: string; docNumber?: string | null; isOpeningDebt?: boolean; productNames?: string[]; productCount?: number } | null;
 };
 
 export type TolovMoliyaManbalari = {

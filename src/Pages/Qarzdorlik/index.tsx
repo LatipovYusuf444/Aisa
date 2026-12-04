@@ -50,15 +50,13 @@ export default function Qarzdorliklar({ sotuvlar, onSotuvniOchish, onYangilash, 
     });
     return () => controller.abort();
   }, [guruhlangan, revision]);
-  // GET /sales?openingDebt=true qatorlarida faqat customerId bor (customer obyekti kelmaydi): Savdo sahifasidagidek
-  // do'kon ro'yxatlaridan boyitiladi, ro'yxatda yo'q mijozlar id bo'yicha olinadi — aks holda nom "Doimiy mijoz" bo'lib qoladi.
+  // GET /sales?openingDebt=true qatorlarida backend `customer` ({ id, firstName, lastName }, 04.12) beradi — mijoz uchun alohida so'rov yo'q;
+  // Savdo sahifasidagidek do'kon ro'yxatlaridan boyitiladi (telefon va boshqa maydonlar ro'yxatdagi mijozdan).
   const sotuvlarniBoyitish = useSavdoStore((state) => state.sotuvlarniBoyitish);
-  const mijozlarniTuldirish = useSavdoStore((state) => state.mijozlarniTuldirish);
   const mijozlarniOldindanYuklash = useSavdoStore((state) => state.mijozlarniOldindanYuklash);
   const mijozlar = useSavdoStore((state) => state.mijozlar);
   const mijozKompaniyalari = useSavdoStore((state) => state.mijozKompaniyalari);
-  const [mijozlarTayyor, setMijozlarTayyor] = useState(false);
-  useEffect(() => { void mijozlarniOldindanYuklash().finally(() => setMijozlarTayyor(true)); }, [mijozlarniOldindanYuklash]);
+  useEffect(() => { void mijozlarniOldindanYuklash(); }, [mijozlarniOldindanYuklash]);
   useEffect(() => {
     const refresh = () => setRevision((value) => value + 1);
     window.addEventListener("savdo:yangilandi", refresh);
@@ -79,11 +77,6 @@ export default function Qarzdorliklar({ sotuvlar, onSotuvniOchish, onYangilash, 
     // eslint-disable-next-line react-hooks/exhaustive-deps -- sotuvlarniBoyitish do'kon holatidagi mijozlar/kompaniyalar ro'yxatini o'qiydi
     [openingDebts, mijozlar, mijozKompaniyalari, sotuvlarniBoyitish]
   );
-  useEffect(() => {
-    if (!mijozlarTayyor) return;
-    const idlar = boyitilganQarzlar.flatMap((sotuv) => (sotuv.customerId && !sotuv.customer ? [sotuv.customerId] : []));
-    if (idlar.length > 0) void mijozlarniTuldirish(idlar);
-  }, [mijozlarTayyor, boyitilganQarzlar, mijozlarniTuldirish]);
   const hujjatlar = useMemo(() => Array.from(new Map([
     ...(openingLoaded ? sotuvlar.filter((item) => !item.isOpeningDebt) : sotuvlar),
     ...boyitilganQarzlar,

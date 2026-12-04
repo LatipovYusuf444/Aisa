@@ -183,7 +183,6 @@ test('customer payment link opens a new payment with the selected customer and c
     '@/store/authProfileStore': { useAuthProfileStore: selector => selector({ profil: { role: 'DIREKTOR' } }) },
     '@/lib/roles': { rolniNormallashtirish: value => value },
     '@/lib/kassaNomlari': numbering,
-    '@/hooks/useKassaSotuvlari': { useKassaSotuvKeshi: () => ({ olingan: () => undefined }) },
     './yordamchilar': { kassaSummasi: cash.cashAmount },
   });
   let tree = screen.render();
@@ -293,7 +292,6 @@ test('kassa uses server totals, preserves ledger currencies, excludes duplicate/
     '@/lib/kassaNomlari': numbering,
     '@/lib/hujjatRaqamiMatni': raqamMatni,
     '@/lib/qarzTaqsimoti': taqsimot,
-    '@/hooks/useKassaSotuvlari': { useKassaSotuvKeshi: () => ({ olingan: () => undefined }) },
     './yordamchilar': { kassaSummasi: cash.cashAmount, sanaFormat: dates.kunMatni },
     '@/api/accountsApi': { foydalanuvchilarApi: { royxat: async () => [] } },
     '@/api/omborApi': { filiallarApi: { royxat: async () => [] } },
@@ -335,7 +333,6 @@ test('customer payment confirm shows the allocation; a failed confirm rebinds th
     '@/lib/kassaNomlari': numbering,
     '@/lib/hujjatRaqamiMatni': raqamMatni,
     '@/lib/qarzTaqsimoti': taqsimot,
-    '@/hooks/useKassaSotuvlari': { useKassaSotuvKeshi: () => ({ olingan: () => undefined }) },
     './yordamchilar': { kassaSummasi: cash.cashAmount, sanaFormat: dates.kunMatni },
     './taqsimotXabari': { taqsimotXabariniKorsatish: value => shown.push(value) },
     '@/api/valyutaShubhasi': { shubhaliValyutaBilanBajarish: action => action() },

@@ -1,6 +1,7 @@
 // Kassa UI modeli backenddagi finance transactionlardan shakllantiriladi.
 import type { QarzTaqsimotQatori } from "@/types/qarzTaqsimoti";
 import type { ObyektOrtiqchasi } from "@/types/obyekt";
+import type { KassaSotuvi } from "@/lib/kassaNomlari";
 
 export type KassaKanali = "naqd" | "bank" | "ilova"; // to'lov turi / hisob
 export type KassaYonalishi = "tushum" | "chiqim";
@@ -34,6 +35,8 @@ export type KassaAmaliyoti = {
   employeeId?: string;
   responsibleId?: string;
   saleId?: string;
+  // Bog'langan sotuv: raqam, birinchi 3 tagacha mahsulot nomi va qatorlar soni (backend `sale`, 04.12) — "Nomi" katagi uchun.
+  sotuv?: KassaSotuvi;
   purchaseId?: string;
   raqam: string; // jadvalda va ko'rinishda: har bir bo'limda K1, K2, ... (hujjatning o'z raqami `hujjatRaqami`da)
   hujjatRaqami?: string; // backend hujjat raqami: sotuv uchun SOT-000014, kassa amaliyoti uchun uning docNumber'i

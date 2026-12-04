@@ -89,7 +89,6 @@ export default function Savdo() {
     xatolikniTozalash,
     sotuvlarniBoyitish,
     mijozlarniOldindanYuklash,
-    mijozlarniTuldirish,
     qaytarishlarniYuklash,
   } = useSavdoStore(useShallow((holat) => ({
     sotuvlar: holat.sotuvlar,
@@ -125,7 +124,6 @@ export default function Savdo() {
     xatolikniTozalash: holat.xatolikniTozalash,
     sotuvlarniBoyitish: holat.sotuvlarniBoyitish,
     mijozlarniOldindanYuklash: holat.mijozlarniOldindanYuklash,
-    mijozlarniTuldirish: holat.mijozlarniTuldirish,
     qaytarishlarniYuklash: holat.qaytarishlarniYuklash,
   })));
   const [searchParams, setSearchParams] = useSearchParams();
@@ -256,9 +254,8 @@ export default function Savdo() {
   }, [qoldiqKerak, qoldiqlarniYuklash]);
 
   // Mijozlar ro'yxati og'ir boshlang'ich yuklash (ombor qoldig'i, katalog) tugashini kutmaydi: sotuvlar ro'yxatida nomlar darrov chiqadi.
-  const [mijozlarTayyor, setMijozlarTayyor] = useState(false);
   useEffect(() => {
-    void mijozlarniOldindanYuklash().finally(() => setMijozlarTayyor(true));
+    void mijozlarniOldindanYuklash();
   }, [mijozlarniOldindanYuklash]);
 
   // Bildirishnomadan (mijoz nakladnoyga javob bergan) /savdo?sotuv=<id> havolasi: sotuv kartasi ochiladi, havola tozalanadi.
@@ -317,12 +314,7 @@ export default function Savdo() {
     [serverXom, mijozlar, mijozKompaniyalari, xodimlar, omborlar, qoldiqlar]
   );
 
-  // Sotuvga biriktirilgan, lekin mijozlar ro'yxatida topilmagan mijozlar (ro'yxat to'liq emas yoki mijoz keyin qo'shilgan) id bo'yicha olinadi.
-  useEffect(() => {
-    if (!mijozlarTayyor) return;
-    const idlar = [...sotuvlar, ...serverQatorlar].flatMap((sotuv) => (sotuv.customerId && !sotuv.customer ? [sotuv.customerId] : []));
-    if (idlar.length > 0) void mijozlarniTuldirish(idlar);
-  }, [mijozlarTayyor, sotuvlar, serverQatorlar, mijozlarniTuldirish]);
+  // Mijoz nomi sotuvning o'zidan (backend `customer`, 04.12): ro'yxatda topilmagan yoki o'chirilgan mijoz uchun alohida so'rov yo'q.
 
   useEffect(() => {
     const kechiktirish = window.setTimeout(() => setQidiruvKechiktirilgan(qidiruv.trim()), 350);

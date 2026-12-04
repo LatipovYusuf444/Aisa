@@ -75,10 +75,8 @@ function sahifaniYaratish({ openingDebts, mijozlar, obyektJamlar = [] }) {
     mijozKompaniyalari: [],
     sotuvlarniBoyitish: items => items.map(item => item.customer || !item.customerId ? item : { ...item, customer: store.mijozlar.find(mijoz => mijoz.id === item.customerId) }),
     mijozlarniOldindanYuklash: async () => {},
-    mijozlarniTuldirish: async ids => {
-      calls.push([...ids]);
-      store.mijozlar = [...store.mijozlar, ...ids.filter(id => !store.mijozlar.some(mijoz => mijoz.id === id)).map(id => ({ id, firstName: '4-54', lastName: '', phone: '+998 90 123 45 67' }))];
-    },
+    // Mijoz uchun alohida so'rov endi yo'q: chaqirilsa test buni ko'radi.
+    mijozlarniTuldirish: async ids => { calls.push([...ids]); },
   };
   const { react, render } = hooksRuntime();
   const component = compile('../src/Pages/Qarzdorlik/index.tsx', {
@@ -99,14 +97,17 @@ function sahifaniYaratish({ openingDebts, mijozlar, obyektJamlar = [] }) {
 
 const qarz = { id: 'debt-1', number: '37984209', isOpeningDebt: true, status: 'CONFIRMED', customerId: 'c-454', currency: 'USD', totalAmount: '915.57', paidAmount: '0', debtAmount: '915.57', date: '2026-10-01' };
 
-test('opening debt whose customer is not in the loaded list is fetched by id and shown with the real name and phone', async () => {
-  const sahifa = sahifaniYaratish({ openingDebts: [qarz], mijozlar: [] });
+// 04.12: GET /sales har sotuvda `customer` ({ id, firstName, lastName }) beradi — o'chirilgan mijozda ham. Mijoz uchun alohida so'rov yo'q.
+test('opening debt carries the backend customer: the real name is shown without any per-customer request (deleted customer too)', async () => {
+  const sahifa = sahifaniYaratish({ openingDebts: [{ ...qarz, customer: { id: 'c-454', firstName: '4-54', lastName: '' } }], mijozlar: [] });
   const matnlar = texts(await sahifa.render());
-  assert.deepEqual(sahifa.calls[0], ['c-454']);
+  assert.deepEqual(sahifa.calls, []);
   assert.ok(matnlar.includes('4-54'), matnlar.join(' | '));
-  assert.ok(matnlar.includes('+998 90 123 45 67'));
   assert.equal(matnlar.includes(yordamchilar.BIRIKTIRILGAN_MIJOZ_NOMI), false);
-  assert.equal(matnlar.includes('noPhone'), false);
+  const sahifaKodi = readFileSync(new URL('../src/Pages/Qarzdorlik/index.tsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(sahifaKodi, /mijozlarniTuldirish/);
+  assert.doesNotMatch(readFileSync(new URL('../src/Pages/Savdo/index.tsx', import.meta.url), 'utf8'), /mijozlarniTuldirish/);
+  assert.doesNotMatch(readFileSync(new URL('../src/store/savdoStore.ts', import.meta.url), 'utf8'), /mijozlarApi\.olish/);
 });
 
 test('opening debt customer already in the store list is used directly without an extra request', async () => {

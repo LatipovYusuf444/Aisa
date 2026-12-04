@@ -57,9 +57,37 @@ export function sotuvMahsulotNomlari(qatorlar: readonly SotuvQatoriNomi[] | null
   return nomlar;
 }
 
-/** Jadval katagiga sig'adigan miqdorda nom: birinchi `chegara` ta ko'rsatiladi, qolgani `yana` sonida. */
-export function mahsulotlarQisqacha(nomlar: readonly string[], chegara = 3): { korinadi: string[]; yana: number } {
-  return { korinadi: nomlar.slice(0, chegara), yana: Math.max(nomlar.length - chegara, 0) };
+/**
+ * Jadval katagiga sig'adigan miqdorda nom: birinchi `chegara` ta ko'rsatiladi, qolgani `yana` sonida. `jami` — sotuvdagi hamma qatorlar
+ * soni (backend `productCount`; `productNames` faqat birinchi 3 tasi): berilsa "+N" = jami − ko'rsatilgan.
+ */
+export function mahsulotlarQisqacha(nomlar: readonly string[], chegara = 3, jami?: number): { korinadi: string[]; yana: number } {
+  const korinadi = nomlar.slice(0, chegara);
+  return { korinadi, yana: Math.max((jami ?? nomlar.length) - korinadi.length, 0) };
+}
+
+/** Kassa qatoridagi sotuv: raqam, birinchi 3 tagacha qator nomi va hamma qatorlar soni. */
+export type KassaSotuvi = { raqam: string; mahsulotlar: string[]; mahsulotSoni?: number; isOpeningDebt?: boolean };
+
+/** Backend GET /finance/transactions qatoridagi `sale` (04.12). Sotuvga bog'lanmagan yoki o'chirilgan sotuvda null. */
+export type FinanceSotuvi = { id?: string | null; docNumber?: string | null; isOpeningDebt?: boolean | null; productNames?: readonly unknown[] | null; productCount?: number | string | null };
+
+/**
+ * `sale` → jadval uchun sotuv ma'lumoti (har qator uchun GET /sales/:id endi kerak emas). productNames — tayyor matn ("Mahsulot (variant)"),
+ * sotuv qatorlari tartibida; productCount — hamma qatorlar soni (boshlang'ich qarzda 0).
+ */
+export function kassaSotuviniOqish(sale: FinanceSotuvi | null | undefined): KassaSotuvi | undefined {
+  if (!sale || typeof sale !== "object") return undefined;
+  const mahsulotlar = (Array.isArray(sale.productNames) ? sale.productNames : [])
+    .map((nom) => (typeof nom === "string" ? nom.trim() : ""))
+    .filter(Boolean);
+  const soni = Number(sale.productCount);
+  return {
+    raqam: typeof sale.docNumber === "string" ? sale.docNumber.trim() : "",
+    mahsulotlar,
+    mahsulotSoni: Number.isFinite(soni) && soni >= 0 ? soni : mahsulotlar.length,
+    isOpeningDebt: sale.isOpeningDebt === true,
+  };
 }
 
 /** Sotuv hujjat raqami: backend `number`, `documentNumber` yoki `docNumber`dan birini qaytaradi (SOT-000014). */

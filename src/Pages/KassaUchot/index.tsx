@@ -43,7 +43,7 @@ import type {
 import KengaytiriladiganJadval, { type Ustun } from "../HisobotUchot/KengaytiriladiganJadval";
 import KassaAmaliyotModal from "./KassaAmaliyotModal";
 import NomiKatagi from "./NomiKatagi";
-import { amaliyotSotuvIdsi, nomQismlari } from "./nomQismlari";
+import { nomQismlari } from "./nomQismlari";
 import ZavodBonusi from "./ZavodBonusi";
 import type { KassaAmaliyoti, KassaAmaliyotTuri, KassaKanali, KassaYonalishi } from "./types";
 import { kassaSummasi, sanaFormat } from "./yordamchilar";
@@ -55,10 +55,9 @@ import ModalTablari from "@/Components/common/ModalTablari";
 import TasdiqlashOynasi from "@/Components/common/TasdiqlashOynasi";
 import { KiritilganBelgisi } from "@/Components/common/HujjatSanasi";
 import { toshkentKuni } from "@/lib/hujjatSanasi";
-import { kassaRaqamlari, kassaTartibi } from "@/lib/kassaNomlari";
+import { kassaRaqamlari, kassaSotuviniOqish, kassaTartibi } from "@/lib/kassaNomlari";
 import LoadingState from "@/Components/common/LoadingState";
 import { useHujjatniBekorQilishMumkinmi } from "@/hooks/useHujjatniOchirishMumkinmi";
-import { useKassaSotuvKeshi } from "@/hooks/useKassaSotuvlari";
 import { useAuthProfileStore } from "@/store/authProfileStore";
 import { rolniNormallashtirish } from "@/lib/roles";
 import { hujjatRaqamiMatni } from "@/lib/hujjatRaqamiMatni";
@@ -160,6 +159,7 @@ export default function KassaUchot() {
       izoh: item.note ?? "",
       backendSource: item.source,
       backendRefId: item.refId ?? item.id,
+      sotuv: kassaSotuviniOqish(item.sale),
       backendBranchId: item.branchId ?? undefined,
       readonly: true,
     };
@@ -290,13 +290,23 @@ export default function KassaUchot() {
       const transactionRows = report.items.map((item) => {
         const operation = item.source === "CASH_OPERATION" ? operationMap.get(item.refId ?? item.id) : undefined;
         if (!operation) return amaliyotgaMoslash(item, userMap, branchMap);
-        return { ...cashOperationgaMoslash(operation, userMap, branchMap), summa: Number(item.amount), valyuta: valyutaYokiAsosiy(item.currency), sana: item.date };
+        return { ...cashOperationgaMoslash(operation, userMap, branchMap), summa: Number(item.amount), valyuta: valyutaYokiAsosiy(item.currency), sana: item.date, sotuv: kassaSotuviniOqish(item.sale) };
       });
       const transactionOperationIds = new Set(report.items.filter((item) => item.source === "CASH_OPERATION").map((item) => item.refId ?? item.id));
+      // Qoralama/bekor kassa amaliyotlari ledgerda yo'q: bog'langan sotuv ma'lumoti shu sotuvning ledger qatorlaridan (sale.id bo'yicha).
+      const sotuvlarXaritasi = new Map<string, NonNullable<ReturnType<typeof kassaSotuviniOqish>>>();
+      for (const item of [...report.items, ...fullTransactions]) {
+        const sotuv = item.sale?.id ? kassaSotuviniOqish(item.sale) : undefined;
+        if (item.sale?.id && sotuv && !sotuvlarXaritasi.has(item.sale.id)) sotuvlarXaritasi.set(item.sale.id, sotuv);
+      }
       // Tasdiqlangan pul harakatlari faqat umumiy ledgerdan. Qoralama/bekor hujjatlar boshqarish uchun qoladi.
       const operationRows = cashOperations.items
         .filter((item) => item.status !== "CONFIRMED" && !transactionOperationIds.has(item.id))
-        .map((item) => cashOperationgaMoslash(item, userMap, branchMap))
+        .map((item) => {
+          const amaliyot = cashOperationgaMoslash(item, userMap, branchMap);
+          const sotuv = amaliyot.saleId ? sotuvlarXaritasi.get(amaliyot.saleId) : undefined;
+          return sotuv ? { ...amaliyot, sotuv } : amaliyot;
+        })
         .filter((item) => {
           const day = toshkentKuni(item.sana);
           const text = [item.raqam, item.nomi, item.kontragent, item.masul, item.izoh].join(" ").toLowerCase();
@@ -585,12 +595,9 @@ export default function KassaUchot() {
       .sort((a, b) => kassaTartibi(b, a));
   }, [amaliyotlar, hujjatRaqamlari]);
 
-  // "Nomi" katagidagi sotuv raqami va mahsulot nomlari ekranda turgan qatorlar uchungina, fonda olinadi (NomiKatagi).
-  const sotuvKeshi = useKassaSotuvKeshi();
-
-  // Ochilayotgan oynaga (ko'rinish, o'chirish tasdig'i) jadvaldagi bilan bir xil nom beriladi; sotuv hali olinmagan bo'lsa — sarlavhaning o'zi.
+  // Ochilayotgan oynaga (ko'rinish, o'chirish tasdig'i) jadvaldagi bilan bir xil nom beriladi (sotuv ma'lumoti qatorning o'zida).
   function nomBilan(amaliyot: KassaAmaliyoti): KassaAmaliyoti {
-    const { sarlavha, tafsilot } = nomQismlari(amaliyot, sotuvKeshi.olingan(amaliyotSotuvIdsi(amaliyot)), t);
+    const { sarlavha, tafsilot } = nomQismlari(amaliyot, amaliyot.sotuv, t);
     return { ...amaliyot, nomSarlavhasi: sarlavha, nomTafsiloti: tafsilot };
   }
 
@@ -634,7 +641,7 @@ export default function KassaUchot() {
       id: "nomi",
       nom: t("table.nomi"),
       kenglik: 280,
-      katak: (a) => <NomiKatagi amaliyot={a} kesh={sotuvKeshi} />,
+      katak: (a) => <NomiKatagi amaliyot={a} />,
     },
     {
       id: "kontragent",

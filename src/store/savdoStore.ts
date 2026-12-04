@@ -30,7 +30,6 @@ import {
   xodimlarRoyxatiniOlish,
 } from "@/api/savdoApi";
 import { getApiErrorMessage } from "@/api/sozlamalarApi";
-import { mijozlarApi } from "@/api/partnersApi";
 import type {
   MijozTanlovi,
   OmborTanlovi,
@@ -196,7 +195,10 @@ function sotuvniBoglanganMalumotlarBilanBoyitish(
     qoldiqlar?: QoldiqTanlovi[];
   }
 ) {
-  const customer = sotuv.customer ?? malumotlar.mijozlar.find((item) => item.id === sotuv.customerId);
+  // Backend sotuvda `customer` ni o'zi beradi (04.12: { id, firstName, lastName }, o'chirilgan mijozda ham; mijozsiz savdoda null) — mijoz
+  // uchun alohida so'rov yo'q. Ro'yxatda bo'lsa uning to'liq ma'lumoti (telefon, valyuta...) ostida, ism backenddagi joriy nom.
+  const royxatdagi = sotuv.customerId ? malumotlar.mijozlar.find((item) => item.id === sotuv.customerId) : undefined;
+  const customer = sotuv.customer && royxatdagi ? { ...royxatdagi, ...sotuv.customer } : sotuv.customer ?? royxatdagi;
   const clientCompany =
     sotuv.clientCompany ??
     malumotlar.mijozKompaniyalari.find((item) => item.id === sotuv.clientCompanyId);
@@ -228,9 +230,6 @@ function sotuvniBoglanganMalumotlarBilanBoyitish(
     items,
   };
 }
-
-// Mijozlar ro'yxatida topilmagan sotuv mijozlari id bo'yicha bir marta so'raladi (muvaffaqiyatsiz bo'lsa ham qayta-qayta emas).
-const mijozSorovlari = new Set<string>();
 
 // Yangi olingan mijozlar do'kondagi ro'yxatga qo'shiladi va mijozi hali topilmagan sotuvlar qayta boyitiladi.
 function mijozlarniQoshish(
@@ -338,7 +337,6 @@ type SavdoState = {
   // Mijozlar ro'yxatini boshlang'ich (og'ir) yuklashni kutmasdan oldindan yuklaydi: sotuvlar ro'yxatida mijoz nomi darrov chiqishi uchun.
   mijozlarniOldindanYuklash: () => Promise<void>;
   // Sotuvda biriktirilgan, lekin ro'yxatda topilmagan mijozlarni id bo'yicha olib, sotuvlarni yangilaydi.
-  mijozlarniTuldirish: (idlar: string[]) => Promise<void>;
   // Mijoz yoki kompaniya kartasi tahrirlangach (nom, telefon, manzil): ro'yxat, sotuvlar va ochiq sotuv yangi ma'lumot bilan almashtiriladi.
   mijozMalumotiniYangilash: (mijoz: MijozTanlovi) => void;
   kompaniyaMalumotiniYangilash: (kompaniya: MijozTanlovi) => void;
@@ -940,21 +938,6 @@ export const useSavdoStore = create<SavdoState>((set, get) => {
     }
   },
 
-  mijozlarniTuldirish: async (idlar) => {
-    const mavjud = new Set(get().mijozlar.map((mijoz) => mijoz.id));
-    const kerak = Array.from(new Set(idlar))
-      .filter((id) => id && !mavjud.has(id) && !mijozSorovlari.has(id))
-      .slice(0, 25);
-    if (kerak.length === 0) return;
-    kerak.forEach((id) => mijozSorovlari.add(id));
-    // Fon so'rovi: sotuvdagi mijoz o'chirilgan bo'lishi mumkin (404) — bu foydalanuvchiga xato sifatida ko'rsatilmaydi.
-    const natijalar = await Promise.allSettled(kerak.map((id) => mijozlarApi.olish(id, true)));
-    const topilgan = natijalar.flatMap((natija) =>
-      natija.status === "fulfilled" && natija.value?.id ? [natija.value as unknown as MijozTanlovi] : []
-    );
-    const yangi = mijozlarniQoshish(get(), topilgan);
-    if (yangi) set(yangi);
-  },
 
   mijozMalumotiniYangilash: (mijoz) =>
     set((state) => ({

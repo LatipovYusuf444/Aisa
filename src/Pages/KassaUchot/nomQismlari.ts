@@ -1,17 +1,11 @@
 import type { TFunction } from "i18next";
-import { mahsulotlarQisqacha } from "@/lib/kassaNomlari";
-import type { KassaSotuvi } from "@/lib/kassaSotuvKeshi";
+import { mahsulotlarQisqacha, type KassaSotuvi } from "@/lib/kassaNomlari";
 import type { KassaAmaliyoti } from "./types";
 
-// Amaliyot qaysi sotuvga tegishli: sotuv to'lovida `refId`, sotuvga bog'langan kassa amaliyotida `saleId`.
-export function amaliyotSotuvIdsi(amaliyot: KassaAmaliyoti): string | undefined {
-  if (amaliyot.backendSource === "SALE") return amaliyot.backendRefId && amaliyot.backendRefId !== amaliyot.id ? amaliyot.backendRefId : undefined;
-  return amaliyot.saleId;
-}
-
 // Mijoz to'lovi o'z KAS raqami bilan, bog'langan boshlang'ich qarz esa savdodan alohida nom bilan ko'rsatiladi.
+// `sotuv` — qatorning backend `sale` maydonidan (amaliyot.sotuv); alohida so'rov yo'q.
 export function nomQismlari(amaliyot: KassaAmaliyoti, sotuv: KassaSotuvi | undefined, t: TFunction): { sarlavha: string; tafsilot: string } {
-  const { korinadi, yana } = mahsulotlarQisqacha(sotuv?.mahsulotlar ?? []);
+  const { korinadi, yana } = mahsulotlarQisqacha(sotuv?.mahsulotlar ?? [], 3, sotuv?.mahsulotSoni);
   const mahsulotlar = korinadi.length ? `${korinadi.join(", ")}${yana ? ` ${t("names.moreProducts", { count: yana })}` : ""}` : "";
   const boshlangichQarz = sotuv?.isOpeningDebt || /^QB-/i.test(sotuv?.raqam || amaliyot.hujjatRaqami || "");
   const hujjatNomi = (raqam: string) => t(boshlangichQarz ? "names.openingDebt" : "names.sale", { raqam });
