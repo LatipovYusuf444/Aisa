@@ -11,7 +11,7 @@ const nodes = value => Array.isArray(value) ? value.flatMap(nodes) : !value || t
 const base = { unitId: 'd', nomi: 'Dona', qisqa: 'dona', koeff: 1, asosiy: true, sotuv: true };
 const carton = { unitId: 'k', nomi: 'Korobka', qisqa: 'k', koeff: 60, asosiy: false, sotuv: true, chakana: 12.6, ulgurji: 12, kasr: false };
 
-function editor({ currency = 'USD', sourceCurrency = currency, units = [base, carton], basePrice = 12.6 } = {}) {
+async function editor({ currency = 'USD', sourceCurrency = currency, units = [base, carton], basePrice = 12.6 } = {}) {
   const states = [];
   let cursor = 0;
   const hooks = {
@@ -28,6 +28,7 @@ function editor({ currency = 'USD', sourceCurrency = currency, units = [base, ca
     '@/lib/umumiyChegirma': require('../src/lib/umumiyChegirma.ts'),
     '@/lib/mijozQidiruvi': require('../src/lib/mijozQidiruvi.ts'),
     '@/lib/kopBirlik': require('../src/lib/kopBirlik.ts'),
+    '@/lib/tasdiqSorovi': { tasdiqSorash: async () => ({ rozi: true }) },
     '@/lib/valyuta': { useValyutaStore: selector => selector({ kurs: 12000, kursBor: true, rejimYoniq: true }) },
     '@/store/authProfileStore': { useAuthProfileStore: selector => selector({ profil: { id: 'cashier' } }) },
     '@/store/inventorySettingsStore': { useInventorySettingsStore: selector => selector({ canSellNegative: false }) },
@@ -45,7 +46,8 @@ function editor({ currency = 'USD', sourceCurrency = currency, units = [base, ca
   const render = () => { cursor = 0; return context.exports.default(props); };
   const find = predicate => nodes(render()).find(predicate);
   find(n => n.type === './SavdoSelect' && n.props.placeholder === 'placeholders.selectProduct').props.onChange('p::w');
-  if (currency === 'USD') find(n => n.type === './SavdoSelect' && n.props.options?.some(o => o.value === 'USD')).props.onChange('USD');
+  // Valyuta segmenti (SotuvValyutaTanlovi): savatda tovar bor — tasdiq (mock: rozi), keyin qayta hisoblanadi.
+  if (currency === 'USD') { find(n => n.type === './SotuvValyutaTanlovi').props.onChange('USD'); await new Promise(r => setTimeout(r, 0)); }
   const quantity = () => find(n => n.props['data-sotuv-miqdor'] === 0);
   const price = () => find(n => n.props['data-sotuv-narx'] === 0);
   const unit = () => find(n => n.type === 'select' && n.props['aria-label'] === 'labels.unit');
@@ -55,7 +57,7 @@ function editor({ currency = 'USD', sourceCurrency = currency, units = [base, ca
 }
 
 test('piece price changes a 20-carton sale to 1200 × 12.6; backend keeps quantity 20 and carton price', async () => {
-  const e = editor();
+  const e = await editor();
   e.quantity().props.onChange({ target: { value: '20' } });
   e.unit().props.onChange({ target: { value: 'k' } });
   assert.equal(e.catalog().props.value, 12.6);
@@ -73,7 +75,7 @@ test('piece price changes a 20-carton sale to 1200 × 12.6; backend keeps quanti
 });
 
 test('per-piece discount and percent toggle keep totals and quantity consistent', async () => {
-  const e = editor({ currency: 'UZS' });
+  const e = await editor({ currency: 'UZS' });
   e.quantity().props.onChange({ target: { value: '20' } });
   e.unit().props.onChange({ target: { value: 'k' } });
   e.price().props.onChange('10.08');
@@ -89,7 +91,7 @@ test('per-piece discount and percent toggle keep totals and quantity consistent'
 });
 
 test('USD sale of a UZS product uses the base catalog price and preserves the existing payload currency', async () => {
-  const e = editor({ currency: 'USD', sourceCurrency: 'UZS', basePrice: 12600 });
+  const e = await editor({ currency: 'USD', sourceCurrency: 'UZS', basePrice: 12600 });
   e.quantity().props.onChange({ target: { value: '20' } });
   e.unit().props.onChange({ target: { value: 'k' } });
   assert.equal(e.catalog().props.value, 1.05);
@@ -105,7 +107,7 @@ test('USD sale of a UZS product uses the base catalog price and preserves the ex
 });
 
 test('base-unit sales keep their original price and omit unitId', async () => {
-  const e = editor({ currency: 'UZS', units: [base] });
+  const e = await editor({ currency: 'UZS', units: [base] });
   e.quantity().props.onChange({ target: { value: '20' } });
   assert.equal(e.price().props.value, 12.6);
   e.price().props.onChange('15');

@@ -1002,6 +1002,7 @@ function YukXatiGeneratorModal({
             <tbody>${rows || `<tr><td colspan="6">${t("nakladnoy.mahsulotYoq")}</td></tr>`}</tbody>
             <tfoot>
               <tr class="total-row"><td colspan="5" style="text-align:right;">${t("nakladnoy.jami")}</td><td style="text-align:center;">${h(jami)}</td></tr>
+              ${sotuvValyutasi(sotuv) === "USD" && Number(sotuv.rate) > 0 ? `<tr><td colspan="6" style="text-align:right;font-size:13px;">${h(t("kelishuvCard.kurs", { kurs: Number(sotuv.rate).toLocaleString("uz-UZ", { maximumFractionDigits: 2 }) }))}</td></tr>` : ""}
             </tfoot>
           </table>
           <div class="signs">
@@ -1671,6 +1672,10 @@ function KelishuvCard({
         <div className="min-w-0 max-w-full rounded-2xl border border-orange-200 border-l-4 border-l-orange-500 bg-gradient-to-br from-orange-50 to-white px-5 py-3.5 shadow-sm">
           <p className="text-sm font-medium text-orange-700">{t("kelishuvCard.miqdorVaValyuta")}</p>
           <h2 className="mt-1 break-words text-3xl font-bold tracking-tight text-orange-600 tabular-nums sm:text-4xl">{pulniFormatlash(jami, sotuvValyutasi(sotuv))}</h2>
+          {/* Savdo kursi: backend tasdiqlashda kunlik kursni yozadi (Sale.rate) va keyin o'zgarmaydi. */}
+          {sotuvValyutasi(sotuv) === "USD" && Number(sotuv.rate) > 0 && (
+            <p data-sotuv-kursi className="mt-1 text-xs font-semibold text-slate-500">{t("kelishuvCard.kurs", { kurs: Number(sotuv.rate).toLocaleString("uz-UZ", { maximumFractionDigits: 2 }) })}</p>
+          )}
         </div>
         <span className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold ring-1 ${holatStili}`}>{sotuvHolatiMatni[holat]}</span>
       </div>

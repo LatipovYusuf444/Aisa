@@ -149,6 +149,8 @@ export type Sotuv = {
   isOpeningDebt?: boolean;
   // Sotuv valyutasi: jami, qarz va foyda shu valyutada (UZS/USD). Berilmasa — so'm.
   currency?: string | null;
+  // Savdo kursi (1 $ necha so'm): backend tasdiqlashda kunlik kursdan yozadi, keyin o'zgarmaydi; qoralamada null.
+  rate?: number | string | null;
   number?: string;
   documentNumber?: string;
   docNumber?: string;
@@ -379,6 +381,8 @@ export type QaytarishVoqeasi = {
 export type OmborTanlovi = NomliMalumot;
 export type MijozTanlovi = NomliMalumot & import("./sfa").CustomerOutlet & {
   debt?: { currency: "UZS" | "USD"; amount: string }[];
+  /** Mijoz kartasidagi valyuta (dollarda ishlaydigan mijoz — "USD"); null/yo'q — belgilanmagan. */
+  currency?: string | null;
 };
 export type XodimTanlovi = NomliMalumot & { username?: string };
 

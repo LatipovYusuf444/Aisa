@@ -100,6 +100,31 @@
     "usd": "AQSH dollari",
     "usdNoRate": "AQSH dollari (kurs kiritilmagan)"
   },
+  "valyutaTanlovi": {
+    "uzs": "UZS so'm",
+    "usd": "USD $",
+    "som": "so'm",
+    "kurs": "Kurs: 1 $ = {{kurs}} so'm",
+    "kursYoq": "Dollar kursi kiritilmagan: dollarda sotish uchun avval bugungi kursni kiriting.",
+    "kursYoqKassir": "Dollar kursi kiritilmagan. Dollarda sotish uchun administrator yoki direktordan bugungi kursni kiritishni so'rang.",
+    "eskiKurs": "Bugungi kurs kiritilmagan — {{sana}} dagi kurs ko'rsatilmoqda. Savdo tasdiqlanganda o'sha kunning kursi olinadi.",
+    "kursKiritish": "Kurs kiritish",
+    "tasdiqIzoh": "Savdo tasdiqlanganda shu kunning kursi olinadi va keyin o'zgarmaydi.",
+    "ekvivalent": "≈ {{summa}} (kurs {{kurs}})",
+    "almashtirishSarlavha": "Valyutani almashtirish",
+    "almashtirishSavol": "Narxlar {{valyuta}} ga qayta hisoblanadi. Davom etasizmi?",
+    "almashtirishHa": "Qayta hisoblash",
+    "mijozValyutasi": "Mijoz {{valyuta}} da ishlaydi — savdo valyutasi shunga o'tkazildi.",
+    "oyna": {
+      "sarlavha": "Bugungi dollar kursi",
+      "maydon": "1 $ necha so'm",
+      "saqlash": "Kursni saqlash",
+      "bekor": "Bekor qilish",
+      "bosh": "Kursni kiriting.",
+      "kam": "Kurs kamida {{min}} so'm bo'lishi kerak.",
+      "saqlandi": "Kurs saqlandi: 1 $ = {{kurs}} so'm"
+    }
+  },
   "modal": {
     "draftTitle": "Qoralama qo'shish",
     "draftEditTitle": "Qoralamani tahrirlash",

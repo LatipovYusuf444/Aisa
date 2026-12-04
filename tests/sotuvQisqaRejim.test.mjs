@@ -126,12 +126,13 @@ test('bitta forma: To\'liqda chegirma va izoh → Qisqa → To\'liq; qiymatlar s
 });
 
 test('Qisqa rejimda yashirin maydon xatosi: nima yetishmayotgani aytiladi va "To\'liq rejimda ochish" To\'liqqa o\'tkazadi', () => {
-  const s = sotuv({ '@/hooks/useMaydonXatolari': { useMaydonXatolari: () => ({ xato: (yol) => (yol === 'currency' || yol === 'endDate' ? 'xato' : undefined), bor: true, tepadagi: '', ornat() {}, tozala() {}, tekshiruv() {}, serverdan: () => false, kuzat: (f) => f() }) } });
+  // Valyuta (04.12) qisqa rejimda ham ko'rinadi (mijoz kartasidagi segment) — yashirin maydonlar ro'yxatiga kirmaydi.
+  const s = sotuv({ '@/hooks/useMaydonXatolari': { useMaydonXatolari: () => ({ xato: (yol) => (yol === 'currency' || yol === 'stage' || yol === 'endDate' ? 'xato' : undefined), bor: true, tepadagi: '', ornat() {}, tozala() {}, tekshiruv() {}, serverdan: () => false, kuzat: (f) => f() }) } });
   assert.equal(nodes(s.tree()).some((n) => n.props?.['data-qisqa-yashirin-xato'] !== undefined), false, 'To\'liqda kerak emas');
   s.rejim('qisqa');
   const banner = s.find((n) => n.props?.['data-qisqa-yashirin-xato'] !== undefined);
   assert.ok(banner);
-  assert.ok(matnlar(banner).includes('viewMode.hiddenErrors:note.currencyLabel, note.endDateLabel'));
+  assert.ok(matnlar(banner).includes('viewMode.hiddenErrors:note.stageLabel, note.endDateLabel'));
   nodes(banner).find((n) => n.type === 'button').props.onClick();
   assert.equal(s.find((n) => n.props?.['data-korinish'] === 'toliq').props['aria-checked'], true);
   assert.ok(nodes(s.tree()).some((n) => n.props?.sarlavha === 'sections.saleSettings'));
