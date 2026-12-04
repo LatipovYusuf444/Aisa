@@ -376,7 +376,7 @@ function MoliyaTooltip({
     { kalit: "sofFoyda", rang: FOYDA_RANGI },
   ];
   return (
-    <div className="min-w-56 rounded-2xl border border-slate-200/70 bg-white/95 p-4 shadow-xl shadow-slate-900/10 backdrop-blur">
+    <div className="min-w-56 rounded-2xl border border-slate-200/70 bg-white/95 p-4 shadow-xl shadow-slate-900/10 relative isolate shisha-xira">
       <p className="mb-2 text-xs font-semibold tabular-nums text-slate-500">{nuqta.toliqNom}</p>
       <div className="space-y-1.5">
         {qatorlar.map((item) => (

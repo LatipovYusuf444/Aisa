@@ -1665,7 +1665,7 @@ function KelishuvCard({
         : "bg-amber-50 text-amber-700 ring-amber-100";
 
   return (
-    <section className="rounded-[24px] border border-orange-100/80 bg-white/92 p-5 shadow-[0_18px_46px_rgba(37,99,235,.08)] backdrop-blur">
+    <section className="rounded-[24px] border border-orange-100/80 bg-white/92 p-5 shadow-[0_18px_46px_rgba(37,99,235,.08)] relative isolate shisha-xira">
       <CardTitle title={t("kelishuvCard.sarlavha")} action={t("common.ozgartirish")} />
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
@@ -4988,7 +4988,7 @@ function QoshimchaMalumotCard({
   const erkinMatn = izohQatorlari.filter((qator) => !qator.kalit);
 
   return (
-    <section className={`rounded-[24px] border border-orange-100/80 bg-white/92 p-5 shadow-[0_18px_46px_rgba(37,99,235,.08)] backdrop-blur ${qk.qisqa && !qk.karta("izoh") ? "hidden" : ""}`}>
+    <section className={`rounded-[24px] border border-orange-100/80 bg-white/92 p-5 shadow-[0_18px_46px_rgba(37,99,235,.08)] relative isolate shisha-xira ${qk.qisqa && !qk.karta("izoh") ? "hidden" : ""}`}>
       <CardTitle title={t("umumiyTab.qoshimchaMalumotlar")} action={t("common.ozgartirish")} />
 
       <div className={`mt-4 divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-100 bg-white ${qk.qisqa ? "hidden" : ""}`}>

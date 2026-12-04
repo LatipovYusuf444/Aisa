@@ -45,9 +45,12 @@ function YopishqoqNavbar({ children }: { children: ReactNode }) {
     // `-mt-3 pt-3`: boshlang'ich joylashuv avvalgidek qoladi (main'ning yuqori bo'sh joyi 12px), qotganda esa
     // tuman qatlami ekranning eng tepasigacha yetadi.
     <div data-aylangan={aylangan ? "" : undefined} className="group/navbar sticky top-0 z-40 -mt-3 pb-4 pt-3">
+      {/* Aylantirishdagi parda: blur o'rniga deyarli to'liq fon (GPU'siz kompyuterda har scroll kadrida 500×160 maydonni xiralashtirmasin).
+          Shisha rejimida xiralik `data-navbar-parda` orqali index.css da qoladi. */}
       <span
         aria-hidden
-        className="pointer-events-none absolute -inset-x-3 top-0 -bottom-2 bg-linear-to-b from-white/75 via-white/45 to-transparent opacity-0 backdrop-blur-md transition-opacity duration-300 [mask-image:linear-gradient(to_bottom,black_62%,transparent)] group-data-[aylangan]/navbar:opacity-100 motion-reduce:transition-none"
+        data-navbar-parda=""
+        className="pointer-events-none absolute -inset-x-3 top-0 -bottom-2 bg-linear-to-b from-white/95 via-white/80 to-transparent opacity-0 transition-opacity duration-300 [mask-image:linear-gradient(to_bottom,black_62%,transparent)] group-data-[aylangan]/navbar:opacity-100 motion-reduce:transition-none"
       />
       {children}
     </div>

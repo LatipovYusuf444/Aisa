@@ -1193,8 +1193,10 @@ html[data-theme="shisha"][data-shisha-sahifa] header.theme-sidebar::before {
   pointer-events: none;
 }
 html[data-theme="shisha"][data-shisha-sahifa] .mobile-display-menu { background: var(--s-ochiluvchi); border-color: rgb(255 255 255 / 0.14); }
-/* Aylantirishdagi parda (from-white/75 via-white/45) — fon rasmi ustida yengil to'q parda. */
-html[data-theme="shisha"][data-shisha-sahifa] [class~="from-white/75"][class~="via-white/45"] {
+/* Aylantirishdagi parda (YuqoriPanel, data-navbar-parda) — fon rasmi ustida yengil to'q parda. Asosiy rejimda blur yo'q (04.12, zaif
+   kompyuterlar), bu yerda — avvalgidek (backdrop-blur-md = 12px). */
+html[data-theme="shisha"][data-shisha-sahifa] [data-navbar-parda] {
+  backdrop-filter: blur(12px);
   --tw-gradient-from: rgb(20 17 15 / 0.45);
   --tw-gradient-via: rgb(20 17 15 / 0.2);
 }
@@ -1347,6 +1349,14 @@ html[data-theme="shisha"][data-shisha-sahifa] :is(.mobile-menu-search, .mobile-m
 html[data-theme="shisha"][data-shisha-sahifa] :is(.mobile-menu-tile-icon, .mobile-section-icon) { color: var(--s-xira); }
 html[data-theme="shisha"][data-shisha-sahifa] :is(.mobile-menu-tile, .mobile-section-link)[data-active] :is(.mobile-menu-tile-icon, .mobile-section-icon) { color: var(--s-pill-matn); }
 
+/* Faqat shu rejimdagi xiralik (04.12): fon >= 92% bo'lgan karta/sarlavhalarda asosiy rejimda blur ko'rinmasdi (lekin zaif kompyuterda
+   har scroll'da chizilardi) — Tailwind backdrop-blur-* o'rniga `shisha-xira*`: bu yerda fon shishaga aylanadi, xiralik avvalgidek qoladi.
+   O'lchamlar Tailwind v4 bilan bir xil: backdrop-blur / -sm = 8px, -md = 12px, -xl = 24px. Faqat prefikssiz yoziladi: lightningcss
+   ikkalasi bo'lsa oxirgisini (-webkit-) qoldiradi, Chrome esa -webkit- ni bilmaydi; prefiksni o'zi qo'shadi. */
+html[data-theme="shisha"][data-shisha-sahifa] .shisha-xira { backdrop-filter: blur(8px); }
+html[data-theme="shisha"][data-shisha-sahifa] .shisha-xira-md { backdrop-filter: blur(12px); }
+html[data-theme="shisha"][data-shisha-sahifa] .shisha-xira-xl { backdrop-filter: blur(24px); }
+
 @layer utilities {
 /* Kartalar (oq yumaloq blok) — shisha ustida shisha: yorug' qirra. Qatlam ichida — o'z shadow klasslari ustun. */
 :where(html[data-theme="shisha"][data-shisha-sahifa]) .app-main-surface :is(div, section, article, aside)[class~="bg-white"][class*="rounded-"] {
@@ -1411,7 +1421,7 @@ html[data-theme="shisha"][data-shisha-sahifa] :is(.mobile-menu-tile, .mobile-sec
   :where(html[data-theme="shisha"][data-shisha-sahifa]) [class~="from-indigo-200/70"] { --tw-gradient-from: color-mix(in srgb, rgb(255 255 255 / 0.14) 70%, transparent); }
   :where(html[data-theme="shisha"][data-shisha-sahifa]) [class~="from-blue-200/80"],
   :where(html[data-theme="shisha"][data-shisha-sahifa]) [class~="from-sky-200/80"] { --tw-gradient-from: color-mix(in srgb, rgb(255 255 255 / 0.14) 80%, transparent); }
-  :where(html[data-theme="shisha"][data-shisha-sahifa]) [class~="from-white/75"] { --tw-gradient-from: color-mix(in srgb, var(--s-karta) 75%, transparent); }
+  :where(html[data-theme="shisha"][data-shisha-sahifa]) [class~="from-white/95"] { --tw-gradient-from: color-mix(in srgb, var(--s-karta) 95%, transparent); }
   :where(html[data-theme="shisha"][data-shisha-sahifa]) [class~="from-[#111C30]"],
   :where(html[data-theme="shisha"][data-shisha-sahifa]) [class~="from-[#152238]"],
   :where(html[data-theme="shisha"][data-shisha-sahifa]) [class~="from-slate-900"] { --tw-gradient-from: rgb(14 12 10 / 0.58); }
@@ -1524,7 +1534,7 @@ html[data-theme="shisha"][data-shisha-sahifa] :is(.mobile-menu-tile, .mobile-sec
   :where(html[data-theme="shisha"][data-shisha-sahifa]) [class~="via-gold-400/50"] { --tw-gradient-via: color-mix(in srgb, #FFFFFF 50%, transparent); }
   :where(html[data-theme="shisha"][data-shisha-sahifa]) [class~="via-orange-50/40"] { --tw-gradient-via: color-mix(in srgb, rgb(255 255 255 / 0.06) 40%, transparent); }
   :where(html[data-theme="shisha"][data-shisha-sahifa]) [class~="via-orange-50/50"] { --tw-gradient-via: color-mix(in srgb, rgb(255 255 255 / 0.06) 50%, transparent); }
-  :where(html[data-theme="shisha"][data-shisha-sahifa]) [class~="via-white/45"] { --tw-gradient-via: color-mix(in srgb, var(--s-karta) 45%, transparent); }
+  :where(html[data-theme="shisha"][data-shisha-sahifa]) [class~="via-white/80"] { --tw-gradient-via: color-mix(in srgb, var(--s-karta) 80%, transparent); }
   :where(html[data-theme="shisha"][data-shisha-sahifa]) [class~="via-[#071a33]"],
   :where(html[data-theme="shisha"][data-shisha-sahifa]) [class~="via-[#18273F]"],
   :where(html[data-theme="shisha"][data-shisha-sahifa]) [class~="via-[#192940]"],
@@ -2445,4 +2455,38 @@ html[data-theme="shisha"][data-shisha-sahifa] :is(.mobile-menu-tile, .mobile-sec
 button, a, input, select, textarea, label, summary, [role="button"] { touch-action: manipulation; }
 @media (hover: none) {
   .hover-amal { opacity: 1 !important; }
+}
+
+/*
+ * 04.12 — Yengil rejim (src/lib/yengilRejim.ts: <= 4 yadro, <= 4 GB yoki GPU'siz chizish; qo'lda localStorage "yepost:yengil-rejim").
+ * Mijozning i5-2400 + Intel HD 2000 kompyuterida Rendering 41,6 s edi: backdrop-filter GPU'siz protsessorda har kadrda qayta hisoblanadi.
+ * Bu rejimda hech qayerda backdrop-filter yo'q (modal fonlari, sarlavhalar, Shisha paneli). Animatsiya/transition'larga tegilmaydi —
+ * yuklanish belgilari aylanaversin. Shisha rejimida xiraliksiz foto matnni bosmasin — panellar to'qroq.
+ * Faqat prefikssiz `backdrop-filter`: lightningcss -webkit- nusxasini o'zi qo'shadi (ikkalasi yozilsa faqat -webkit- qoladi).
+ */
+/* Asosiy oyna avval backdrop-filter tufayli ichidagi `fixed`/`absolute` bolalar uchun joylashuv asosi (containing block) va alohida qatlam
+   (stacking context) edi — sahifa ichidagi xabarlar, ochiluvchi ro'yxatlar shunga tayanadi. Blur olib tashlangach (asosiy rejim, yengil rejim)
+   xatti-harakat o'zgarmasin: 2D identik transform aynan shuni beradi, chizish narxi yo'q (alohida GPU qatlam yaratmaydi). */
+.app-main-surface { transform: translate(0, 0); }
+
+html.yengil-rejim *,
+html.yengil-rejim *::before,
+html.yengil-rejim *::after {
+  backdrop-filter: none !important;
+}
+html.yengil-rejim[data-theme="shisha"][data-shisha-sahifa] {
+  --s-oyna: rgb(18 16 14 / 0.86);
+  --s-panel: rgb(18 16 14 / 0.88);
+}
+/* Tizimda "shaffoflikni kamaytirish" yoqilgan bo'lsa (Windows/macOS sozlamasi) — xuddi shunday. */
+@media (prefers-reduced-transparency: reduce) {
+  *,
+  *::before,
+  *::after {
+    backdrop-filter: none !important;
+  }
+  html[data-theme="shisha"][data-shisha-sahifa] {
+    --s-oyna: rgb(18 16 14 / 0.86);
+    --s-panel: rgb(18 16 14 / 0.88);
+  }
 }

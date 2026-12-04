@@ -205,7 +205,7 @@ export default function TelegramXabarnomaKarti({ sotuv }: { sotuv: Sotuv }) {
   const tarix = yozuvlar.slice(0, TARIX_CHEGARASI);
 
   return (
-    <section className="rounded-[24px] border border-orange-100/80 bg-white/92 p-5 shadow-[0_18px_46px_rgba(37,99,235,.08)] backdrop-blur">
+    <section className="rounded-[24px] border border-orange-100/80 bg-white/92 p-5 shadow-[0_18px_46px_rgba(37,99,235,.08)] relative isolate shisha-xira">
       <div className="flex items-center justify-between border-b border-orange-100 pb-3">
         <h2 className="text-xs font-black uppercase tracking-wide text-slate-600">{t("telegramXabar.title")}</h2>
         {tasdiqlangan && (

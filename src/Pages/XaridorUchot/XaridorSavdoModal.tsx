@@ -81,7 +81,7 @@ function OddiyXaridorSavdoModal({ savdo, xaridorNomi, customerId, partnerId, onY
             {faolTab === "umumiy" ? (
               <div className="grid gap-8 px-9 py-9 xl:grid-cols-[43%_36px_minmax(0,1fr)]">
                 <aside className="space-y-6">
-                  <section className="rounded-[24px] border border-orange-100/80 bg-white/92 p-5 shadow-[0_18px_46px_rgba(37,99,235,.08)] backdrop-blur">
+                  <section className="rounded-[24px] border border-orange-100/80 bg-white/92 p-5 shadow-[0_18px_46px_rgba(37,99,235,.08)] relative isolate shisha-xira">
                     <CardTitle title={t("savdoModal.dealTitle")} />
                     <Info label={t("savdoModal.stageLabel")} value={t(`statuses.savdoHolat.${savdo.holat}`)} />
 
@@ -142,7 +142,7 @@ function OddiyXaridorSavdoModal({ savdo, xaridorNomi, customerId, partnerId, onY
                     </div>
                   </section>
 
-                  <section className="rounded-[24px] border border-orange-100/80 bg-white/92 p-5 shadow-[0_18px_46px_rgba(37,99,235,.08)] backdrop-blur">
+                  <section className="rounded-[24px] border border-orange-100/80 bg-white/92 p-5 shadow-[0_18px_46px_rgba(37,99,235,.08)] relative isolate shisha-xira">
                     <CardTitle title={t("savdoModal.additionalInfoTitle")} />
                     <Info label={t("savdoModal.customerLabel")} value={xaridorNomi} />
                     <Info label={t("tablari.masul")} value={savdo.masul} />

@@ -404,7 +404,7 @@ export default function KochirishYaratishModal({ onClose }: Props) {
         </aside>
 
         <div className="flex h-full flex-col overflow-hidden rounded-l-[44px] rounded-r-[36px] border border-orange-100 bg-gradient-to-br from-[#F8FAFC] via-[#FFFFFF] to-[#E8EEF7] shadow-[0_35px_110px_rgba(15,23,42,.42)]">
-          <header className="flex min-h-[92px] shrink-0 items-center gap-4 border-b border-orange-100 bg-[#F8FAFC]/95 px-8 py-4 backdrop-blur-xl">
+          <header className="flex min-h-[92px] shrink-0 items-center gap-4 border-b border-orange-100 bg-[#F8FAFC]/95 px-8 py-4 relative isolate shisha-xira-xl">
             <div className="flex items-center gap-4">
               <h2 className="text-3xl font-black tracking-tight text-slate-950 sm:text-[38px]">{t("kochirishYaratishModal.title")}</h2>
               <Copy size={19} className="text-slate-300" />
@@ -508,7 +508,7 @@ export default function KochirishYaratishModal({ onClose }: Props) {
             {(fx.tepadagi || (!fx.bor && (xato || store.xatolik))) && <p className="mt-5 rounded-2xl bg-red-50 px-5 py-4 text-sm font-bold text-red-600">{fx.tepadagi || (xato ? t(xato) : store.xatolik)}</p>}
           </div>
 
-          <footer className="flex shrink-0 justify-end gap-3 border-t border-orange-100 bg-[#F8FAFC]/95 px-8 py-4 backdrop-blur-xl">
+          <footer className="flex shrink-0 justify-end gap-3 border-t border-orange-100 bg-[#F8FAFC]/95 px-8 py-4 relative isolate shisha-xira-xl">
             <button type="button" data-modal-yopish onClick={onClose} disabled={store.amalBajarilmoqda} className="h-12 rounded-2xl bg-slate-100 px-7 font-black text-slate-600 disabled:opacity-50">{t("kochirishYaratishModal.footer.cancel")}</button>
             <button type="button" onClick={() => void saqlashVaYopish(false)} disabled={store.amalBajarilmoqda} className="inline-flex h-12 items-center gap-2 rounded-2xl border border-orange-300 bg-white px-7 font-black text-[#2563EB] disabled:opacity-50">{store.amalBajarilmoqda && !jonatilmoqda ? <LoaderCircle size={17} className="animate-spin" /> : <Save size={17} />} {t("kochirishYaratishModal.footer.save")}</button>
             <button type="button" onClick={() => void saqlashVaYopish(true)} disabled={store.amalBajarilmoqda} className="inline-flex h-12 items-center gap-2 rounded-2xl bg-[#2563EB] px-7 font-black text-white shadow-lg shadow-orange-100 disabled:opacity-50">{store.amalBajarilmoqda && jonatilmoqda ? <LoaderCircle size={17} className="animate-spin" /> : <Send size={17} />} {t("kochirishYaratishModal.footer.saveAndSend")}</button>

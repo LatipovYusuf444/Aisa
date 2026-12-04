@@ -1663,7 +1663,7 @@ export function MahsulotModalKeng({item,onClose,boshlangichTahrir=true,faqatKori
   }
 
   return <AppModal className="product-modal-overlay" onClose={onClose} ozgarishBor={ozgarishBor}><form onSubmit={save} className="product-modal-panel scrollbar-hidden max-h-[94dvh] w-full overflow-y-auto rounded-[30px] bg-white shadow-2xl">
-    <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 bg-white/95 px-6 py-5 backdrop-blur-xl">
+    <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 bg-white/95 px-6 py-5 shisha-xira-xl">
       <div className="flex min-w-0 items-center gap-4">
         <h2 className="truncate text-2xl font-black">{editing?(tahrirFaol?t("productModal.editTitle"):name):t("productModal.createTitle")}</h2>
       </div>

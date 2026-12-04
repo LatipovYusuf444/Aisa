@@ -1535,7 +1535,7 @@ export default function Inventarizatsiya() {
                       <div ref={jadvalRef} data-inventory-jadval className="mx-5 mb-5 box-content max-h-[720px] min-h-40 shrink-0 overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white sm:max-h-[440px] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-300">
                         {inventarizatsiyaQatorlari.length > 0 ? (
                           <>
-                            <div className="sticky top-0 z-10 hidden h-10 grid-cols-[32px_minmax(0,1fr)_88px_136px_104px_36px] items-center gap-x-3 border-b border-blue-100 bg-blue-50/95 px-4 text-[11px] font-semibold text-slate-600 backdrop-blur sm:grid">
+                            <div className="sticky top-0 z-10 hidden h-10 grid-cols-[32px_minmax(0,1fr)_88px_136px_104px_36px] items-center gap-x-3 border-b border-blue-100 bg-blue-50/95 px-4 text-[11px] font-semibold text-slate-600 shisha-xira sm:grid">
                               <span>{t("inventarizatsiya.createModal.table.number")}</span>
                               <span>{t("inventarizatsiya.createModal.table.product")}</span>
                               <span className="text-right">{t("inventarizatsiya.createModal.table.systemShort")}</span>

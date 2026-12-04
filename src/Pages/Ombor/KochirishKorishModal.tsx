@@ -298,7 +298,7 @@ export default function KochirishKorishModal({ id, onClose, ajratilganQator, his
         </aside>
 
         <div className="h-full overflow-hidden rounded-l-[44px] rounded-r-[36px] border border-orange-100 bg-gradient-to-br from-[#F8FAFC] via-[#FFFFFF] to-[#E8EEF7] shadow-[0_35px_110px_rgba(15,23,42,.42)]">
-          <header className="sticky top-0 z-20 flex min-h-[92px] items-center justify-between gap-4 border-b border-orange-100 bg-[#F8FAFC]/95 px-8 py-4 backdrop-blur-xl">
+          <header className="sticky top-0 z-20 flex min-h-[92px] items-center justify-between gap-4 border-b border-orange-100 bg-[#F8FAFC]/95 px-8 py-4 shisha-xira-xl">
             <div className="flex min-w-0 flex-wrap items-center gap-4">
               <h2 className="truncate text-3xl font-black tracking-tight text-slate-950 sm:text-[36px]">
                 {t("kochirishKorishModal.title", { number: hujjat ? hujjatRaqami(hujjat) : "..." })}

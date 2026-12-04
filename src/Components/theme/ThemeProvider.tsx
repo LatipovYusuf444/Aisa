@@ -31,7 +31,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   // yangi ko'rinish rasmlarini GPU'da almashtiradi). Qo'llab-quvvatlanmasa yoki "kamroq harakat" yoqilgan bo'lsa — darhol.
   const setTheme = useCallback((yangi: ThemeName, nuqta?: MavzuNuqtasi) => {
     const hujjat = document as ViewTransitionHujjati;
-    const kamHarakat = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // Yengil rejimda (zaif kompyuter) butun sahifa suratini oladigan doira animatsiyasi ham yo'q — rejim darhol almashadi.
+    const kamHarakat = (typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+      || document.documentElement.classList.contains("yengil-rejim");
     if (!hujjat.startViewTransition || kamHarakat) {
       setThemeState(yangi);
       return;

@@ -60,7 +60,7 @@ export default function KirimModal({ kirim, beruvchiNomi, onYopish }: Props) {
             {faolTab === "umumiy" ? (
               <div className="grid gap-8 px-9 py-9 xl:grid-cols-[43%_36px_minmax(0,1fr)]">
                 <aside className="space-y-6">
-                  <section className="rounded-[24px] border border-orange-100/80 bg-white/92 p-5 shadow-[0_18px_46px_rgba(37,99,235,.08)] backdrop-blur">
+                  <section className="rounded-[24px] border border-orange-100/80 bg-white/92 p-5 shadow-[0_18px_46px_rgba(37,99,235,.08)] relative isolate shisha-xira">
                     <CardTitle title={t("kirimModal.aboutTitle")} />
                     <Info label={t("tablari.nomi")} value={kirim.nomi} />
 
@@ -79,7 +79,7 @@ export default function KirimModal({ kirim, beruvchiNomi, onYopish }: Props) {
                     </div>
                   </section>
 
-                  <section className="rounded-[24px] border border-orange-100/80 bg-white/92 p-5 shadow-[0_18px_46px_rgba(37,99,235,.08)] backdrop-blur">
+                  <section className="rounded-[24px] border border-orange-100/80 bg-white/92 p-5 shadow-[0_18px_46px_rgba(37,99,235,.08)] relative isolate shisha-xira">
                     <CardTitle title={t("savdoModal.additionalInfoTitle")} />
                     <Info label={t("kirimModal.supplierLabel")} value={beruvchiNomi} />
                     <Info label={t("tablari.masul")} value={kirim.masul} />

@@ -295,7 +295,7 @@ export default function AgentSozlamalari() {
         </div>
       </Karta>
 
-      <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center justify-end gap-2 rounded-2xl border border-slate-200 bg-white/95 px-4 py-3 shadow-[0_-8px_24px_rgba(15,23,42,.06)] backdrop-blur">
+      <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center justify-end gap-2 rounded-2xl border border-slate-200 bg-white/95 px-4 py-3 shadow-[0_-8px_24px_rgba(15,23,42,.06)] shisha-xira">
         <span className="mr-auto text-xs font-semibold text-slate-500">{t(ozgargan ? "sozlama.unsaved" : "sozlama.upToDate")}</span>
         <button
           type="button"

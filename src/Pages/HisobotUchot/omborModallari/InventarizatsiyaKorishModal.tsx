@@ -286,7 +286,7 @@ export default function InventarizatsiyaKorishModal({
           <div className="scrollbar-hidden h-[calc(100%-74px)] overflow-y-auto px-7 py-4 pb-10">
             <div className="grid gap-5 xl:grid-cols-2">
               <div className="min-w-0 space-y-4">
-                <section className="overflow-hidden rounded-[22px] bg-white/92 p-4 shadow-[0_18px_46px_rgba(37,99,235,.08)] ring-1 ring-orange-100/80 backdrop-blur">
+                <section className="overflow-hidden rounded-[22px] bg-white/92 p-4 shadow-[0_18px_46px_rgba(37,99,235,.08)] ring-1 ring-orange-100/80 relative isolate shisha-xira">
                   <h3 className="mb-4 border-b border-orange-100/80 pb-3 text-sm font-black uppercase tracking-wide text-slate-600">
                     Inventarizatsiya haqida
                   </h3>
@@ -358,7 +358,7 @@ export default function InventarizatsiyaKorishModal({
               </div>
 
               <div className="min-w-0 space-y-4">
-                <section className="overflow-hidden rounded-[22px] bg-white/92 p-4 shadow-[0_18px_46px_rgba(37,99,235,.08)] ring-1 ring-orange-100/80 backdrop-blur">
+                <section className="overflow-hidden rounded-[22px] bg-white/92 p-4 shadow-[0_18px_46px_rgba(37,99,235,.08)] ring-1 ring-orange-100/80 relative isolate shisha-xira">
                   <div className="mb-4 flex items-center gap-2 border-b border-orange-100/80 pb-3">
                     <MessageSquare size={16} className="text-[#2563EB]" />
                     <h3 className="text-sm font-black uppercase tracking-wide text-slate-600">
@@ -401,7 +401,7 @@ export default function InventarizatsiyaKorishModal({
                   )}
                 </section>
 
-                <section className="overflow-hidden rounded-[22px] bg-white/92 p-4 shadow-[0_18px_46px_rgba(37,99,235,.08)] ring-1 ring-orange-100/80 backdrop-blur">
+                <section className="overflow-hidden rounded-[22px] bg-white/92 p-4 shadow-[0_18px_46px_rgba(37,99,235,.08)] ring-1 ring-orange-100/80 relative isolate shisha-xira">
                   <div className="mb-4 flex items-center gap-2 border-b border-orange-100/80 pb-3">
                     <History size={16} className="text-[#2563EB]" />
                     <h3 className="text-sm font-black uppercase tracking-wide text-slate-600">Tarix</h3>
@@ -422,7 +422,7 @@ export default function InventarizatsiyaKorishModal({
               </div>
             </div>
 
-            <section className="relative mt-5 rounded-[22px] bg-white/92 p-4 shadow-[0_18px_46px_rgba(37,99,235,.08)] ring-1 ring-orange-100/80 backdrop-blur">
+            <section className="relative mt-5 rounded-[22px] bg-white/92 p-4 shadow-[0_18px_46px_rgba(37,99,235,.08)] ring-1 ring-orange-100/80 isolate shisha-xira">
               <h3 className="mb-4 border-b border-orange-100/80 pb-3 text-sm font-black uppercase tracking-wide text-slate-600">
                 Tovarlar
               </h3>

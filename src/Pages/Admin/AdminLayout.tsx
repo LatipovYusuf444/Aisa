@@ -118,7 +118,7 @@ export default function AdminLayout() {
           </div>
         </div>
 
-        <div className="app-main-surface @container min-h-[calc(100dvh-120px)] min-w-0 max-w-full rounded-[20px] border border-gold-200/60 bg-white/80 p-3 shadow-gold-medium backdrop-blur-xl md:rounded-[34px] md:p-7">
+        <div className="app-main-surface @container min-h-[calc(100dvh-120px)] min-w-0 max-w-full rounded-[20px] border border-gold-200/60 bg-white/80 p-3 shadow-gold-medium md:rounded-[34px] md:p-7">
           <Outlet />
         </div>
       </main>

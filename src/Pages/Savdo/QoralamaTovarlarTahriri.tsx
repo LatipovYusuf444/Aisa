@@ -349,7 +349,7 @@ export default function QoralamaTovarlarTahriri({ sotuv, qoldiqlar, amalBajarilm
         <div
           role="region"
           aria-label={t("qoralamaTahrir.saqlanmagan", { soni: ozgarish })}
-          className="sticky bottom-3 z-20 mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white/95 px-4 py-3 text-slate-700 shadow-[0_6px_24px_rgba(15,23,42,.12)] backdrop-blur-md"
+          className="sticky bottom-3 z-20 mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white/95 px-4 py-3 text-slate-700 shadow-[0_6px_24px_rgba(15,23,42,.12)] shisha-xira-md"
         >
           <div className="min-w-0">
             <p className="flex items-center gap-2 text-sm font-semibold">

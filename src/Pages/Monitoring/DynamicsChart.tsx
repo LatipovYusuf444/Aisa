@@ -114,7 +114,7 @@ function MoneyTooltip({
   if (!active || !point) return null;
   const { raqam, birlik } = summaniAjratish(format(point.summa));
   return (
-    <div className="min-w-52 rounded-2xl border border-slate-200/70 bg-white/95 p-4 shadow-xl shadow-slate-900/10 backdrop-blur">
+    <div className="min-w-52 rounded-2xl border border-slate-200/70 bg-white/95 p-4 shadow-xl shadow-slate-900/10 relative isolate shisha-xira">
       <p className="mb-2 text-xs font-semibold tabular-nums text-slate-500">{label}</p>
       <p className="flex items-center gap-2 text-xs font-medium text-slate-500">
         <span className="h-2.5 w-2.5 rounded-full ring-2 ring-white" style={{ background: color }} />

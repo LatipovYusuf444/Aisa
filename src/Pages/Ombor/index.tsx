@@ -946,7 +946,7 @@ export default function Ombor() {
               </div>
             </div>
 
-            <footer className="flex shrink-0 justify-end gap-3 border-t border-orange-100 bg-[#F8FAFC]/95 px-7 py-5 backdrop-blur sm:px-9">
+            <footer className="flex shrink-0 justify-end gap-3 border-t border-orange-100 bg-[#F8FAFC]/95 px-7 py-5 relative isolate shisha-xira sm:px-9">
               <button
                 type="button"
                 onClick={() => setModalOchiq(false)}
