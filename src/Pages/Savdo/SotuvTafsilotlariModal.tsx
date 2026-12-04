@@ -1,3 +1,4 @@
+import { qolKursniOqish } from "@/lib/qolKurs";
 import HisobotHavolasi from "@/Components/common/HisobotHavolasi";
 import { useInventorySettingsStore } from "@/store/inventorySettingsStore";
 import { useHisobotQatori } from "@/hooks/useHisobotQatori";
@@ -495,6 +496,13 @@ function qoldiqTavsifi(qoldiq: QoldiqTanlovi, t: TFunction) {
   ]
     .filter(Boolean)
     .join(" · ");
+}
+
+// Ko'rsatiladigan savdo kursi: tasdiqlangan savdoda Sale.rate (tasdiqlash kunidagi yoki qo'lda berilgan), qoralamada — qo'lda kurs (bo'lsa).
+function korinadiganSotuvKursi(sotuv: Sotuv) {
+  const rate = Number(sotuv.rate);
+  if (rate > 0) return rate;
+  return qolKursniOqish(sotuv) ?? 0;
 }
 
 export default function SotuvTafsilotlariModal(props: SotuvTafsilotlariModalProps) {
@@ -1002,7 +1010,7 @@ function YukXatiGeneratorModal({
             <tbody>${rows || `<tr><td colspan="6">${t("nakladnoy.mahsulotYoq")}</td></tr>`}</tbody>
             <tfoot>
               <tr class="total-row"><td colspan="5" style="text-align:right;">${t("nakladnoy.jami")}</td><td style="text-align:center;">${h(jami)}</td></tr>
-              ${sotuvValyutasi(sotuv) === "USD" && Number(sotuv.rate) > 0 ? `<tr><td colspan="6" style="text-align:right;font-size:13px;">${h(t("kelishuvCard.kurs", { kurs: Number(sotuv.rate).toLocaleString("uz-UZ", { maximumFractionDigits: 2 }) }))}</td></tr>` : ""}
+              ${sotuvValyutasi(sotuv) === "USD" && korinadiganSotuvKursi(sotuv) > 0 ? `<tr><td colspan="6" style="text-align:right;font-size:13px;">${h(t("kelishuvCard.kurs", { kurs: korinadiganSotuvKursi(sotuv).toLocaleString("uz-UZ", { maximumFractionDigits: 2 }) }))}${sotuv.exchangeRateManual ? ` (${h(t("kelishuvCard.qolda"))})` : ""}</td></tr>` : ""}
             </tfoot>
           </table>
           <div class="signs">
@@ -1672,9 +1680,13 @@ function KelishuvCard({
         <div className="min-w-0 max-w-full rounded-2xl border border-orange-200 border-l-4 border-l-orange-500 bg-gradient-to-br from-orange-50 to-white px-5 py-3.5 shadow-sm">
           <p className="text-sm font-medium text-orange-700">{t("kelishuvCard.miqdorVaValyuta")}</p>
           <h2 className="mt-1 break-words text-3xl font-bold tracking-tight text-orange-600 tabular-nums sm:text-4xl">{pulniFormatlash(jami, sotuvValyutasi(sotuv))}</h2>
-          {/* Savdo kursi: backend tasdiqlashda kunlik kursni yozadi (Sale.rate) va keyin o'zgarmaydi. */}
-          {sotuvValyutasi(sotuv) === "USD" && Number(sotuv.rate) > 0 && (
-            <p data-sotuv-kursi className="mt-1 text-xs font-semibold text-slate-500">{t("kelishuvCard.kurs", { kurs: Number(sotuv.rate).toLocaleString("uz-UZ", { maximumFractionDigits: 2 }) })}</p>
+          {/* Savdo kursi: backend tasdiqlashda kunlik (yoki qo'lda berilgan) kursni yozadi (Sale.rate) va keyin o'zgarmaydi. Qoralamada rate
+              hali yo'q — qo'lda kurs (exchangeRate) ko'rsatiladi; qo'lda bo'lsa sariq "qo'lda" belgisi. */}
+          {sotuvValyutasi(sotuv) === "USD" && korinadiganSotuvKursi(sotuv) > 0 && (
+            <p data-sotuv-kursi className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-semibold text-slate-500">
+              {t("kelishuvCard.kurs", { kurs: korinadiganSotuvKursi(sotuv).toLocaleString("uz-UZ", { maximumFractionDigits: 2 }) })}
+              {sotuv.exchangeRateManual && <span data-qol-kurs-belgisi className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-amber-800 ring-1 ring-amber-200">{t("kelishuvCard.qolda")}</span>}
+            </p>
           )}
         </div>
         <span className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold ring-1 ${holatStili}`}>{sotuvHolatiMatni[holat]}</span>

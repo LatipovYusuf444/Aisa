@@ -37,7 +37,8 @@ test('kurs oynasi: submit tashqi savdo formasiga chiqmaydi, Esc faqat oynani yop
   assert.match(tanlov, /event\.preventDefault\(\);[\s\S]{0,260}event\.stopPropagation\(\);/);
   assert.match(tanlov, /if \(event\.key === "Escape"\) \{ event\.stopPropagation\(\); onYopish\(\); \}/);
   assert.match(tanlov, /onSaqlandi\?\.\(kurs\);/);
-  assert.match(modal, /onKursSaqlandi=\{narxlarniKursBilanYangilash\}/);
+  // Kunlik kurs saqlansa savat narxlari yangilanadi — qo'lda kurs bo'lmasa (qo'lda kurs bo'lsa narxlar o'sha kursda qoladi).
+  assert.match(modal, /onKursSaqlandi=\{\(yangi\) => \{ if \(!qolKursFaol\) narxlarniKursBilanYangilash\(yangi\); \}\}/);
   assert.match(modal, /function narxlarniKursBilanYangilash\(yangiKurs: number\)[\s\S]*?qoldiqNarxiValyutada\(qoldiq, sotuvVal, yangiKurs/);
 });
 
@@ -57,13 +58,13 @@ test('qisqa rejim: valyuta yashirin maydonlar ro\'yxatida emas; sahifa yangilans
 });
 
 test('nakladnoyda dollar savdo kursi', () => {
-  assert.match(oqi('src/Pages/Savdo/SotuvTafsilotlariModal.tsx'), /\$\{sotuvValyutasi\(sotuv\) === "USD" && Number\(sotuv\.rate\) > 0 \? `<tr><td colspan="6"/);
+  assert.match(oqi('src/Pages/Savdo/SotuvTafsilotlariModal.tsx'), /\$\{sotuvValyutasi\(sotuv\) === "USD" && korinadiganSotuvKursi\(sotuv\) > 0 \? `<tr><td colspan="6"/);
 });
 
 test('jami ostida asosiy valyutadagi ekvivalent; savdo kartasida tasdiqlangan kurs', () => {
   assert.match(modal, /const jamiEkvivalenti = !yagona && sotuvVal !== asosiyVal && aniqKurs > 0 && jami > 0/);
   assert.match(modal, /izoh=\{jamiEkvivalenti\}/);
-  assert.match(oqi('src/Pages/Savdo/SotuvTafsilotlariModal.tsx'), /sotuvValyutasi\(sotuv\) === "USD" && Number\(sotuv\.rate\) > 0/);
+  assert.match(oqi('src/Pages/Savdo/SotuvTafsilotlariModal.tsx'), /sotuvValyutasi\(sotuv\) === "USD" && korinadiganSotuvKursi\(sotuv\) > 0 && \(/);
   for (const til of ['uz', 'ru']) {
     const yangi = JSON.parse(oqi(`src/i18n/locales/${til}/savdo_yangi.json`)).valyutaTanlovi;
     for (const k of ['uzs', 'usd', 'kurs', 'kursYoq', 'kursYoqKassir', 'eskiKurs', 'kursKiritish', 'ekvivalent', 'almashtirishSavol', 'almashtirishHa', 'mijozValyutasi']) assert.ok(yangi[k], `${til}.${k}`);

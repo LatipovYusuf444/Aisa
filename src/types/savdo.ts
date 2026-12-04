@@ -151,6 +151,9 @@ export type Sotuv = {
   currency?: string | null;
   // Savdo kursi (1 $ necha so'm): backend tasdiqlashda kunlik kursdan yozadi, keyin o'zgarmaydi; qoralamada null.
   rate?: number | string | null;
+  // Qo'lda kurs (ADMIN/DIREKTOR, 04.12): matn ("12850") yoki null; exchangeRateManual = true bo'lsa tasdiqlashda kunlik kurs o'rniga shu.
+  exchangeRate?: string | number | null;
+  exchangeRateManual?: boolean;
   number?: string;
   documentNumber?: string;
   docNumber?: string;
@@ -234,6 +237,9 @@ export type SotuvYaratishMalumoti = {
   saleType?: SotuvTuri;
   // Sotuv (hisob-kitob) valyutasi: jami va qarz shu valyutada. Berilmasa backend valyuta rejimida mijozli savdoni USD, mijozsizni UZS deb oladi.
   currency?: string;
+  // Qo'lda kurs (1 $ necha so'm, 1 000 – 1 000 000, 2 xona): faqat ADMIN/DIREKTOR va faqat ✏️ bilan o'zgartirilganda yuboriladi
+  // (lib/qolKurs.qolKursMaydoni). PATCH da null — qo'lda kursni olib tashlash.
+  exchangeRate?: number | null;
   // Dollar qatnashsa qaytim mingtagacha yaxlitlanadi (standart true); false — aniq qaytim (tanga).
   roundChange?: boolean;
   // Ortiqcha pul (eski qarzlar yopilgach) qaytim emas, mijoz hisobiga yoziladi. Faqat mijozli savdoda (standart false).

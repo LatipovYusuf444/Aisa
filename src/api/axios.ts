@@ -14,6 +14,7 @@ import {
 import { muvaffaqiyatXabari, xatolikXabari } from "@/lib/toast";
 import { toast } from "sonner";
 import { negativeStockMessages } from "@/lib/negativeStock";
+import { kursFarqiMatni, kursFarqiOgohlantirishlari } from "@/lib/qolKurs";
 import { blobXatosiniOqish } from "@/lib/blobXatosi";
 import { muvaffaqiyatKaliti } from "@/lib/muvaffaqiyatToasti";
 import { tokenSavdoVakiliniki } from "@/lib/sessiyaIzolyatsiyasi";
@@ -129,6 +130,11 @@ apiClient.interceptors.response.use(
       const options = { id: message.text, duration: 12_000 };
       if (message.kind === "warning") toast.warning(message.text, options);
       else toast.success(message.text, options);
+    }
+    // Savdo qo'lda kursi bugungidan 5% dan ko'p farq qilsa (POST/PATCH /sales, confirm): sariq ogohlantirish, saqlash baribir o'tgan.
+    for (const foiz of kursFarqiOgohlantirishlari(response.data, response.config.url ?? "", response.config.method)) {
+      const matn = kursFarqiMatni(foiz, apiTiliniOlish());
+      toast.warning(matn, { id: `kurs-farqi:${foiz}`, duration: 12_000 });
     }
     const toastKaliti = muvaffaqiyatKaliti(response.config.method, response.config.url);
     if (toastKaliti && toastKerakmi(response.config.url) && !response.config.muvaffaqiyatniYashirish) {

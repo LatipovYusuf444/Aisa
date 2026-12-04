@@ -79,6 +79,8 @@ export type SotuvlarFiltri = {
   search?: string;
   // true — faqat qaytarsa bo'ladigan sotuvlar: tasdiqlangan va kamida bitta qatori hali to'liq qaytarilmagan (qisman qaytarilganlar qoladi).
   returnable?: boolean;
+  // Faqat shu valyutadagi savdolar (04.12): sahifa ham, javobdagi summary (jami) ham shu filtr bilan. Boshqa qiymat — 400.
+  currency?: "UZS" | "USD";
   page?: number;
   pageSize?: number;
 };
@@ -91,6 +93,7 @@ export async function sotuvlarSahifasiniOlish(filtr: SotuvlarFiltri = {}): Promi
   if (filtr.status) params.status = filtr.status;
   if (filtr.search?.trim()) params.search = filtr.search.trim();
   if (filtr.returnable) params.returnable = "true";
+  if (filtr.currency === "UZS" || filtr.currency === "USD") params.currency = filtr.currency;
   if (filtr.page) params.page = filtr.page;
   if (filtr.pageSize) params.pageSize = Math.min(filtr.pageSize, 100);
   const response = await apiClient.get<unknown>("/sales", { params });

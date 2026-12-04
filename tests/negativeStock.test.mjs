@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { canSellNegativeStock, limitedStockQuantity, movementStockTotals, negativeStockMessages, setNegativeStockPermission, stockQuantity } from '../src/lib/negativeStock.ts';
+import { kursFarqiMatni, kursFarqiOgohlantirishlari } from '../src/lib/qolKurs.ts';
 import { inventarizatsiyaQatorFarqi } from '../src/lib/inventarizatsiyaKorinish.ts';
 import { savatchaMiqdoriniOqish } from '../src/Pages/BoshSahifa/savatchaMiqdori.ts';
 
@@ -179,6 +180,7 @@ test('shared Axios success interceptor emits stock notifications before DTO unwr
     '@/lib/maydonXatolari': { apiXatosiniYozish() {} },
     sonner: { toast: { warning: value => messages.push(['warning', value]), success: value => messages.push(['success', value]) } },
     '@/lib/negativeStock': { negativeStockMessages },
+    '@/lib/qolKurs': { kursFarqiMatni, kursFarqiOgohlantirishlari },
     '@/lib/blobXatosi': { blobXatosiniOqish: async data => data },
     '@/lib/muvaffaqiyatToasti': { muvaffaqiyatKaliti: () => null },
     '@/lib/sessiyaIzolyatsiyasi': { tokenSavdoVakiliniki: () => false },

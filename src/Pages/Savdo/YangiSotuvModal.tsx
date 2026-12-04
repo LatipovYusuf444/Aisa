@@ -66,6 +66,7 @@ import { foydalanuvchiAdminmi } from "@/lib/roles";
 import { tasdiqSorash } from "@/lib/tasdiqSorovi";
 import { ogohlantirishXabari } from "@/lib/toast";
 import SotuvValyutaTanlovi from "./SotuvValyutaTanlovi";
+import { qolKursMaydoni, qolKursniOqish } from "@/lib/qolKurs";
 import { cn } from "@/lib/utils";
 import NarxTuriTanlovi from "./NarxTuriTanlovi";
 import SotuvKartalari, { SotuvJadvali, SotuvKartasi } from "./SotuvKartalari";
@@ -214,7 +215,7 @@ const SOTUV_XATO_QOIDALARI: Record<string, XatoMaydonQoidasi> = {
   warehouseId: { maydonlar: ["warehouseId"], kodlar: ["warehouse"], sozlar: ["ombor", "warehouse", "склад"] },
   clientCompanyId: { maydonlar: ["clientCompanyId"], kodlar: ["company"], sozlar: ["kompaniya", "company", "компани"] },
   customerId: { maydonlar: ["customerId"], kodlar: ["customer"], sozlar: ["mijoz", "customer", "клиент", "покупател"] },
-  currency: { maydonlar: ["currency"], kodlar: ["currency", "exchange_rate"], sozlar: ["valyuta", "kurs", "валют", "курс"] },
+  currency: { maydonlar: ["currency", "exchangeRate"], kodlar: ["currency", "exchange_rate", "rate_needs_dollars", "rate_not_allowed"], sozlar: ["valyuta", "kurs", "валют", "курс"] },
   date: { maydonlar: ["date"], kodlar: ["period", "date"], sozlar: ["sanasi", "davr", "период", "дата"] },
   walkInCustomerPhone: { maydonlar: ["walkInCustomerPhone"], kodlar: ["phone"], sozlar: ["telefon", "телефон"] },
   walkInCustomerName: { maydonlar: ["walkInCustomerName"] },
@@ -582,11 +583,20 @@ export default function YangiSotuvModal({
   const [walkInTelefon, setWalkInTelefon] = useState(asl?.walkInCustomerPhone ?? "");
   // Dollarda sotuv faqat valyuta rejimi yoqilgan va bugungi kurs kiritilgan bo'lsa mumkin (backend tasdiqlashda shu kurs bilan o'giradi).
   // "Faqat dollar" rejimida esa kurs talab qilinmaydi: dollar narxlar o'girilmasdan ishlatiladi.
-  const kurs = useValyutaStore((holat) => holat.kurs);
-  const usdMumkin = useValyutaStore((holat) => holat.rejim === "USD_ONLY" || (holat.rejimYoniq && holat.kursBor && holat.kurs > 0));
-  // Tahrirlashda saqlangan narxlar faqat haqiqiy (bugungi) kurs bilan o'giriladi.
-  const aniqKurs = useValyutaStore((holat) => (holat.kursBor && holat.kurs > 0 ? holat.kurs : 0));
+  const kunlikKurs = useValyutaStore((holat) => holat.kurs);
   const sotuvVal: "UZS" | "USD" = valyuta === "USD" ? "USD" : "UZS";
+  // Shu savdoning qo'lda kursi (04.12, ADMIN/DIREKTOR, ✏️): tahrirda saqlangani bilan boshlanadi. Dollarli savdoda formadagi barcha
+  // o'girishlar (katalog narxi, ustama, ekvivalent) shu kursda — backend tasdiqlashda aynan shu kursni oladi. So'm savdosida yuborilmaydi
+  // (400 rate_needs_dollars), shuning uchun u yerda kunlik kurs.
+  const qolKursRuxsati = foydalanuvchiAdminmi(joriyProfil);
+  const [aslQolKurs] = useState(() => (tahrir ? qolKursniOqish(tahrir.sotuv) : null));
+  const [qolKurs, setQolKurs] = useState<number | null>(aslQolKurs);
+  const qolKursFaol = sotuvVal === "USD" && qolKurs != null && qolKurs > 0 ? qolKurs : null;
+  const kurs = qolKursFaol ?? kunlikKurs;
+  const usdMumkin = useValyutaStore((holat) => holat.rejim === "USD_ONLY" || (holat.rejimYoniq && holat.kursBor && holat.kurs > 0));
+  // Tahrirlashda saqlangan narxlar faqat haqiqiy (bugungi yoki qo'lda) kurs bilan o'giriladi.
+  const kunlikAniqKurs = useValyutaStore((holat) => (holat.kursBor && holat.kurs > 0 ? holat.kurs : 0));
+  const aniqKurs = qolKursFaol ?? kunlikAniqKurs;
   const [boshlanishSanasi, setBoshlanishSanasi] = useState(asl ? asl.boshlanish : bugungiSana());
   const [tugashSanasi, setTugashSanasi] = useState(asl ? asl.tugash : kelasiHafta());
   const [faolTab, setFaolTab] = useState("Ish");
@@ -743,7 +753,7 @@ export default function YangiSotuvModal({
 
   // Saqlanmagan o'zgarishlar: oyna ochilgandagi holat bilan solishtiriladi (ikkala rejimda bir xil).
   const joriyHolat: QoralamaHolati = {
-    maydonlar: { warehouseId, customerId, clientCompanyId, obyektId, sotuvNomi, bosqich, valyuta, boshlanishSanasi, tugashSanasi, izoh, hujjatSanasi, walkInNomi, walkInTelefon },
+    maydonlar: { warehouseId, customerId, clientCompanyId, obyektId, sotuvNomi, bosqich, valyuta, boshlanishSanasi, tugashSanasi, izoh, hujjatSanasi, walkInNomi, walkInTelefon, qolKurs: qolKurs == null ? "" : String(qolKurs) },
     qatorlar: mahsulotlar,
   };
   const [aslHolat, setAslHolat] = useState<QoralamaHolati>(joriyHolat);
@@ -958,17 +968,21 @@ export default function YangiSotuvModal({
   // da saqlanadi (narx maydoni katalog narxi bo'lib qoladi) — ular kurs bo'yicha o'giriladi ($ — 0.01, so'm — butun).
   // Natija: valyuta haqiqatan almashdimi (tahrirda kurs yo'q bo'lsa — yo'q).
   function valyutaniQollash(yangiVal: "UZS" | "USD"): boolean {
+    // Qo'lda kurs bo'lsa o'tish shu kursda (dollar summalari aynan shu kursda hosil bo'lgan / bo'ladi), aks holda kunlik kurs.
+    const qolBor = qolKurs != null && qolKurs > 0;
+    const otishKursi = qolBor ? qolKurs : kunlikKurs;
+    const otishAniqKursi = qolBor ? qolKurs : kunlikAniqKurs;
     setXatolik("");
     fx.tozala("currency");
     if (tahrir) {
       const qaytish = valyutaOldingi.current?.natija === mahsulotlar ? valyutaOldingi.current.oldingi : null;
-      if (!qaytish && !(aniqKurs > 0)) {
+      if (!qaytish && !(otishAniqKursi > 0)) {
         fx.ornat({ currency: t("errors.rateRequired") });
         return false;
       }
       // Umumiy chegirma summasi eski valyutada kiritilgan: valyuta almashganda olib tashlanadi (foizi valyutaga bog'liq emas, qoladi).
       if (umumiyCheg.tur === "sum") setUmumiyCheg({ tur: "sum", qiymat: "" });
-      const natija = qaytish ?? mahsulotlar.map((qator) => qoralamaQatoriniOgirish(qator, yangiVal, aniqKurs));
+      const natija = qaytish ?? mahsulotlar.map((qator) => qoralamaQatoriniOgirish(qator, yangiVal, otishAniqKursi));
       valyutaOldingi.current = qaytish ? null : { oldingi: mahsulotlar, natija };
       setMahsulotlar(natija);
       setValyuta(yangiVal);
@@ -979,11 +993,11 @@ export default function YangiSotuvModal({
       joriy.map((qator) => {
         const qoldiq = qatorQoldigi(qator.qoldiqKaliti);
         if (!qoldiq) return qator;
-        const narx = qoldiqNarxiValyutada(qoldiq, yangiVal, kurs, qator.priceType, birlikTopish(qoldiq.birliklar, qator.birlikId));
+        const narx = qoldiqNarxiValyutada(qoldiq, yangiVal, otishKursi, qator.priceType, birlikTopish(qoldiq.birliklar, qator.birlikId));
         // Foizdagi chegirma valyutaga bog'liq emas; summadagisi yangi valyutaga o'giriladi.
         // Kurs yo'q bo'lsa ("Faqat dollar" rejimiga o'tilganda) summalarni o'girib bo'lmaydi: chegirma va ustama 0 bo'ladi.
         const ogir = (son: number) =>
-          !(kurs > 0) ? 0 : yangiVal === "USD" ? Math.round((son / kurs) * 100) / 100 : Math.round(son * kurs);
+          !(otishKursi > 0) ? 0 : yangiVal === "USD" ? Math.round((son / otishKursi) * 100) / 100 : Math.round(son * otishKursi);
         const eskiChegirma = qator.discountTuri === "sum" ? raqamgaAylantirish(qator.discount) : 0;
         const yangiChegirma = ogir(eskiChegirma);
         const eskiUstama = raqamgaAylantirish(qator.ustama);
@@ -1002,6 +1016,14 @@ export default function YangiSotuvModal({
 
   // Yangi kurs saqlangach (Kurs kiritish oynasi) savatdagi katalog narxlari shu kurs bilan qayta hisoblanadi: aks holda dollar
   // savdoda so'mdagi tovarlar eski kurs bilan o'girilgan narxda qolib ketardi. Qo'lda kiritilgan ustama/chegirma o'zgarmaydi.
+  // Qo'lda kurs (✏️) qo'llansa yoki olib tashlansa: yangi sotuvda savatdagi katalog narxlari samarali kurs bilan qayta hisoblanadi.
+  function qolKursniOzgartirish(yangi: number | null) {
+    setQolKurs(yangi);
+    fx.tozala("currency");
+    const samarali = yangi ?? kunlikAniqKurs;
+    if (samarali > 0) narxlarniKursBilanYangilash(samarali);
+  }
+
   function narxlarniKursBilanYangilash(yangiKurs: number) {
     if (tahrir || !(yangiKurs > 0)) return;
     setMahsulotlar((joriy) =>
@@ -1557,6 +1579,9 @@ export default function YangiSotuvModal({
       return;
     }
 
+    // Qo'lda kurs: faqat ✏️ bilan o'zgartirilgan bo'lsa (raqam) yoki olib tashlangan bo'lsa (null, asl qoralamada bor edi) yuboriladi;
+    // kassir/omborchi uchun hech qachon (backend 403 rate_not_allowed).
+    const qolKursTanasi = qolKursMaydoni({ ruxsat: qolKursRuxsati, dollarBor: sotuvVal === "USD", qolKurs, aslQolKurs });
     let muvaffaqiyatli = sotuvBackendgaSaqlandi;
     if (!sotuvBackendgaSaqlandi && tahrir && asl) {
       const patch = qoralamaPatch(tahrir.sotuv, {
@@ -1576,7 +1601,7 @@ export default function YangiSotuvModal({
         walkInCustomerPhone: walkInTelefon,
       });
       // Server xatosi maydonlarga bog'lanadi (qator yo'li tanadagi tartibdan ko'rinadigan qatorga — qatorXatoQoidalari).
-      muvaffaqiyatli = await fx.kuzat(() => tahrir.onYangilash(tahrir.sotuv.id, { ...patch, items: yuboriladiganQatorlar as SotuvYaratishMalumoti["items"] }));
+      muvaffaqiyatli = await fx.kuzat(() => tahrir.onYangilash(tahrir.sotuv.id, { ...patch, ...qolKursTanasi, items: yuboriladiganQatorlar as SotuvYaratishMalumoti["items"] }));
       if (muvaffaqiyatli) setSotuvBackendgaSaqlandi(true);
     } else if (!sotuvBackendgaSaqlandi) {
       muvaffaqiyatli = (await fx.kuzat(async () => onSaqlash?.({
@@ -1591,6 +1616,7 @@ export default function YangiSotuvModal({
         dueDate: tugashSanasi || undefined,
         // Tanlangan sotuv valyutasi har doim aniq yuboriladi (berilmasa backend mijozli savdoni USD deb oladi).
         currency: sotuvVal,
+        ...qolKursTanasi,
         items: yuboriladiganQatorlar,
       }))) ?? false;
       if (muvaffaqiyatli) setSotuvBackendgaSaqlandi(true);
@@ -1950,6 +1976,7 @@ export default function YangiSotuvModal({
       setWalkInNomi(asl.walkInCustomerName);
       setWalkInTelefon(asl.walkInCustomerPhone);
       setMahsulotlar(aslHolat.qatorlar);
+      setQolKurs(aslQolKurs);
       setUmumiyCheg({ tur: "foiz", qiymat: "" });
       setNarxTuri(umumiyNarxTuri(aslHolat.qatorlar));
       valyutaOldingi.current = null;
@@ -2415,7 +2442,7 @@ export default function YangiSotuvModal({
                     {/* Valyuta: [UZS so'm] [USD $] + kurs. Bir valyutali rejimda yashirin (sotuv doim rejim valyutasida). */}
                     {!yagona && (
                       <XatoliMaydon xato={fx.xato("currency")}>
-                        <SotuvValyutaTanlovi valyuta={sotuvVal} onChange={(v) => void valyutaniOzgartirish(v).then((otdi) => { if (otdi && !tahrir) valyutaniEslash(v); })} usdMumkin={usdMumkin} asosiy={asosiyVal} onKursSaqlandi={narxlarniKursBilanYangilash} />
+                        <SotuvValyutaTanlovi valyuta={sotuvVal} onChange={(v) => void valyutaniOzgartirish(v).then((otdi) => { if (otdi && !tahrir) valyutaniEslash(v); })} usdMumkin={usdMumkin} asosiy={asosiyVal} onKursSaqlandi={(yangi) => { if (!qolKursFaol) narxlarniKursBilanYangilash(yangi); }} qolKurs={qolKursFaol} onQolKurs={qolKursRuxsati ? qolKursniOzgartirish : undefined} />
                       </XatoliMaydon>
                     )}
 

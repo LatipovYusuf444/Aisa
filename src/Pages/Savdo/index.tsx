@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { useValyutaStore } from "@/lib/valyuta";
 import { katalogniOldindanIsitish, sotuvTafsilotiniOlish, sotuvlarSahifasiniOlish, sotuvlarXulosasiniOlish, type SotuvlarXulosasi } from "@/api/savdoApi";
 import { useShallow } from "zustand/react/shallow";
 import { useSavdoStore } from "@/store/savdoStore";
@@ -133,6 +134,10 @@ export default function Savdo() {
   const [sanaGacha, setSanaGacha] = useState(bugungiSanaKaliti);
   const [statusFilteri, setStatusFilteri] = useState<SotuvHolati | "barchasi">("barchasi");
   const [tolovFilteri, setTolovFilteri] = useState<TolovTuri | "barchasi">("barchasi");
+  // Valyuta filtri (04.12, GET /sales?currency=UZS|USD): faqat ikki valyutali rejimda ko'rinadi va ishlaydi.
+  const [valyutaFilteriTanlovi, setValyutaFilteri] = useState<"barchasi" | "UZS" | "USD">("barchasi");
+  const valyutaFiltriKorinsin = useValyutaStore((holat) => holat.rejimYoniq);
+  const valyutaFilteri = valyutaFiltriKorinsin ? valyutaFilteriTanlovi : "barchasi";
   const [yangiSotuvOchiq, setYangiSotuvOchiq] = useState(false);
   const [yangiSotuvVarianti, setYangiSotuvVarianti] = useState<"sale" | "draft">("sale");
   const [qaytarishModalSotuv, setQaytarishModalSotuv] = useState<Sotuv | null>(null);
@@ -182,6 +187,15 @@ export default function Savdo() {
       { value: "DRAFT", label: t("savdoSahifasi.statusFilter.draft") },
       { value: "CONFIRMED", label: t("savdoSahifasi.statusFilter.confirmed") },
       { value: "CANCELLED", label: t("savdoSahifasi.statusFilter.cancelled") },
+    ],
+    [t]
+  );
+
+  const valyutaFilterlari = useMemo<Array<{ value: "barchasi" | "UZS" | "USD"; label: string }>>(
+    () => [
+      { value: "barchasi", label: t("savdoSahifasi.currencyFilter.barchasi") },
+      { value: "UZS", label: t("savdoSahifasi.currencyFilter.uzs") },
+      { value: "USD", label: t("savdoSahifasi.currencyFilter.usd") },
     ],
     [t]
   );
@@ -322,7 +336,7 @@ export default function Savdo() {
     return () => window.removeEventListener("savdo:yangilandi", yangilash);
   }, []);
 
-  const serverFiltrKaliti = [sanaDan, sanaGacha, statusFilteri, qidiruvKechiktirilgan, serverHajm].join("|");
+  const serverFiltrKaliti = [sanaDan, sanaGacha, statusFilteri, valyutaFilteri, qidiruvKechiktirilgan, serverHajm].join("|");
   const serverRejimi = faolTab === "barchasi" && tolovFilteri === "barchasi" && serverXatoKaliti !== serverFiltrKaliti;
   // Filtr o'zgarsa sahifa avtomatik 1 ga qaytadi (alohida qo'shimcha so'rovsiz).
   const serverSahifa = serverSahifaTanlovi.kalit === serverFiltrKaliti ? serverSahifaTanlovi.page : 1;
@@ -336,6 +350,7 @@ export default function Savdo() {
       dateFrom: sanaDan || undefined,
       dateTo: sanaGacha || undefined,
       status: statusFilteri === "barchasi" ? undefined : statusFilteri,
+      currency: valyutaFilteri === "barchasi" ? undefined : valyutaFilteri,
       search: qidiruvKechiktirilgan || undefined,
       page: serverSahifa,
       pageSize: serverHajm,
@@ -357,7 +372,7 @@ export default function Savdo() {
     };
     // sotuvlarniBoyitish store'da barqaror funksiya.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [serverRejimi, kanbanRejimi, sanaDan, sanaGacha, statusFilteri, qidiruvKechiktirilgan, serverSahifa, serverHajm, serverYangilanish]);
+  }, [serverRejimi, kanbanRejimi, sanaDan, sanaGacha, statusFilteri, valyutaFilteri, qidiruvKechiktirilgan, serverSahifa, serverHajm, serverYangilanish]);
 
   useEffect(() => {
     if (faolTab !== "barchasi") return;
@@ -398,7 +413,10 @@ export default function Savdo() {
           ? sotuvHolati(sotuv) === "CONFIRMED" && sotuvQarzdorlikSummasi(sotuv) > 0
           : sotuv.payments?.some((tolov) => String(tolov.paymentType).toUpperCase() === tolovFilteri));
 
-      return statusMos && tolovMos;
+      // Server rejimi ishlamasa (boshqa tab, to'lov turi filtri) valyuta brauzerda filtrlanadi — serverdagi qoida bilan bir xil (Sale.currency).
+      const valyutaMos = valyutaFilteri === "barchasi" || sotuvValyutasi(sotuv) === valyutaFilteri;
+
+      return statusMos && tolovMos && valyutaMos;
     });
 
     const tartiblangan =
@@ -423,7 +441,7 @@ export default function Savdo() {
         .toLowerCase()
         .includes(qiymat)
     );
-  }, [qidiruv, sanaDan, sanaGacha, sotuvlar, statusFilterKorinsin, statusFilteri, tolovFilteri]);
+  }, [qidiruv, sanaDan, sanaGacha, sotuvlar, statusFilterKorinsin, statusFilteri, tolovFilteri, valyutaFilteri]);
 
   const qarzXulosasi = useMemo(() => {
     if (tolovFilteri !== "DEBT") return null;
@@ -699,6 +717,18 @@ export default function Savdo() {
                         value={statusFilteri}
                         onChange={(value) => setStatusFilteri(value as SotuvHolati | "barchasi")}
                         options={statusFilterlari}
+                        portal
+                        buttonClassName="h-10 rounded-xl border-gray-200 bg-white px-3 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50"
+                      />
+                    </div>
+                  )}
+
+                  {valyutaFiltriKorinsin && (
+                    <div className="w-full sm:w-[150px]" data-valyuta-filtri>
+                      <SavdoSelect
+                        value={valyutaFilteri}
+                        onChange={(value) => setValyutaFilteri(value as "barchasi" | "UZS" | "USD")}
+                        options={valyutaFilterlari}
                         portal
                         buttonClassName="h-10 rounded-xl border-gray-200 bg-white px-3 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50"
                       />

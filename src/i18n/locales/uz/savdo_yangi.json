@@ -123,6 +123,27 @@
       "bosh": "Kursni kiriting.",
       "kam": "Kurs kamida {{min}} so'm bo'lishi kerak.",
       "saqlandi": "Kurs saqlandi: 1 $ = {{kurs}} so'm"
+    },
+    "qolda": "qo'lda",
+    "qolKursTugma": "Shu savdo uchun kursni o'zgartirish",
+    "qolKursOlibTashlash": "Kunlik kursga qaytarish",
+    "qolIzoh": "Qo'lda kurs: savdo tasdiqlanganda kunlik kurs ({{kunlik}} so'm) o'rniga shu kurs olinadi; keyingi to'lovlar va qaytarish ham shu kursda.",
+    "qolIzohKunliksiz": "Qo'lda kurs: savdo tasdiqlanganda kunlik kurs o'rniga shu kurs olinadi; keyingi to'lovlar va qaytarish ham shu kursda.",
+    "farq": "Kurs bugungidan {{foiz}}% {{yonalish}}. Saqlash baribir mumkin.",
+    "yuqori": "yuqori",
+    "past": "past",
+    "qolOyna": {
+      "sarlavha": "Shu savdo uchun kurs",
+      "tavsif": "Faqat shu savdoga: tasdiqlash, keyingi to'lovlar va qaytarish shu kursda hisoblanadi. Mijozning boshqa qarzlari kunlik kursda qoladi.",
+      "maydon": "1 $ necha so'm",
+      "kunlik": "Kunlik kurs: {{kurs}} so'm",
+      "qollash": "Kursni qo'llash",
+      "bekor": "Bekor qilish",
+      "olibTashlash": "Kunlik kursga qaytarish",
+      "bosh": "Kursni kiriting.",
+      "kam": "Kurs kamida {{min}} so'm bo'lishi kerak.",
+      "kop": "Kurs ko'pi bilan {{max}} so'm bo'lishi mumkin.",
+      "kasr": "Kursda verguldan keyin ko'pi bilan 2 xona bo'lishi mumkin."
     }
   },
   "modal": {

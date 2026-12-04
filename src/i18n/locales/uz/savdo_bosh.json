@@ -29,6 +29,11 @@
       "debt": "Qarz",
       "balance": "Mijoz hisobi"
     },
+    "currencyFilter": {
+      "barchasi": "Valyuta: barchasi",
+      "uzs": "So'm (UZS)",
+      "usd": "Dollar (USD)"
+    },
     "titles": {
       "tarix": "Savdo tarixi",
       "bekorQilingan": "Bekor qilingan sotuvlar",

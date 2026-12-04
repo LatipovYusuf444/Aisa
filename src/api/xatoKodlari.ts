@@ -393,6 +393,15 @@ const MATNLAR: Record<string, KodMatni> = {
 // Nakladnoy PDF va xabar yuborish faqat tasdiqlangan sotuv uchun; bu kodlar boshqa so'rovlarda (masalan, to'lov)
 // avvalgidek backend matni bilan ko'rsatiladi, shuning uchun faqat nakladnoy/notify manzillarida almashtiriladi.
 const NAKLADNOY_MATNLARI: Record<string, KodMatni> = {
+  // Qo'lda savdo kursi (04.12): faqat ADMIN/DIREKTOR; savdoda dollar bo'lmasa kurs kerak emas.
+  "errors.sales.rate_not_allowed": {
+    uz: "Savdo kursini faqat administrator yoki direktor o'zgartira oladi.",
+    ru: "Курс продажи может менять только администратор или директор.",
+  },
+  "errors.sales.rate_needs_dollars": {
+    uz: "Savdoda dollar yo'q — qo'lda kurs kerak emas. Kursni olib tashlang yoki savdo valyutasini dollarga o'tkazing.",
+    ru: "В продаже нет долларов — курс вручную не нужен. Уберите курс или переключите валюту продажи на доллар.",
+  },
   "errors.sales.only_confirmed_sale_payable": {
     uz: "Nakladnoy va Telegram xabari faqat tasdiqlangan sotuv uchun mavjud. Avval sotuvni tasdiqlang.",
     ru: "Накладная и сообщение в Telegram доступны только для подтверждённой продажи. Сначала подтвердите продажу.",

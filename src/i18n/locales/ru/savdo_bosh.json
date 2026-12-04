@@ -29,6 +29,11 @@
       "debt": "Долг",
       "balance": "Счёт клиента"
     },
+    "currencyFilter": {
+      "barchasi": "Валюта: все",
+      "uzs": "Сум (UZS)",
+      "usd": "Доллар (USD)"
+    },
     "titles": {
       "tarix": "История продаж",
       "bekorQilingan": "Отменённые продажи",
